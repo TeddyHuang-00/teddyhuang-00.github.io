@@ -27,7 +27,7 @@
     "@giscus/react": "3.1.0",
     "@iconify-json/tabler": "1.2.47",
     "@myriaddreamin/typst-ts-node-compiler": "0.8.0-rc4",
-    "@playform/compress": "0.2.5",
+    "@playform/compress": "0.2.6",
     "@tailwindcss/typography": "0.5.20",
     "@tailwindcss/vite": "4.3.5",
     "@types/lodash.kebabcase": "4.1.9",
