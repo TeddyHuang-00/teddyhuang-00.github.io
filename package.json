@@ -49,7 +49,6 @@
     "mermaid": "12.4.0",
     "oxfmt": "0.80.0",
     "oxlint": "1.95.0",
-    "oxlint-tsgolint": "7.0.2009",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "rehype": "13.0.2",
@@ -61,6 +60,7 @@
     "sharp": "0.35.5",
     "slugify": "1.6.9",
     "tailwindcss": "4.3.5",
+    "tsrs": "7.1.0-beta.tsrs6",
     "typescript": "6.0.3"
   },
   "trustedDependencies": [
