@@ -39,15 +39,15 @@
       ))
     }),
 )
-#let numbers = range(1, 13).map(i => [$#i$])
+#let numbers = range(1, 13).map(i => [#i])
 #let panel(title, rows) = context stack(
   dir: ttb,
   spacing: 6pt,
   text-label(title, size: 19pt),
   grid(columns: (
       calc.max(..(
-        tr[组 $B$ 细读][Group $B$ reads],
-        tr[组 $B$ 最大分][Group $B$ max],
+        tr[组 B 细读][Group B reads],
+        tr[组 B 最大分][Group B max],
         tr[主注意力][Attention],
         tr[压缩项][Compressed],
       ).map(l => measure(text-label(l)).width))
@@ -59,27 +59,27 @@
   text-label(tr[位置][Positions]),
   row(numbers),
   text-label(tr[索引分][Index scores]),
-  row((2, 9, 4, 1, 0, 3, 8, 5, 0, 3, 4, 6).map(s => [$#s$]), picked: (1, 6)),
+  row((2, 9, 4, 1, 0, 3, 8, 5, 0, 3, 4, 6).map(s => [#s]), picked: (1, 6)),
   text-label(tr[主注意力][Attention]),
   read-row(numbers, (1, 6)),
 ))
 #v(15pt)
 #panel([MSA], (
   text-label(tr[分块][Blocks]),
-  row(([$1$–$4$], [$5$–$8$], [$9$–$12$]), w: 105pt),
-  text-label(tr[组 $A$ 最大分][Group $A$ max]),
-  row(([$9$], [$8$], tr[本块][Local]), picked: (0, 2), w: 105pt),
-  text-label(tr[组 $B$ 最大分][Group $B$ max]),
-  row(([$5$], [$9$], tr[本块][Local]), picked: (1, 2), w: 105pt),
-  text-label(tr[组 $A$ 细读][Group $A$ reads]),
+  row(([1–4], [5–8], [9–12]), w: 105pt),
+  text-label(tr[组 A 最大分][Group A max]),
+  row(([9], [8], tr[本块][Local]), picked: (0, 2), w: 105pt),
+  text-label(tr[组 B 最大分][Group B max]),
+  row(([5], [9], tr[本块][Local]), picked: (1, 2), w: 105pt),
+  text-label(tr[组 A 细读][Group A reads]),
   read-row(numbers, range(4) + range(8, 12)),
-  text-label(tr[组 $B$ 细读][Group $B$ reads]),
+  text-label(tr[组 B 细读][Group B reads]),
   read-row(numbers, range(4, 12)),
 ))
 #v(15pt)
 #panel([CSA], (
   text-label(tr[压缩项][Compressed]),
-  row(([$c_1$], [$c_2$], [$c_3$]), picked: (1,), w: 105pt),
+  row(([c#sub[1]], [c#sub[2]], [c#sub[3]]), picked: (1,), w: 105pt),
   text-label(tr[主注意力][Attention]),
-  read-row(([$c_1$], [$c_2$], [$c_3$]), (1,), w: 105pt),
+  read-row(([c#sub[1]], [c#sub[2]], [c#sub[3]]), (1,), w: 105pt),
 ))

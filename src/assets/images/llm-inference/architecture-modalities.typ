@@ -141,7 +141,7 @@
     pixels,
     down,
     label(tr[展开与投影][Flatten & project]),
-    t([$[1, 0, 0, ...] arrow.r [0.3, -0.7, ...]$], size: 15pt),
+    align(center, t([\[1, 0, 0, …\]\ → \[0.3, −0.7, …\]], size: 15pt)),
     down,
     label(tr[视觉嵌入][Visual embeddings]),
     stack(dir: ltr, spacing: 4pt, chip(tr[左上块][Top left], p.blue), chip(
@@ -164,9 +164,9 @@
     stack(
       dir: ltr,
       spacing: 3pt,
-      chip([$17$], p.peach),
-      chip([$42$], p.peach),
-      chip([$8$], p.peach),
+      chip([17], p.peach),
+      chip([42], p.peach),
+      chip([8], p.peach),
       chip([…], p.peach),
     ),
     down,

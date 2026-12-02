@@ -3,12 +3,22 @@
 #show: fig
 #let p = get-theme-palette()
 
+// Expert pools drawn to scale: tile area ~ feed-forward parameters per expert.
+//   Mixtral 8x7B   8 experts x 176 M, 2 routed
+//   DeepSeek-V3    256 x 44 M, 8 routed + 1 shared (always on)
+//   LongCat-Flash  512 weighted x 38 M + 256 zero experts; 12 slots per token,
+//                  here 8 weighted + 4 zero
+// The legend sits in the space under Mixtral; all positions are computed from
+// the grid sizes and measured text.
 #context cetz.canvas({
   import cetz.draw: *
-  let label(x, y, body, size: 15pt) = content(
+  let title = 20pt
+  let sub = 16pt
+  let gap = 0.085
+  let label(x, y, body, size: sub, fill: auto) = content(
     (x, y),
-    t(body, size: size),
-    anchor: "west",
+    t(body, size: size, fill: fill),
+    anchor: "north-west",
   )
   let tile(x, y, size, active: false, shared: false, zero: false) = {
     let color = if shared { p.green } else if active { p.blue } else {
@@ -28,8 +38,9 @@
       ),
     )
   }
+  // draws a grid with its top-left at (x, y); returns nothing, height via rows()
   let draw(x, y, n, cols, size, picked, shared: (), zero: ()) = {
-    let pitch = size + 0.085
+    let pitch = size + gap
     for i in range(n) {
       tile(
         x + calc.rem(i, cols) * pitch,
@@ -41,62 +52,78 @@
       )
     }
   }
-  let mix = 0.86
-  let ds = mix * calc.sqrt(44 / 176)
-  let mix-sub = tr[$8$ 选 $2$ · 每位 $176$ M][$2$ of $8$ · $176$ M each]
-  let ds-x = calc.max(
-    5.48,
-    tw([Mixtral 8×7B], size: 19pt) + 0.54,
-    tw(mix-sub, size: 15pt) + 0.6,
-  )
-  let lc = mix * calc.sqrt(38 / 176)
-  label(0, 0.74, [Mixtral 8×7B], size: 19pt)
-  draw(0, 0.22, 8, 4, mix, (1, 6))
-  label(0, -1.98, mix-sub, size: 15pt)
+  let grid-h(n, cols, size) = calc.ceil(n / cols) * (size + gap) - gap
 
-  label(ds-x, 0.74, [DeepSeek-V3], size: 19pt)
+  let mix = 0.78
+  let ds = mix * calc.sqrt(44 / 176)
+  let lc = mix * calc.sqrt(38 / 176)
+  let tth = th([Mixtral], size: title) + 0.25
+  let sh = th([8], size: sub) + 0.2
+
+  // Mixtral, top left
+  let mix-sub = tr[8 选 2 · 每位 176 M][2 of 8 · 176 M each]
+  label(0, 0, [Mixtral 8×7B], size: title)
+  let gy = -tth
+  draw(0, gy, 8, 4, mix, (1, 6))
+  let mix-bottom = gy - grid-h(8, 4, mix)
+  label(0, mix-bottom - 0.2, mix-sub)
+
+  // legend under Mixtral
+  let keys = (
+    tr[本词元选中][Chosen for this token],
+    tr[共享，始终参与][Shared, always on],
+    tr[零专家，没有权重][Zero expert, no weights],
+  )
+  let ly = mix-bottom - 0.2 - sh - 0.6
+  for (i, k) in keys.enumerate() {
+    let y = ly - i * (sh + 0.25)
+    tile(0, y - 0.05, 0.45, active: i == 0, shared: i == 1, zero: i == 2)
+    label(0.7, y, k, size: sub)
+  }
+  let left-w = calc.max(
+    tw([Mixtral 8×7B], size: title),
+    tw(mix-sub, size: sub),
+    4 * (mix + gap),
+    ..keys.map(k => 0.7 + tw(k, size: sub)),
+  )
+
+  // DeepSeek-V3, top right
+  let ds-x = left-w + 0.9
+  let ds-sub = tr[256 选 8，另有 1 位共享 · 每位 44 M][8 of 256, plus 1 shared · 44 M each]
+  label(ds-x, 0, [DeepSeek-V3], size: title)
   draw(
     ds-x,
-    0.22,
+    gy,
     257,
     24,
     ds,
     (8, 19, 41, 82, 109, 163, 208, 250),
     shared: (116,),
   )
-  label(
-    ds-x,
-    -5.76,
-    tr[$256$ 选 $8$ + $1$ 位共享 · 每位 $44$ M][$8$ of $256$ + $1$ shared · $44$ M each],
-    size: 15pt,
-  )
+  let ds-bottom = gy - grid-h(257, 24, ds)
+  label(ds-x, ds-bottom - 0.2, ds-sub)
+  let top-bottom = calc.min(ds-bottom - 0.2 - sh, ly - 2 * (sh + 0.25) - sh)
+  let right = ds-x + calc.max(24 * (ds + gap) - gap, tw(ds-sub, size: sub))
 
-  label(0, -6.75, [LongCat-Flash], size: 19pt)
+  // LongCat-Flash, full width below
+  let y0 = top-bottom - 0.9
+  label(0, y0, [LongCat-Flash], size: title)
+  label(
+    0,
+    y0 - tth,
+    tr[512 位带权重专家（每位 38 M）+ 256 位零专家][512 weighted (38 M each) + 256 zero experts],
+  )
+  let cols = calc.floor((right + gap) / (lc + gap))
   let zero = range(256).map(i => 3 * i + 2)
-  // Two routed slots followed by one zero slot; row wrap staggers the pattern.
   let weighted = (0, 43, 99, 154, 225, 306, 391, 483)
   let picked-zero = (20, 260, 485, 710)
-  draw(0, -8.06, 768, 37, lc, weighted + picked-zero, zero: zero)
-  label(
+  draw(
     0,
-    -7.38,
-    tr[$512$ 位带权重专家（每位 $38$ M）+ $256$ 位零专家][$512$ weighted ($38$ M each) + $256$ zero experts],
-    size: 15pt,
+    y0 - tth - sh - 0.15,
+    768,
+    cols,
+    lc,
+    weighted + picked-zero,
+    zero: zero,
   )
-  label(
-    0,
-    -18.63,
-    tr[示例路由 $8 + 4 = 12$][Example routing $8 + 4 = 12$],
-    size: 16pt,
-  )
-  let keys = (
-    tr[已选中][Selected],
-    tr[始终运行][Always on],
-    tr[零专家][Zero expert],
-  )
-  let xs = legend-xs(keys, size: 14pt, swatch: 0.63, gap: 0.8)
-  for (i, x) in xs.enumerate() {
-    tile(x, -19.54, 0.39, active: i == 0, shared: i == 1, zero: i == 2)
-    label(x + 0.61, -19.73, keys.at(i), size: 14pt)
-  }
 })

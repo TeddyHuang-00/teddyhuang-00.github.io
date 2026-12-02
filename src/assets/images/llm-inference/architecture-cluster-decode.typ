@@ -1,34 +1,71 @@
 #import "common.typ": *
+
 #show: typst-image
 #show: fig
-#let p = get-theme-palette()
+#let palette = get-theme-palette()
 
+// DeepInfer's published decode curves for DeepSeek-V4.1-Flash, read off the
+// plot: per-user speed (tokens/s) against output per accelerator (1,000
+// tokens/s). 131,072-token context, 3 draft tokens, 75% acceptance.
+// Circles: 32 requests per parallel replica, the points quoted in the text.
 #context cetz.canvas({
   import cetz.draw: *
-  let (w, h) = (11.3, 5.9)
-  let sx(n) = n * w / 375
-  let sy(n) = n * h / 30
-  for x in range(0, 351, step: 50) {
-    line(
-      (sx(x), 0),
-      (sx(x), h),
-      stroke: 0.65pt + p.overlay0.transparentize(32%),
-    )
-    content((sx(x), -0.32), t([$#x$], size: 14pt))
+
+  let x1 = 11.0
+  let ylabel = tr[每卡合计出字（千词元/秒）][Per-card output (1,000 tokens/s)]
+  // tall enough for the rotated axis label
+  let yh = calc.max(6.4, tw(ylabel, size: 14pt) - 0.4)
+  let xmax = 375.0
+  let ymax = 30.0
+  let px(v) = v / xmax * x1
+  let py(v) = v / ymax * yh
+  let axis = (paint: palette.subtext0, thickness: 1.8pt)
+
+  line((0, 0), (x1 + 0.3, 0), mark: (end: "stealth"), stroke: axis)
+  line((0, 0), (0, yh + 0.4), mark: (end: "stealth"), stroke: axis)
+  content((x1 / 2, -0.95), anchor: "north", t(
+    tr[单用户出字速度（词元/秒）][Per-user speed (tokens/s)],
+    size: 14pt,
+    fill: palette.subtext0,
+  ))
+  content((-1.2, yh / 2), anchor: "south", angle: 90deg, t(
+    ylabel,
+    size: 14pt,
+    fill: palette.subtext0,
+  ))
+  for v in range(0, 351, step: 50) {
+    line((px(v), 0), (px(v), -0.15), stroke: (
+      paint: palette.subtext0,
+      thickness: 1.6pt,
+    ))
+    content((px(v), -0.25), anchor: "north", t(
+      str(v),
+      size: 13pt,
+      fill: palette.subtext0,
+    ))
   }
-  for y in range(0, 31, step: 5) {
-    line(
-      (0, sy(y)),
-      (w, sy(y)),
-      stroke: 0.65pt + p.overlay0.transparentize(32%),
-    )
-    content((-0.22, sy(y)), t([$#y$], size: 14pt), anchor: "east")
+  for v in range(0, 31, step: 10) {
+    line((0, py(v)), (-0.15, py(v)), stroke: (
+      paint: palette.subtext0,
+      thickness: 1.6pt,
+    ))
+    content((-0.25, py(v)), anchor: "east", t(
+      str(v),
+      size: 13pt,
+      fill: palette.subtext0,
+    ))
+    if v > 0 {
+      line((0, py(v)), (x1, py(v)), stroke: (
+        paint: palette.surface1,
+        thickness: 0.8pt,
+      ))
+    }
   }
-  line((0, h), (0, 0), (w, 0), stroke: 1.15pt + p.text)
-  let model = (
+
+  let series = (
     (
       [SM100],
-      rgb("#76b900"),
+      palette.blue,
       (
         (108, 27.6),
         (187, 23.8),
@@ -37,10 +74,11 @@
         (339, 5.4),
         (352, 2.8),
       ),
+      (327, 10.4),
     ),
     (
       [Ascend 950DT],
-      rgb("#ce2660"),
+      palette.peach,
       (
         (39, 9.95),
         (71, 9.14),
@@ -49,42 +87,39 @@
         (295, 4.73),
         (332, 2.65),
       ),
+      (213, 6.78),
     ),
   )
-  let keys = model.map(x => x.first())
-  let legend = legend-xs(keys, size: 14pt, swatch: 0.56, gap: 0.55, start: 4.7)
-  for (i, (name, color, series)) in model.enumerate() {
-    let coords = series.map(((x, y)) => (sx(x), sy(y)))
-    line(..coords, stroke: 2.0pt + color)
-    for point in coords {
-      circle(point, radius: 0.06, fill: color, stroke: none)
-    }
-    let x = legend.at(i)
-    line((x, 5.62), (x + 0.43, 5.62), stroke: 2pt + color)
-    content((x + 0.56, 5.62), t(name, size: 14pt), anchor: "west")
-  }
-  // The 32-requests-per-rank points quoted in the text.
-  for ((x, y), color, dy) in (
-    ((327, 10.4), rgb("#76b900"), 0.3),
-    ((213, 6.78), rgb("#ce2660"), -0.6),
-  ) {
-    circle((sx(x), sy(y)), radius: 0.17, fill: none, stroke: 1.6pt + color)
+  for (name, col, pts, mark) in series {
+    let coords = pts.map(((x, y)) => (px(x), py(y)))
+    line(..coords, stroke: (
+      paint: col,
+      thickness: 3pt,
+      join: "round",
+      cap: "round",
+    ))
+    for c in coords { circle(c, radius: 0.08, fill: col, stroke: none) }
+    // series name above its first point
     content(
-      (sx(x) - 0.3, sy(y) + dy),
-      t([#x · #{ y }k], size: 13pt, fill: color),
-      anchor: "east",
+      (coords.first().at(0), coords.first().at(1) + 0.3),
+      anchor: "south-west",
+      t(
+        name,
+        size: 14pt,
+        fill: col,
+        weight: "bold",
+      ),
     )
+    // the quoted operating point
+    let (mx, my) = mark
+    circle((px(mx), py(my)), radius: 0.2, fill: none, stroke: (
+      paint: palette.red,
+      thickness: 1.8pt,
+    ))
+    content((px(mx) - 0.35, py(my) - 0.1), anchor: "north-east", t(
+      [#mx · #str(my)k],
+      size: 13pt,
+      fill: col,
+    ))
   }
-  content((w / 2, -0.95), t(
-    tr[单用户输出速度 · 词元/秒][Per-user speed · tokens/s],
-    size: 16pt,
-  ))
-  content(
-    (0, 6.46),
-    t(
-      tr[每卡输出吞吐 · 千词元/秒][Output per accelerator · 1,000 tokens/s],
-      size: 15pt,
-    ),
-    anchor: "west",
-  )
 })

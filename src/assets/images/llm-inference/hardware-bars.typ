@@ -168,8 +168,7 @@
     block(
       width: bar-w,
       height: bar-h,
-      align(left + horizon,
-        box(width: 16pt, height: 1.4pt, fill: p.overlay1)),
+      align(left + horizon, box(width: 16pt, height: 1.4pt, fill: p.overlay1)),
     )
   } else {
     let (n, est) = item.slice(0, 2)
@@ -179,15 +178,12 @@
     block(
       width: bar-w,
       height: bar-h,
-      align(left + horizon,
-        grid(
-          columns: (w, auto),
-          column-gutter: value-gap,
-          align: left + horizon,
-          plot-bar(w, color, hatch: est, open: open),
-          t(label, size: 15pt),
-        ),
-      ),
+      align(left + horizon, grid(
+        columns: (w, auto),
+        column-gutter: value-gap,
+        align: left + horizon,
+        plot-bar(w, color, hatch: est, open: open), t(label, size: 15pt),
+      )),
     )
   }
 }
