@@ -567,6 +567,15 @@ The most intuitive approach is one number per word. loved, loving, loves are thr
 
 The other extreme is one number per letter. The vocabulary only needs a few dozen rows, any word can be spelled out, and nothing is ever unknown. The price is longer sequences: a thirty-letter sentence makes the model take thirty more steps. And every step looks back over everything before it, so tripling the length more than triples the bill. On top of that, a single letter carries almost no meaning, and the model needs more layers to assemble a concept; that is the letter approach's second cost.
 
+<Typst filePath="src/assets/images/llm-inference/token-granularity.typ" i18n>
+  One phrase, "the runners loved it", cut three ways and aligned on its letters, so every cell
+  covers exactly its letters. By word it is shortest, but "runners", missing from the vocabulary,
+  can only be recorded as unknown and its meaning is lost. By letter nothing is ever unknown, but
+  the phrase takes 17 steps. Subwords sit in between: common "the" and "loved" stay whole, while the
+  rarer "runners" splits into "run" and "ners". The cuts are illustrative, not a real tokenizer's
+  output.
+</Typst>
+
 Both ends lose, so the answer is in the middle: keep common chunks whole, split rare ones apart. Pieces cut this way are called **subwords**. Each piece then gets an integer ID, called a number from here on[^c-o200k].
 
 <Typst filePath="src/assets/images/llm-inference/token-to-id.typ" i18n>
@@ -938,6 +947,12 @@ The first is **capacity**, how much GPU memory holds. Weights, KV cache and inte
 The second is **bandwidth**, how many bytes per second move from memory to the compute units. Generation moves the parameters once per token, so the lower bound on each step's time is "bytes to move divided by bandwidth". Quantisation works here: fewer bits per number, a shorter trip. Batching works here too: the same trip serves more people.
 
 The third is **on-chip storage**, the small, fast memory next to the compute units. It can hold the blocks of data one matrix multiplication needs, not one layer's parameters, and certainly not a whole context. Matrix multiplication is computed block by block precisely because this space is so small; every tiling and recomputation trick is built around its size.
+
+<Typst filePath="src/assets/images/llm-inference/card-limits.typ" i18n>
+  The three limits of one card, each with the H100's figure, and under each one the techniques from
+  this post that look for gaps in that wall. Quantization appears twice: it makes what is stored
+  smaller and also cuts the bytes moved per trip.
+</Typst>
 
 ### The four conversions, and where each one is stuck
 

@@ -227,6 +227,14 @@ Per-card volume being independent of $N$ is the ring's strength; the number of s
 
 NCCL 2.4's double binary tree uses two complementary trees that each carry half the data, cutting latency to logarithmic while keeping full bandwidth[^c-nccl-blog]. The two trees swap internal nodes and leaves, so each rank is an internal node at most once in each tree, and send/receive volume stays comparable to the ring. On Summit at 24,576 GPUs, the tree improved latency over the ring by up to **180 times**[^c-nccl-blog].
 
+<Typst filePath="src/assets/images/llm-inference/double-tree.typ" i18n>
+  A double binary tree over 8 ranks. In tree 1 the odd ranks are internal nodes and the even ranks
+  are leaves; tree 2 is tree 1 shifted by one rank, so the roles swap. Each tree carries half of the
+  data; an internal node receives, adds and forwards upwards, while a leaf only sends and receives
+  its own share. Every rank is an internal node in at most one tree, so per-GPU traffic matches the
+  ring while latency grows only with the logarithmic depth.
+</Typst>
+
 Trees are sensitive to topology, and bandwidth drops when crossing the spine layer, so NCCL automatically switches back to the ring for large messages where the ring's bandwidth is better[^c-nccl-blog]. The two are not substitutes; they are chosen at run time by message size and topology. This implementation detail explains why the earlier criterion works as a tool: the framework has no single "best algorithm", it just picks whichever is cheaper for the message shape at hand.
 
 ### All-to-all is not in this formula
@@ -332,6 +340,13 @@ RoCEv2 moves the same verbs semantics onto UDP/IP and swaps the switches for sta
 The patch is **priority flow control (PFC)**, a hop-by-hop backpressure mechanism. When a switch's buffer for some priority passes a threshold, it sends a pause frame to the upstream port, which stops sending that priority. Isolating by priority means pausing one link should, in theory, not affect other traffic.
 
 PFC is like a red light plus a temporary road closure: when the road ahead is jammed, stop traffic upstream, and it works locally at once. What matches is that it is hop by hop, per direction, and threshold-triggered. The analogy breaks at detours: a jammed road can be routed around, but a pause is link-level and has no notion of detours. Once pauses chain into a loop along the topology, every port on the loop waits for the one downstream to release, nobody can send, and that is **deadlock**.
+
+<Typst filePath="src/assets/images/llm-inference/pfc-deadlock.typ" i18n>
+  Four switches pass traffic around a loop (blue, clockwise). Every switch's buffer for that
+  priority is full, so each sends a pause frame upstream (red dashed, against the traffic). The
+  pauses close into a loop of their own: every port waits for the one downstream to release, nobody
+  can send, and that is deadlock.
+</Typst>
 
 Microsoft hit all three failure modes in production: PFC-induced deadlock, RDMA transport livelock, and pause-frame storms from NICs[^x-net-pfc]. PFC also only guarantees no loss, not fairness: different flows on a paused link queue together, causing head-of-line blocking, and large flows crowd out small ones[^x-net-dcqcn]. **Lossless and low latency are two different things**; that is the most expensive lesson in operating RoCE.
 
