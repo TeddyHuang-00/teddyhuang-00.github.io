@@ -80,3 +80,12 @@
   gap: gap,
   start: start,
 )
+
+// Centre a label in a constrained cell, reserving padding before fitting text.
+#let fit-label(body, width, size: 16pt, padding: 8pt, fill: auto) = context {
+  let natural = measure(t(body, size: size)).width
+  let scale = if natural == 0pt { 1 } else {
+    calc.min(1, (width - padding) / natural)
+  }
+  t(body, size: size * scale, fill: fill)
+}
