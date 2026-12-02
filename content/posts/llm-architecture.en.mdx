@@ -396,53 +396,53 @@ Parts of the architecture discussion follow Zachary Huang’s video[^video]. The
 
 Back to the contract. The assistant reads both clauses, works out the fee and points you to the page, and it can do so because of how the parts above divide the work. But the shape of those parts, the number of layers and how many pages the cache keeps are not decided at inference time; they are fixed before training starts, and every weight inside them is tuned little by little during training. The next post, [How an LLM Learns to Act](../llm-training-to-agents), starts with where the weights come from: how training on next-token prediction produces something that can only continue text, and how that is turned into an agent that reasons, calls tools and works inside a sandbox.
 
-## Glossary
+## Appendix: glossary
 
-| Term                        | Full name                              | One-line explanation                                                                                           |
-| --------------------------- | -------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
-| PE                          | positional encoding                    | Adds order as numbers on the token representation, so the model can tell what comes before what.               |
-| RoPE                        | rotary position embedding              | Turns queries and keys by position; the dot product keeps only the angle between them, which encodes distance. |
-| absolute position embedding | n/a                                    | Learns one vector per seat; past the trained length there is no row to look up.                                |
-| ALiBi                       | attention with linear biases           | Subtracts a distance-growing amount from the attention score, with a separate slope per head.                  |
-| causal mask                 | n/a                                    | Blocks future positions so the current position reads only itself and its past.                                |
-| LayerNorm                   | layer normalization                    | Subtracts the token mean and divides by the standard deviation, removing any row-wide shift.                   |
-| RMSNorm                     | root mean square normalization         | Divides by the root mean square only, skipping the mean subtraction; a common offset still changes the result. |
-| BatchNorm                   | batch normalization                    | Computes per-channel statistics over a training batch; inference uses the accumulated values.                  |
-| QK-Norm                     | query-key normalization                | Adjusts query and key magnitudes before matching, bounding the range of attention scores.                      |
-| gating                      | n/a                                    | Lets the input compute a coefficient that decides how much of each path passes.                                |
-| full attention              | n/a                                    | Every query scores every visible position, so storage and pair count grow with context.                        |
-| sparse indexing             | n/a                                    | Compresses history into a searchable index and reads a few positions per query.                                |
-| recurrent layer             | n/a                                    | Folds history into a fixed-size state that updates as the sequence advances.                                   |
-| attention sink              | n/a                                    | The first few positions tend to absorb attention; keeping them keeps long streams stable.                      |
-| learnable sink              | n/a                                    | Adds a learned term to the scoring denominator, leaving room to take less.                                     |
-| DSA                         | DeepSeek Sparse Attention              | A lightweight index scores history, and main attention reads only the selected positions.                      |
-| MSA                         | MiniMax Sparse Attention               | Selects history in blocks; each query-head group picks its own and shares the choice within the group.         |
-| CSA                         | compressed sparse attention            | Compresses adjacent tokens into one summary record, then indexes and selects among the summaries.              |
-| HCA                         | heavily compressed attention           | Compresses history more coarsely, then runs dense attention over the compressed items.                         |
-| linear attention            | n/a                                    | Accumulates history into a fixed-shape state and reads from it instead of paging through records.              |
-| Gated DeltaNet              | n/a                                    | Reads the old record before writing, corrects by the difference, and gates how fast old content decays.        |
-| KDA                         | Kimi Delta Attention                   | Refines decay control down to each key component.                                                              |
-| selective state space model | n/a                                    | A state-recurrent model that changes how it writes, keeps and reads according to the input.                    |
-| CED                         | Causal Encoder–Decoder                 | The encoder reads the input; the decoder takes its projection as global cache.                                 |
-| shared expert               | n/a                                    | The expert every token passes through, a fixed home for common processing.                                     |
-| zero-computation expert     | n/a                                    | An empty branch with no weights; when selected it passes the input through and saves a computation.            |
-| mHC                         | manifold-constrained hyper-connections | Expands the residual into streams mixed between sublayers, with the mixing constrained.                        |
-| Attention Residuals         | n/a                                    | Keeps the input and each sublayer output separate, and lets later layers take them with learned weights.       |
-| conditional memory          | n/a                                    | Looks up a parameter table with a local n-gram and adds the result to the current representation.              |
-| Loop Transformer            | n/a                                    | Runs the same layers repeatedly, separating stored weight sets from the number of passes.                      |
-| autoregressive decoding     | n/a                                    | Writes one cell at a time from left to right, each appended to the prefix.                                     |
-| masked diffusion            | n/a                                    | Starts from blanks, fills several per round, and improves the next round with what was filled.                 |
-| block diffusion             | n/a                                    | Finalizes block by block; inside a block it fills blanks in parallel and revises filled tokens.                |
-| DiT                         | Diffusion Transformer                  | An image generation network that denoises in latent space with a Transformer.                                  |
-| continuous latent space     | n/a                                    | The string of continuous values an image is compressed to, where denoising and reconstruction happen.          |
-| multimodal model            | n/a                                    | A model that accepts text, images or audio and produces one or more of them.                                   |
-| vision encoder              | n/a                                    | A small network, usually a ViT, that turns image patches into vectors.                                         |
-| image patch                 | n/a                                    | A fixed-size square the image is cut into, each producing one vector.                                          |
-| projector                   | n/a                                    | The layer that maps vision vectors to the language model’s width.                                              |
-| floating-point number       | n/a                                    | A representation that uses an exponent for range and a mantissa for fine steps.                                |
-| block scaling               | n/a                                    | One shared scale for a small group of numbers, shrinking the range that group covers.                          |
-| MXFP4                       | microscaling four-bit floating point   | Four bits per number, with one E8M0 scale shared by every 32 numbers.                                          |
-| NVFP4                       | NVIDIA four-bit floating point         | Four bits per number, one E4M3 scale per 16 numbers, and an additional tensor-wide scale.                      |
+| Term                                        | Explanation                                                                                                   |
+| ------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| PE, positional encoding                     | Adds order as numbers on the token representation, so the model can tell what comes before what               |
+| RoPE, rotary position embedding             | Turns queries and keys by position; the dot product keeps only the angle between them, which encodes distance |
+| absolute position embedding                 | Learns one vector per seat; past the trained length there is no row to look up                                |
+| ALiBi, attention with linear biases         | Subtracts a distance-growing amount from the attention score, with a separate slope per head                  |
+| causal mask                                 | Blocks future positions so the current position reads only itself and its past                                |
+| LayerNorm, layer normalization              | Subtracts the token mean and divides by the standard deviation, removing any row-wide shift                   |
+| RMSNorm, root mean square normalization     | Divides by the root mean square only, skipping the mean subtraction; a common offset still changes the result |
+| BatchNorm, batch normalization              | Computes per-channel statistics over a training batch; inference uses the accumulated values                  |
+| QK-Norm, query-key normalization            | Adjusts query and key magnitudes before matching, bounding the range of attention scores                      |
+| gating                                      | Lets the input compute a coefficient that decides how much of each path passes                                |
+| full attention                              | Every query scores every visible position, so storage and pair count grow with context                        |
+| sparse indexing                             | Compresses history into a searchable index and reads a few positions per query                                |
+| recurrent layer                             | Folds history into a fixed-size state that updates as the sequence advances                                   |
+| attention sink                              | The first few positions tend to absorb attention; keeping them keeps long streams stable                      |
+| learnable sink                              | Adds a learned term to the scoring denominator, leaving room to take less                                     |
+| DSA, DeepSeek Sparse Attention              | A lightweight index scores history, and main attention reads only the selected positions                      |
+| MSA, MiniMax Sparse Attention               | Selects history in blocks; each query-head group picks its own and shares the choice within the group         |
+| CSA, compressed sparse attention            | Compresses adjacent tokens into one summary record, then indexes and selects among the summaries              |
+| HCA, heavily compressed attention           | Compresses history more coarsely, then runs dense attention over the compressed items                         |
+| linear attention                            | Accumulates history into a fixed-shape state and reads from it instead of paging through records              |
+| Gated DeltaNet                              | Reads the old record before writing, corrects by the difference, and gates how fast old content decays        |
+| KDA, Kimi Delta Attention                   | Refines decay control down to each key component                                                              |
+| selective state space model                 | A state-recurrent model that changes how it writes, keeps and reads according to the input                    |
+| CED, Causal Encoder–Decoder                 | The encoder reads the input; the decoder takes its projection as global cache                                 |
+| shared expert                               | The expert every token passes through, a fixed home for common processing                                     |
+| zero-computation expert                     | An empty branch with no weights; when selected it passes the input through and saves a computation            |
+| mHC, manifold-constrained hyper-connections | Expands the residual into streams mixed between sublayers, with the mixing constrained                        |
+| Attention Residuals                         | Keeps the input and each sublayer output separate, and lets later layers take them with learned weights       |
+| conditional memory                          | Looks up a parameter table with a local n-gram and adds the result to the current representation              |
+| Loop Transformer                            | Runs the same layers repeatedly, separating stored weight sets from the number of passes                      |
+| autoregressive decoding                     | Writes one cell at a time from left to right, each appended to the prefix                                     |
+| masked diffusion                            | Starts from blanks, fills several per round, and improves the next round with what was filled                 |
+| block diffusion                             | Finalizes block by block; inside a block it fills blanks in parallel and revises filled tokens                |
+| DiT, Diffusion Transformer                  | An image generation network that denoises in latent space with a Transformer                                  |
+| continuous latent space                     | The string of continuous values an image is compressed to, where denoising and reconstruction happen          |
+| multimodal model                            | A model that accepts text, images or audio and produces one or more of them                                   |
+| vision encoder                              | A small network, usually a ViT, that turns image patches into vectors                                         |
+| image patch                                 | A fixed-size square the image is cut into, each producing one vector                                          |
+| projector                                   | The layer that maps vision vectors to the language model’s width                                              |
+| floating-point number                       | A representation that uses an exponent for range and a mantissa for fine steps                                |
+| block scaling                               | One shared scale for a small group of numbers, shrinking the range that group covers                          |
+| MXFP4, microscaling four-bit floating point | Four bits per number, with one E8M0 scale shared by every 32 numbers                                          |
+| NVFP4, NVIDIA four-bit floating point       | Four bits per number, one E4M3 scale per 16 numbers, and an additional tensor-wide scale                      |
 
 ## References
 

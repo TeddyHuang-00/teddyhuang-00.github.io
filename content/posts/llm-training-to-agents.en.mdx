@@ -537,55 +537,55 @@ This time the assistant finds both contracts and the comparison spreadsheet, rea
 
 That brings the four posts to an end: Part 1 looked at how one GPU computes a token, Part 2 at how thousands of GPUs hold a model up, Part 3 at how the model inside remembers, computes and writes, and this one at how it gets from talking to doing. The system is still fragile. It misreads files, believes a stray sentence on a web page, and gives up at step ninety-nine. But it can act now, and the question ahead is how to make it keep acting reliably.
 
-## Glossary
+## Appendix: glossary
 
-| Term                                                 | Chinese            | One-line explanation                                                                                           |
-| ---------------------------------------------------- | ------------------ | -------------------------------------------------------------------------------------------------------------- |
-| pre-training                                         | 预训练             | Next-token prediction over a huge corpus, producing a base model that only continues text                      |
-| next-token prediction                                | 下一词元预测       | Predicting the probability distribution of the next token given the text so far                                |
-| base model                                           | 基座模型           | A model that has only been pre-trained: it continues text but does not follow instructions                     |
-| scaling law                                          | 缩放律             | An empirical fit of how loss changes with parameters, data and compute                                         |
-| compute-optimal                                      | 算力最优           | The parameter-to-data ratio with the lowest loss at fixed compute, about 20 tokens per parameter               |
-| data wall                                            | 数据墙             | High-quality public text running out, leaving repetition, synthesis or new sources                             |
-| deduplication                                        | 去重               | Removing repeated content at the URL, document, paragraph or line level                                        |
-| SFT, supervised fine-tuning                          | 监督微调           | Training on (prompt, answer) pairs so the model answers like the examples                                      |
-| instruction data                                     | 指令数据           | Pairs of prompts and ideal answers                                                                             |
-| chat template                                        | 对话模板           | A fixed format that separates system, user and assistant parts with special tokens                             |
-| loss mask                                            | 损失掩码           | Setting prompt labels to −100 so loss is computed only on the answer                                           |
-| preference data                                      | 偏好数据           | Two answers to one prompt plus a label for which one a person preferred                                        |
-| reward model                                         | 奖励模型           | A model trained on preference pairs to score answers                                                           |
-| Bradley–Terry model                                  | 布拉德利–特里模型  | The assumption that preference probability depends only on the score difference                                |
-| PPO, proximal policy optimization                    | 近端策略优化       | An RL algorithm that adjusts the model by reward while clipping each update                                    |
-| reference model                                      | 参考模型           | A frozen SFT model used to compute the KL penalty                                                              |
-| KL penalty                                           | KL 惩罚            | A regularizer that grows the further the new model drifts from the reference                                   |
-| value model                                          | 价值模型           | Estimates the expected reward for a prompt, giving PPO its baseline                                            |
-| DPO, direct preference optimization                  | 直接偏好优化       | Writes the preference objective as a binary classification loss, dropping the reward model and online sampling |
-| proxy metric                                         | 代理指标           | Something you can optimize that is not the real goal                                                           |
-| reward over-optimization                             | 奖励过优化         | The proxy reward keeps rising while true quality falls                                                         |
-| ORM, outcome reward model                            | 结果奖励模型       | A model that scores only the final answer                                                                      |
-| PRM, process reward model                            | 过程奖励模型       | A model that scores every reasoning step                                                                       |
-| CoT, chain of thought                                | 思维链             | Writing intermediate steps before the answer, spreading serial computation over more tokens                    |
-| self-consistency                                     | 自洽性             | Sampling several reasoning paths and voting on the final answer                                                |
-| RLVR, reinforcement learning with verifiable rewards | 可验证奖励强化学习 | Reinforcement learning whose reward is a program's right-or-wrong verdict                                      |
-| GRPO, group relative policy optimization             | 组相对策略优化     | A PPO variant that uses a group's average reward as the baseline and drops the value model                     |
-| distillation                                         | 蒸馏               | Training a small model on a stronger model's outputs or reasoning                                              |
-| test-time compute                                    | 测试时计算         | Sampling, searching or self-checking at answer time to trade compute for accuracy                              |
-| function calling                                     | 函数调用           | The model outputs a tool name and arguments for an outside program to execute                                  |
-| runtime                                              | 运行时             | The outside program that validates, authorizes and executes tool calls                                         |
-| tool schema                                          | 工具模式           | A tool's name, purpose and argument format, described in JSON Schema                                           |
-| constrained decoding                                 | 约束解码           | Allowing only grammatical tokens to be sampled at each step                                                    |
-| MCP, Model Context Protocol                          | 模型上下文协议     | An open protocol standardizing messages between model applications and tools                                   |
-| harness                                              | 运行框架           | The loop, context, tools, permissions and logs around the model                                                |
-| context compaction                                   | 上下文压缩         | Summarizing a nearly full conversation and continuing in a new window                                          |
-| subagent                                             | 子代理             | A subordinate agent with its own context that returns only a summary                                           |
-| sandbox                                              | 沙箱               | An environment with a limited reach that can be rolled back as a whole                                         |
-| prompt injection                                     | 提示注入           | Hiding instructions in data so the model executes them as commands                                             |
-| curriculum                                           | 课程               | Scheduling task difficulty by current success rate, avoiding all-right and all-wrong                           |
-| credit assignment                                    | 信用分配           | Attributing the final reward to each intermediate action                                                       |
-| rollout                                              | 在线采样           | Running the current model through the environment to produce trajectories                                      |
-| MFU, model FLOPs utilization                         | 模型浮点运算利用率 | Model computation actually performed as a share of hardware peak                                               |
-| amortization                                         | 摊销               | Spreading a one-time cost over time or usage                                                                   |
-| data flywheel                                        | 数据飞轮           | Filtering trajectories from deployment to train the next model version                                         |
+| Term                                                 | Explanation                                                                                                    |
+| ---------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| pre-training                                         | Next-token prediction over a huge corpus, producing a base model that only continues text                      |
+| next-token prediction                                | Predicting the probability distribution of the next token given the text so far                                |
+| base model                                           | A model that has only been pre-trained: it continues text but does not follow instructions                     |
+| scaling law                                          | An empirical fit of how loss changes with parameters, data and compute                                         |
+| compute-optimal                                      | The parameter-to-data ratio with the lowest loss at fixed compute, about 20 tokens per parameter               |
+| data wall                                            | High-quality public text running out, leaving repetition, synthesis or new sources                             |
+| deduplication                                        | Removing repeated content at the URL, document, paragraph or line level                                        |
+| SFT, supervised fine-tuning                          | Training on (prompt, answer) pairs so the model answers like the examples                                      |
+| instruction data                                     | Pairs of prompts and ideal answers                                                                             |
+| chat template                                        | A fixed format that separates system, user and assistant parts with special tokens                             |
+| loss mask                                            | Setting prompt labels to −100 so loss is computed only on the answer                                           |
+| preference data                                      | Two answers to one prompt plus a label for which one a person preferred                                        |
+| reward model                                         | A model trained on preference pairs to score answers                                                           |
+| Bradley–Terry model                                  | The assumption that preference probability depends only on the score difference                                |
+| PPO, proximal policy optimization                    | An RL algorithm that adjusts the model by reward while clipping each update                                    |
+| reference model                                      | A frozen SFT model used to compute the KL penalty                                                              |
+| KL penalty                                           | A regularizer that grows the further the new model drifts from the reference                                   |
+| value model                                          | Estimates the expected reward for a prompt, giving PPO its baseline                                            |
+| DPO, direct preference optimization                  | Writes the preference objective as a binary classification loss, dropping the reward model and online sampling |
+| proxy metric                                         | Something you can optimize that is not the real goal                                                           |
+| reward over-optimization                             | The proxy reward keeps rising while true quality falls                                                         |
+| ORM, outcome reward model                            | A model that scores only the final answer                                                                      |
+| PRM, process reward model                            | A model that scores every reasoning step                                                                       |
+| CoT, chain of thought                                | Writing intermediate steps before the answer, spreading serial computation over more tokens                    |
+| self-consistency                                     | Sampling several reasoning paths and voting on the final answer                                                |
+| RLVR, reinforcement learning with verifiable rewards | Reinforcement learning whose reward is a program's right-or-wrong verdict                                      |
+| GRPO, group relative policy optimization             | A PPO variant that uses a group's average reward as the baseline and drops the value model                     |
+| distillation                                         | Training a small model on a stronger model's outputs or reasoning                                              |
+| test-time compute                                    | Sampling, searching or self-checking at answer time to trade compute for accuracy                              |
+| function calling                                     | The model outputs a tool name and arguments for an outside program to execute                                  |
+| runtime                                              | The outside program that validates, authorizes and executes tool calls                                         |
+| tool schema                                          | A tool's name, purpose and argument format, described in JSON Schema                                           |
+| constrained decoding                                 | Allowing only grammatical tokens to be sampled at each step                                                    |
+| MCP, Model Context Protocol                          | An open protocol standardizing messages between model applications and tools                                   |
+| harness                                              | The loop, context, tools, permissions and logs around the model                                                |
+| context compaction                                   | Summarizing a nearly full conversation and continuing in a new window                                          |
+| subagent                                             | A subordinate agent with its own context that returns only a summary                                           |
+| sandbox                                              | An environment with a limited reach that can be rolled back as a whole                                         |
+| prompt injection                                     | Hiding instructions in data so the model executes them as commands                                             |
+| curriculum                                           | Scheduling task difficulty by current success rate, avoiding all-right and all-wrong                           |
+| credit assignment                                    | Attributing the final reward to each intermediate action                                                       |
+| rollout                                              | Running the current model through the environment to produce trajectories                                      |
+| MFU, model FLOPs utilization                         | Model computation actually performed as a share of hardware peak                                               |
+| amortization                                         | Spreading a one-time cost over time or usage                                                                   |
+| data flywheel                                        | Filtering trajectories from deployment to train the next model version                                         |
 
 ## References
 

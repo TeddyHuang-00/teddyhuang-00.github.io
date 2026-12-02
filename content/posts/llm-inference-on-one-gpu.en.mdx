@@ -1068,9 +1068,9 @@ When weights and cache exceed one card’s memory, options include reducing prec
 
 That is all that can be done inside one card. From here on, the question changes from **"how fast can it compute"** to **"can we afford to move it"**: memory moves 3.35 TB per second, the direct link between cards 900 GB/s per card counting both directions, 450 GB/s each way[^c-h100-ds], so the same bytes take more than seven times as long over that link.
 
-## Appendix: glossary
+The next post, "[How an LLM Runs on Ten Thousand GPUs](../llm-inference-across-gpus)", moves outside the card; NVLink is that direct link between cards.
 
-Three terms must not be mixed up: prefill and decode are two stages; TTFT and TPOT are the two metrics that measure them.
+## Appendix: glossary
 
 | Term                             | Explanation                                                                                                                                                                                    |
 | -------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -1112,8 +1112,6 @@ Three terms must not be mixed up: prefill and decode are two stages; TTFT and TP
 | memory bound                     | Limited by data movement; the sloped line on the left of the roofline, where decoding sits                                                                                                     |
 | SM, streaming multiprocessor     | The GPU's working compute clusters, a hundred-odd per card, each with 256 KiB of registers                                                                                                     |
 | HBM, high bandwidth memory       | The bulk of the GPU's memory; 80 GB on the H100                                                                                                                                                |
-
-The next post, "[How an LLM Runs on Ten Thousand GPUs](../llm-inference-across-gpus)", moves outside the card; NVLink is that direct link between cards.
 
 ## References
 

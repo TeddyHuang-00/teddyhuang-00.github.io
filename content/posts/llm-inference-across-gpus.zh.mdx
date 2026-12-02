@@ -564,35 +564,35 @@ Llama 3 405B 的训练用了 16,384 张 GPU，54 天里发生了 419 次计划�
 
 ## 附录 术语表
 
-| 中文                  | English                               | 一句话解释                                                                                      |
-| --------------------- | ------------------------------------- | ----------------------------------------------------------------------------------------------- |
-| 流水线并行            | PP, pipeline parallelism              | 按层切，每张卡负责连续的几层；只在交界处传数据，可以跨机器，代价是气泡。                        |
-| 张量并行              | TP, tensor parallelism                | 每一层都切，每张卡拿一列；单个请求真的变快，代价是每层两次 all-reduce，通常优先用域内高速互联。 |
-| 数据并行              | DP, data parallelism                  | 复制多份完整模型，各自服务一批请求；推理时几乎不用通信，代价是权重存多份。                      |
-| 专家并行              | EP, expert parallelism                | 把 MoE 的专家分到不同的卡上；每个 MoE 层两次 all-to-all，流量随 batch 涨、分布不均。            |
-| 上下文并行            | CP, context parallelism               | 把一段长序列切到几张卡上；主要用于长 prompt 的 prefill。                                        |
-| 全归约                | all-reduce                            | 把每张卡手里的一份加起来，再让每张卡都拿到总和；环算法下每张卡发出约 $2(N-1)S/N$ 字节。         |
-| 归约散射              | reduce-scatter                        | all-reduce 的前半段：边传边加，每张卡凑齐一块的总和。                                           |
-| 全收集                | all-gather                            | all-reduce 的后半段：把各自凑齐的那块传遍所有卡。                                               |
-| 全对全                | all-to-all                            | 每张卡向其余每张卡各发一份不同的数据；完成时间由最忙的那条线决定。                              |
-| 环算法                | ring algorithm                        | 卡连成环、数据逐跳传递的集合通信实现；每张卡搬运量不随卡数变，轮数 $2(N-1)$ 随卡数线性涨。      |
-| 双二叉树              | double binary tree                    | NCCL 2.4 起的集合通信算法，用两棵互补的树把轮数降到对数级。                                     |
-| NVLink 域             | NVLink domain                         | 一组经 NVLink 和 NVSwitch 全速直通的卡；8 卡机是 8 张，NVL72 是 72 张。                         |
-| 超节点                | accelerator supernode                 | 把 NVLink 域从机箱扩到整个机柜甚至更大的系统，如 GB200 NVL72、CloudMatrix384。                  |
-| 无限带宽              | IB, InfiniBand                        | 为超算设计的 RDMA 网络，可靠传输做在网卡里；NDR 每口 400 Gb/s，XDR 800 Gb/s。                   |
-| 基于融合以太网的 RDMA | RoCE, RDMA over Converged Ethernet    | 在普通以太网上跑 RDMA，可用 PFC 减少拥塞丢包，代价是要自己调拥塞控制。                          |
-| 优先级流控            | PFC, priority flow control            | 缓冲快满时向上游发暂停信号；暂停连成环就是死锁。                                                |
-| 显式拥塞通知          | ECN, explicit congestion notification | 队列将满时给包打标记，让发送端主动降速；DCQCN 是基于它的一套闭环。                              |
-| 克洛斯网络            | Clos network                          | 用多层小交换机拼成一台「大交换机」的拓扑，数据中心的标准做法。                                  |
-| 收敛比                | oversubscription ratio                | 上行总带宽比下行总带宽；1:7 省钱，但在 all-to-all 下会拖出长尾。                                |
-| 按轨布线              | rail-optimized                        | 每台机器的第 $k$ 张网卡都接第 $k$ 台叶子交换机，同号卡之间只隔一跳。                            |
-| 可插拔光模块          | pluggable optics                      | 插在交换机面板上的光模块，两端各做一次电光转换；800G 一档约 16 W。                              |
-| 共封装光学            | CPO, co-packaged optics               | 把光引擎放进交换芯片的封装里，省掉长电路和一部分 DSP；能效约提高 3.5 倍。                       |
-| 光路交换              | OCS, optical circuit switch           | 用转动的微镜把整束光改道，不做光电转换；切换要毫秒级，适合按任务改连线。                        |
-| 电能使用效率          | PUE, power usage effectiveness        | 机房总用电除以 IT 设备用电，行业平均 1.56。                                                     |
-| 水资源使用效率        | WUE, water usage effectiveness        | 每度 IT 用电对应的用水量，单位 L/kWh。                                                          |
-| PD 分离               | prefill-decode disaggregation         | prefill 和 decode 放到不同的机器上，避免互相拖累，代价是 KV 缓存要跨机器搬一次。                |
-| 每百万词元成本        | cost per million tokens               | 一组卡每小时的总成本除以每小时产出的百万 token 数；分子几乎是常数，吞吐才是变量。               |
+| 中文                  | English                               | 一句话解释                                                                                    |
+| --------------------- | ------------------------------------- | --------------------------------------------------------------------------------------------- |
+| 流水线并行            | PP, pipeline parallelism              | 按层切，每张卡负责连续的几层；只在交界处传数据，可以跨机器，代价是气泡                        |
+| 张量并行              | TP, tensor parallelism                | 每一层都切，每张卡拿一列；单个请求真的变快，代价是每层两次 all-reduce，通常优先用域内高速互联 |
+| 数据并行              | DP, data parallelism                  | 复制多份完整模型，各自服务一批请求；推理时几乎不用通信，代价是权重存多份                      |
+| 专家并行              | EP, expert parallelism                | 把 MoE 的专家分到不同的卡上；每个 MoE 层两次 all-to-all，流量随 batch 涨、分布不均            |
+| 上下文并行            | CP, context parallelism               | 把一段长序列切到几张卡上；主要用于长 prompt 的 prefill                                        |
+| 全归约                | all-reduce                            | 把每张卡手里的一份加起来，再让每张卡都拿到总和；环算法下每张卡发出约 $2(N-1)S/N$ 字节         |
+| 归约散射              | reduce-scatter                        | all-reduce 的前半段：边传边加，每张卡凑齐一块的总和                                           |
+| 全收集                | all-gather                            | all-reduce 的后半段：把各自凑齐的那块传遍所有卡                                               |
+| 全对全                | all-to-all                            | 每张卡向其余每张卡各发一份不同的数据；完成时间由最忙的那条线决定                              |
+| 环算法                | ring algorithm                        | 卡连成环、数据逐跳传递的集合通信实现；每张卡搬运量不随卡数变，轮数 $2(N-1)$ 随卡数线性涨      |
+| 双二叉树              | double binary tree                    | NCCL 2.4 起的集合通信算法，用两棵互补的树把轮数降到对数级                                     |
+| NVLink 域             | NVLink domain                         | 一组经 NVLink 和 NVSwitch 全速直通的卡；8 卡机是 8 张，NVL72 是 72 张                         |
+| 超节点                | accelerator supernode                 | 把 NVLink 域从机箱扩到整个机柜甚至更大的系统，如 GB200 NVL72、CloudMatrix384                  |
+| 无限带宽              | IB, InfiniBand                        | 为超算设计的 RDMA 网络，可靠传输做在网卡里；NDR 每口 400 Gb/s，XDR 800 Gb/s                   |
+| 基于融合以太网的 RDMA | RoCE, RDMA over Converged Ethernet    | 在普通以太网上跑 RDMA，可用 PFC 减少拥塞丢包，代价是要自己调拥塞控制                          |
+| 优先级流控            | PFC, priority flow control            | 缓冲快满时向上游发暂停信号；暂停连成环就是死锁                                                |
+| 显式拥塞通知          | ECN, explicit congestion notification | 队列将满时给包打标记，让发送端主动降速；DCQCN 是基于它的一套闭环                              |
+| 克洛斯网络            | Clos network                          | 用多层小交换机拼成一台「大交换机」的拓扑，数据中心的标准做法                                  |
+| 收敛比                | oversubscription ratio                | 上行总带宽比下行总带宽；1:7 省钱，但在 all-to-all 下会拖出长尾                                |
+| 按轨布线              | rail-optimized                        | 每台机器的第 $k$ 张网卡都接第 $k$ 台叶子交换机，同号卡之间只隔一跳                            |
+| 可插拔光模块          | pluggable optics                      | 插在交换机面板上的光模块，两端各做一次电光转换；800G 一档约 16 W                              |
+| 共封装光学            | CPO, co-packaged optics               | 把光引擎放进交换芯片的封装里，省掉长电路和一部分 DSP；能效约提高 3.5 倍                       |
+| 光路交换              | OCS, optical circuit switch           | 用转动的微镜把整束光改道，不做光电转换；切换要毫秒级，适合按任务改连线                        |
+| 电能使用效率          | PUE, power usage effectiveness        | 机房总用电除以 IT 设备用电，行业平均 1.56                                                     |
+| 水资源使用效率        | WUE, water usage effectiveness        | 每度 IT 用电对应的用水量，单位 L/kWh                                                          |
+| PD 分离               | prefill-decode disaggregation         | prefill 和 decode 放到不同的机器上，避免互相拖累，代价是 KV 缓存要跨机器搬一次                |
+| 每百万词元成本        | cost per million tokens               | 一组卡每小时的总成本除以每小时产出的百万 token 数；分子几乎是常数，吞吐才是变量               |
 
 ## 参考文献
 

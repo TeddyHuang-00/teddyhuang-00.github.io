@@ -596,35 +596,35 @@ The next post, [What an LLM Looks Like](../llm-architecture), follows what chang
 
 ## Appendix: glossary
 
-| Term                                  | Explanation                                                                                                                                                       |
-| ------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| PP, pipeline parallelism              | Cuts by layer, each card taking a run of consecutive layers; data passes only at boundaries, so it can cross servers, at the cost of bubbles.                     |
-| TP, tensor parallelism                | Cuts every layer, each card taking a column; a single request really gets faster, at the cost of two all-reduces per layer, so it must stay in the NVLink domain. |
-| DP, data parallelism                  | Several complete copies of the model, each serving its own requests; almost no communication in inference, at the cost of storing the weights many times.         |
-| EP, expert parallelism                | Spreads an MoE model's experts over different cards; two all-to-alls per MoE layer, with traffic that grows with the batch and is uneven.                         |
-| CP, context parallelism               | Cuts one long sequence across several cards; mainly for prefill of long prompts.                                                                                  |
-| All-reduce                            | Adds up every card's share and gives every card the total; with the ring algorithm each card sends about $2(N-1)S/N$ bytes.                                       |
-| Reduce-scatter                        | The first half of all-reduce: sum while passing, until each card holds the total of one block.                                                                    |
-| All-gather                            | The second half of all-reduce: pass each completed block to every card.                                                                                           |
-| All-to-all                            | Every card sends a different piece of data to every other card; the finish time is set by the busiest link.                                                       |
-| Ring algorithm                        | A collective implementation that passes data hop by hop around a ring; volume per card does not change with card count, but its $2(N-1)$ rounds grow linearly.    |
-| Double binary tree                    | The collective algorithm NCCL introduced in 2.4, using two complementary trees to cut the rounds to logarithmic.                                                  |
-| NVLink domain                         | A group of cards connected at full speed through NVLink and NVSwitch; 8 in an 8-GPU server, 72 in an NVL72.                                                       |
-| Accelerator supernode                 | A group of accelerators sharing a fast device fabric, as in GB200 NVL72 or CloudMatrix384.                                                                        |
-| IB, InfiniBand                        | An RDMA network designed for supercomputing, with reliable delivery built into the network card; NDR 400 Gb/s per port, XDR 800 Gb/s.                             |
-| RoCE, RDMA over Converged Ethernet    | RDMA on ordinary Ethernet, made lossless with PFC, at the cost of tuning congestion control yourself.                                                             |
-| PFC, priority flow control            | Sends a pause signal upstream when a buffer is nearly full; pauses that form a loop are a deadlock.                                                               |
-| ECN, explicit congestion notification | Marks packets when a queue is nearly full so the sender slows down by itself; DCQCN is a closed loop built on it.                                                 |
-| Clos network                          | A topology that assembles many small switches in tiers into one "big switch"; the standard datacenter design.                                                     |
-| Oversubscription ratio                | Uplink bandwidth to downlink bandwidth; 1:7 saves money but grows a long tail under all-to-all.                                                                   |
-| Rail-optimized                        | Network card k of every server goes to leaf switch k, so same-numbered cards are one hop apart.                                                                   |
-| Pluggable optics                      | Optical modules plugged into the switch front panel, converting electrical to optical at each end; about 16 W at 800G.                                            |
-| CPO, co-packaged optics               | Puts the optical engines inside the switch chip's package, removing the long electrical path and some DSP; about 3.5 times the efficiency.                        |
-| OCS, optical circuit switch           | Redirects whole beams of light with tilting micro-mirrors, no conversion; switching takes milliseconds, so it suits rewiring per job.                             |
-| PUE, power usage effectiveness        | Total facility power divided by IT power; 1.56 on average across the industry.                                                                                    |
-| WUE, water usage effectiveness        | Water used per kWh of IT power, in L/kWh.                                                                                                                         |
-| PD disaggregation                     | Putting prefill and decode on different servers so they do not slow each other, at the cost of moving the KV cache once.                                          |
-| Cost per million tokens               | A group's total hourly cost divided by the millions of tokens it produces per hour; the numerator is nearly constant, throughput is the variable.                 |
+| Term                                  | Explanation                                                                                                                                                      |
+| ------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| PP, pipeline parallelism              | Cuts by layer, each card taking a run of consecutive layers; data passes only at boundaries, so it can cross servers, at the cost of bubbles                     |
+| TP, tensor parallelism                | Cuts every layer, each card taking a column; a single request really gets faster, at the cost of two all-reduces per layer, so it must stay in the NVLink domain |
+| DP, data parallelism                  | Several complete copies of the model, each serving its own requests; almost no communication in inference, at the cost of storing the weights many times         |
+| EP, expert parallelism                | Spreads an MoE model's experts over different cards; two all-to-alls per MoE layer, with traffic that grows with the batch and is uneven                         |
+| CP, context parallelism               | Cuts one long sequence across several cards; mainly for prefill of long prompts                                                                                  |
+| All-reduce                            | Adds up every card's share and gives every card the total; with the ring algorithm each card sends about $2(N-1)S/N$ bytes                                       |
+| Reduce-scatter                        | The first half of all-reduce: sum while passing, until each card holds the total of one block                                                                    |
+| All-gather                            | The second half of all-reduce: pass each completed block to every card                                                                                           |
+| All-to-all                            | Every card sends a different piece of data to every other card; the finish time is set by the busiest link                                                       |
+| Ring algorithm                        | A collective implementation that passes data hop by hop around a ring; volume per card does not change with card count, but its $2(N-1)$ rounds grow linearly    |
+| Double binary tree                    | The collective algorithm NCCL introduced in 2.4, using two complementary trees to cut the rounds to logarithmic                                                  |
+| NVLink domain                         | A group of cards connected at full speed through NVLink and NVSwitch; 8 in an 8-GPU server, 72 in an NVL72                                                       |
+| Accelerator supernode                 | A group of accelerators sharing a fast device fabric, as in GB200 NVL72 or CloudMatrix384                                                                        |
+| IB, InfiniBand                        | An RDMA network designed for supercomputing, with reliable delivery built into the network card; NDR 400 Gb/s per port, XDR 800 Gb/s                             |
+| RoCE, RDMA over Converged Ethernet    | RDMA on ordinary Ethernet, made lossless with PFC, at the cost of tuning congestion control yourself                                                             |
+| PFC, priority flow control            | Sends a pause signal upstream when a buffer is nearly full; pauses that form a loop are a deadlock                                                               |
+| ECN, explicit congestion notification | Marks packets when a queue is nearly full so the sender slows down by itself; DCQCN is a closed loop built on it                                                 |
+| Clos network                          | A topology that assembles many small switches in tiers into one "big switch"; the standard datacenter design                                                     |
+| Oversubscription ratio                | Uplink bandwidth to downlink bandwidth; 1:7 saves money but grows a long tail under all-to-all                                                                   |
+| Rail-optimized                        | Network card k of every server goes to leaf switch k, so same-numbered cards are one hop apart                                                                   |
+| Pluggable optics                      | Optical modules plugged into the switch front panel, converting electrical to optical at each end; about 16 W at 800G                                            |
+| CPO, co-packaged optics               | Puts the optical engines inside the switch chip's package, removing the long electrical path and some DSP; about 3.5 times the efficiency                        |
+| OCS, optical circuit switch           | Redirects whole beams of light with tilting micro-mirrors, no conversion; switching takes milliseconds, so it suits rewiring per job                             |
+| PUE, power usage effectiveness        | Total facility power divided by IT power; 1.56 on average across the industry                                                                                    |
+| WUE, water usage effectiveness        | Water used per kWh of IT power, in L/kWh                                                                                                                         |
+| PD disaggregation                     | Putting prefill and decode on different servers so they do not slow each other, at the cost of moving the KV cache once                                          |
+| Cost per million tokens               | A group's total hourly cost divided by the millions of tokens it produces per hour; the numerator is nearly constant, throughput is the variable                 |
 
 ## References
 
