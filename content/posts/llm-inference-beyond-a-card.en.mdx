@@ -42,11 +42,11 @@ First, let us turn the previous post's conclusion into three numbers and see whe
 
 Llama 3 70B has 70.6B parameters[^c-llama3]. Stored in BF16, two bytes per parameter, the weights come to about 140 GB. One H100 has 80 GB of memory[^c-h100-ds]. **It is not a bit of headroom that is missing; the weights are nearly twice the card**, and no program optimisation can make that up.
 
-Dropping to FP8 shrinks the weights to about 70 GB, which just squeezes into 80 GB, but the remaining 10 GB also has to hold the KV cache and intermediate results, leaving almost no room for concurrent requests.
+At one byte per parameter, FP8 weights alone are about 70 GB. Scales, higher-precision layers, the KV cache and runtime buffers take more space.
 
 ### The records do not fit either
 
-The KV cache is the second thing that does not fit. For every token Llama 3 70B produces, it keeps 320 KiB of records (80 layers × 8 KV heads × 128 dims × two copies for K and V × 2 bytes)[^c-llama3]. One 8k-token conversation takes 2.5 GiB, and serving 32 such conversations at once takes 80 GiB, **exactly one whole card**.
+Each token adds 320 KiB of BF16 KV cache in Llama 3 70B ($80 \times 8 \times 128 \times 2 \times 2$ bytes, with separate keys and values and two bytes per number)[^c-llama3]. At 8192 tokens per conversation, that is 2.5 GiB each and 80 GiB for 32 conversations, on the scale of the entire 80 GB H100 SXM.
 
 **The weights are a one-off cost; the KV cache grows with concurrency.** Serving more people at once means giving the KV cache more room, and the room is already taken by the weights.
 
@@ -56,7 +56,7 @@ MoE models push this to the extreme. DeepSeek-V3 has 671B parameters in total an
 
 ### Nor can it be read fast enough
 
-Even if it fit, generation would not be fast. The previous post worked it out: for every token, all 140 GB of weights have to be read from memory once. An H100 reads 3.35 TB per second[^c-h100-ds], so one pass takes 42 ms, and **24 tokens per second is the ceiling**.
+The earlier estimate assumed a card with 3.35 TB/s of bandwidth could hold the BF16 model. Reading roughly 140 GB of weights takes at least about 42 ms at that rate, giving roughly 24 tokens per second for the hypothetical single-request decode[^c-h100-ds].
 
 These are really one problem: the weights are too big, so they do not fit; the weights are too big, so every pass over them is slow.
 
@@ -72,9 +72,9 @@ A model is dozens of identical layers stacked together, and inside each layer ar
 
 The most obvious cut divides the 80 layers into segments: the first card takes layers 1 to 10, the second takes layers 11 to 20, and so on. A request is handed along like a relay baton, from the first card to the last. This is **pipeline parallelism (PP)**, which GPipe turned into a general training method in 2018[^c-gpipe].
 
-PP's strength is that **there are few hand-offs**: intermediate results cross only at the boundary between two segments. For a 4096-token prompt, each boundary passes 4096 × 8192 numbers, 64 MiB in BF16, once.
+PP's strength is that **there are few hand-offs**: intermediate results cross only at the boundary between two segments. For a 4096-token prompt, each boundary passes $4096 \times 8192$ numbers, 64 MiB in BF16, once.
 
-It has two weaknesses. First, **it does not make a single request faster**: at any moment only one card is working on that request, and the rest are either waiting or busy with other requests. Reading the weights is not shared out; eight cards passing the baton through 140 GB take as long as one card reading it alone.
+With one sequence and one token per decode step, the stages work in order. Given equal memory bandwidth per GPU, their weight read times add up to about the same as one GPU, plus hand-offs. Multiple streams or prompt chunks can occupy different stages at once.
 
 Second, to keep every card busy, a batch has to be cut into several small pieces, so that as one piece is handed on the next follows right behind. Even then, some cards sit idle at the start and at the end. That idle time is called a **bubble**.
 
@@ -85,25 +85,25 @@ Second, to keep every card busy, a batch has to be cut into several small pieces
   sits idle in 3 of its 9 slots.
 </Typst>
 
-The bubble's share is about $(p-1)/(m+p-1)$, where $p$ is the number of stages and $m$ the number of pieces[^c-megatron]. With 8 stages and 32 pieces it is about 18%, as if one and a half of the eight cards were idle on average. Shrinking it means cutting the batch finer, which needs a bigger batch.
+The bubble's share is about $(p-1)/(m+p-1)$, where $p$ is the number of stages and $m$ the number of pieces[^c-megatron]. With 8 stages and 32 pieces it is about $18\%$, as if one and a half of the eight cards were idle on average. Shrinking it means cutting the batch finer, which needs a bigger batch.
 
 ### By width: every card gets a slice
 
-The other cut slices every layer, and each card takes one column of each layer. This is **tensor parallelism (TP)**, which Megatron-LM applied systematically to transformers in 2019[^c-megatron-1909].
+The other cut slices every layer, and each card takes one slice of each layer. This is **tensor parallelism (TP)**, which Megatron-LM applied systematically to transformers in 2019[^c-megatron-1909].
 
 Take the feed-forward network inside one layer. It is two matrix multiplications: multiply by $A$, apply an activation function, multiply by $B$. Megatron cuts $A$ by columns, so each card takes one column, works out its own segment of the result, and applies the activation function on the spot. It then cuts $B$ by rows, and each card multiplies its segment by its rows, getting **a result of full size that holds only part of the contributions**. Adding up all the cards' results gives the real output[^c-megatron-1909].
 
 <Typst filePath="src/assets/images/llm-inference/tp-split.typ" i18n>
   Tensor parallelism of the feed-forward network over two GPUs, one GPU per row. Every GPU holds the
-  full input X. The first weight A is split by columns, so each GPU holds one column, computes its
-  own slice of Y and applies the activation in place with no synchronisation. The second weight B is
-  split by rows, so each GPU produces a full-sized partial sum. One all-reduce adds the two partial
-  sums, and every GPU ends up with the same Z.
+  full input $X$. The first weight $A$ is split by columns, so each GPU holds one column, computes
+  its own slice of $Y$ and applies the activation in place with no synchronisation. The second
+  weight $B$ is split by rows, so each GPU produces a full-sized partial sum. One all-reduce adds
+  the two partial sums, and every GPU ends up with the same $Z$.
 </Typst>
 
 "Add up everyone's share, then give every card the total": this operation is called an **all-reduce**. The attention half of the layer is cut the same way, so **every layer needs two all-reduces**, one after attention and one after the feed-forward network[^c-megatron].
 
-TP fills exactly the gap that PP leaves: **for the same request, all eight cards compute at once**, each reading only an eighth of the weights, so a single request really does get faster. The price is that accounts are settled constantly: 80 layers, two per layer, **160 settlements for every token produced**, and every one has to wait for all the cards to arrive.
+Eight cards can work on one request at the same time, each reading roughly one eighth of the weights. With two all-reduces in each of 80 layers, they synchronize 160 times. The latency benefit depends on how much of the saving those synchronizations consume.
 
 ### How much one settlement moves
 
@@ -123,7 +123,7 @@ The 8 cards are connected in a ring, and each card's data is cut into 8 blocks. 
 
 The beauty of the ring is that **every link is in use at once**, and no card becomes the bottleneck. Working it out, with $N$ cards each holding $S$ bytes, each card sends $2(N-1)S/N$ bytes in total. With many cards this approaches $2S$: **one settlement is like moving your own data twice**, and that does not shrink as cards are added.
 
-Now we can do a concrete sum. For the same 4096-token prompt, each all-reduce message is 4096 × 8192 × 2 bytes = 64 MiB. With 8 cards each card sends 1.75 times that, 112 MiB; two per layer, 80 layers, about **19 GB** in total.
+Now we can do a concrete sum. For the same 4096-token prompt, each all-reduce message is $4096 \times 8192 \times 2$ bytes, or 64 MiB. With 8 cards each card sends 1.75 times that, 112 MiB; two per layer, 80 layers, about **19 GB** in total.
 
 For comparison, each card's own share of the weights is 17.5 GB. **Settling accounts alone moves about as many bytes as reading the weights once.** How fast that link is decides whether TP works at all.
 
@@ -133,7 +133,7 @@ Before 2016, the GPUs in a server all sat in the motherboard's PCIe slots. PCIe 
 
 ### The first wall: PCIe
 
-Today's numbers are enough to see whether PCIe is up to it. The latest PCIe Gen5 x16 carries about 64 GB/s in each direction[^c-h100-ds]. For the same prompt, here is how long settling accounts takes on each link:
+The H100 supports PCIe Gen5 x16 at a nominal 64 GB/s in each direction[^c-h100-ds]. This table divides bytes sent per GPU by nominal one-way bandwidth. Topology, protocol and round overhead affect the actual time.
 
 | Link between cards   | Bandwidth per direction | Settling 80 layers (19 GB) | Times the compute |
 | -------------------- | ----------------------- | -------------------------- | ----------------- |
@@ -141,9 +141,9 @@ Today's numbers are enough to see whether PCIe is up to it. The latest PCIe Gen5
 | NVLink 4 (H100)      | 450 GB/s                | 42 ms                      | 0.57              |
 | NVLink 5 (Blackwell) | 900 GB/s                | 21 ms                      | 0.29              |
 
-"The compute" means how long the same 80 layers of matrix multiplication take on 8 H100s at peak: about 0.9 ms per layer, about 73 ms for 80 layers (from 880 million parameters per layer for 70B, 2 operations per parameter per token, and 989 TFLOPS[^c-h100-ds]).
+"The compute" means how long the same 80 layers of matrix multiplication take on 8 H100s at peak: a 4096-token prefill costs about 573 TFLOP (2 operations per parameter per token for 70B), and 8 H100s deliver about 7.9 PFLOPS of dense BF16, so a layer takes about 0.9 ms and all 80 layers about 73 ms[^c-h100-ds].
 
-The conclusion is blunt: **over PCIe, settling accounts takes four times as long as computing**, the eight cards spend most of their time waiting on the link, and splitting is worse than not splitting. Over NVLink, settling takes less time than computing, and the two can overlap.
+In this estimate, the PCIe transfer takes four times as long as the matrix multiplication. NVLink narrows that gap. Overlap depends on whether the schedule has independent work to do while data is in flight.
 
 ### The fix: a private line for GPUs
 
@@ -174,13 +174,13 @@ A group of cards that all talk to each other at full speed like this is called a
   only orders of magnitude.
 </Typst>
 
-The ladder in the bottom half is the ruler for the rest of the post: **inside the domain and outside it differ by more than an order of magnitude**. Every design that follows is about deciding which traffic must stay inside the domain.
+The figure labels 900 GB/s for both NVLink directions combined. On a one-way basis this example compares 450 GB/s for NVLink with 50 GB/s for the network port, a factor of nine.
 
 ### Not free inside the domain either: small messages during generation
 
 The sums above were for prefill, the phase that reads the whole prompt in one go. For decode, the phase that produces tokens one at a time, the bill looks completely different.
 
-At each decode step each request has just 1 token. Serving 32 requests at once, one all-reduce message is only 32 × 8192 × 2 bytes, about 524 kB, **two orders of magnitude smaller than in prefill**. Over NVLink 4 it takes only about two microseconds to send.
+At each decode step each request has just 1 token. Serving 32 requests at once, one all-reduce message is only $32 \times 8192 \times 2$ bytes, about 524 kB, **two orders of magnitude smaller than in prefill**. Over NVLink 4 it takes only about two microseconds to send.
 
 But the ring needs $2(N-1)$ rounds, 14 rounds for 8 cards, and every round carries a fixed cost of starting up, handshaking and waiting for the other side to confirm. That cost does not depend on the message size. Once the message is small, **the time is set not by how much is moved but by how many rounds it takes**.
 
@@ -196,7 +196,7 @@ So TP's settlements have two faces: **in prefill they are a bandwidth problem**,
 
 ### The rule: TP stays in the box
 
-By now the first rule has taken shape: **TP settles accounts every layer, so it can only live inside an NVLink domain**. Megatron's experience is that TP does not cross servers; once a TP group is bigger than one server, settlements go over the much slower network and the overhead is unacceptable[^c-megatron]. vLLM writes this into its configuration advice: set the TP degree to the number of GPUs per server, and on servers without NVLink, such as L40S, use PP instead[^c-vllm-parallel].
+TP synchronizes often, so a fast local fabric is a common first choice. Megatron used TP within a server in its training setup. vLLM suggests TP within servers and PP between them as a starting point, and suggests considering PP when NVLink is unavailable. Cross-server TP can work with a suitable fabric and workload[^c-megatron][^c-vllm-parallel].
 
 That turns one 8-GPU server into a single unit. But sometimes 8 cards are still not enough.
 
@@ -206,7 +206,7 @@ Llama 3 405B in BF16 is 810 GB, more than the 640 GB of an 8-GPU H100 server[^c-
 
 ### Which cut can fall between servers
 
-Look back at how much each cut hands over. TP settles accounts every layer and moves 19 GB for one prompt; PP passes data once per boundary, 64 MiB. That is a factor of nearly three hundred.
+Look back at how much each cut hands over. TP settles accounts every layer and moves 19 GB for one prompt; PP passes data once per boundary, 64 MiB. That is a difference of nearly three hundred in this example.
 
 So the cut between servers naturally falls on PP: **TP inside a server, PP between servers**. 64 MiB over a 50 GB/s network link takes about 1.3 ms, far less than computing a segment. vLLM's advice is exactly that: TP degree equals GPUs per server, PP degree equals the number of servers[^c-vllm-parallel].
 
@@ -214,25 +214,25 @@ One level further out are several complete copies, each serving its own group of
 
 ### The second wall: ordinary networks go through the CPU
 
-The most ordinary way to connect servers is Ethernet with TCP/IP, the same thing your home router uses. Its problem is not line speed but the path: data is first copied from GPU memory to host memory, then the operating system kernel packs and sends it; on the other side the kernel unpacks it, copies it into host memory, and copies it again into GPU memory. **Every step involves the CPU, and every step adds a copy**. For a model that may need to exchange data at every layer, that path is far too roundabout.
+A typical Ethernet TCP path copies data from device memory to host memory before the network stack and NIC send it. The receiver also stages it through host memory. CPU work and the number of copies depend on the network stack and offloads.
 
 ### The fix: let the network card read and write memory directly
 
 Supercomputing ran into the same problem around 2000, and its answer was **RDMA** (remote direct memory access): one machine's network card writes data straight into another machine's memory, bypassing that machine's CPU and operating system. The first complete system built around it was **InfiniBand (IB)**, which has its own network cards and switches[^c-ib].
 
-An IB network card does its own packetising, numbering, acknowledgement and retransmission; the CPU touches the transfer only when submitting it and when it completes. Add **GPUDirect RDMA**, and the network card reads and writes GPU memory directly, data never enters host memory, and three copies become one.
+An InfiniBand NIC handles work such as packetizing, acknowledging and retransmitting. With **GPUDirect RDMA**, supported systems let the NIC access GPU memory directly, avoiding host-memory staging.
 
-GPUDirect has a hardware precondition: **the network card and the GPU must sit under the same PCIe root complex**, otherwise data has to cross the link between CPUs and both speed and latency suffer[^x-net-gpudirect]. That is why today's GPU servers pair network cards with GPUs one to one: 8 cards get 8 network cards, each card using the one next to it.
+A GPUDirect RDMA path typically places the NIC and GPU under the same PCIe root complex. Paths across CPU interconnects can be slower or unsupported, depending on the platform[^x-net-gpudirect].
 
 Port speeds kept climbing too: today's mainstream NDR runs 400 Gb/s per port, or 50 GB/s; the next generation, XDR, reaches 800 Gb/s[^c-ib]. Yet even 800 Gb/s is only about a ninth of NVLink 5 in each direction, which is what the bottom of that ladder looks like.
 
 ### The third wall: IB is expensive and closed, Ethernet drops packets
 
-IB works well, but its network cards, switches and management software all come from one company (NVIDIA since 2020), so price and supply are set by one vendor. Many companies wanted to run RDMA on cheap Ethernet switches from many vendors, and so came **RoCE (RDMA over Converged Ethernet)**: the same RDMA interface, running on ordinary Ethernet.
+InfiniBand is an industry specification with NVIDIA among its major suppliers. **RDMA over Converged Ethernet (RoCE)** provides RDMA over Ethernet.
 
-The trouble is one assumption: **RDMA expects a network that almost never drops packets**. Ethernet's old rule is "drop when congested, resend later", but once RDMA drops a packet, retransmission stretches latency from microseconds to milliseconds.
+High-performance RoCE deployments often try to limit congestion-related packet loss. Loss can trigger retransmission, with a latency cost that depends on the transport and congestion.
 
-The patch is called **priority flow control (PFC)**: when a switch's buffer is nearly full, it sends a "pause" signal upstream, telling the sender to hold off. That way nothing is dropped.
+**Priority flow control (PFC)** lets a receiver signal its upstream peer to pause traffic for a priority whose buffer is near full. This reduces buffer overflow.
 
 But the pause signals can cause trouble of their own. If several switches' pause signals link up head to tail into a loop, every switch in the loop waits for the next to let go, and nobody can move. This is a **deadlock**.
 
@@ -243,7 +243,7 @@ But the pause signals can cause trouble of their own. If several switches' pause
   send. That is the deadlock.
 </Typst>
 
-Microsoft hit deadlocks, livelocks and "pause storms" from network cards spewing pause frames in its production network[^x-net-pfc]. Pauses are also indiscriminate: when a link is told to stop, every flow on it stops, and big flows block small ones behind them[^x-net-dcqcn].
+Microsoft reported deadlocks, livelocks and pause storms in its production network[^x-net-pfc]. Pausing a priority can also stop a small flow sharing that priority with a congested flow[^x-net-dcqcn].
 
 So another layer was added: **explicit congestion notification (ECN)**. When a queue is nearly but not yet full, the switch marks the packets passing through; the receiver sees the marks and tells the sender to slow down by itself. Microsoft built this closed loop into **DCQCN**[^x-net-dcqcn].
 
@@ -259,7 +259,7 @@ In 1953 Charles Clos of Bell Labs designed a multi-stage network for telephone s
 
 The most common form has three tiers: servers connect to leaf switches, leaves to an aggregation tier, and the aggregation tier to the top. Any two servers are at most three tiers up and three tiers down from each other.
 
-This network has one knob, the **oversubscription ratio**: the total bandwidth a switch has going down divided by the total going up. 1:1 means every server below can send out at full speed at once; 1:7 means seven downlinks share one uplink. Uplinks cost switches and optical modules, so this ratio is where money is saved.
+Here the **oversubscription ratio** is written as uplink bandwidth to downlink bandwidth. At 1:1 the capacities are equal. At 1:7 seven equal-rate downlinks share one uplink.
 
 The 24K-GPU cluster for Llama 3 is a three-tier Clos at 400 Gb/s per GPU; it is 1:1 within a pod (3072 GPUs sharing the same set of aggregation switches) and oversubscribed 1:7 at the tier between pods[^c-llama3]. That ratio is not a compromise; **it follows the shape of the traffic**: TP and PP groups are scheduled inside one pod, so there is little traffic between pods to begin with.
 
@@ -299,7 +299,7 @@ Now each token has to be sent to the cards holding the experts it chose, and sen
 
 All-to-all differs from all-reduce in two fundamental ways.
 
-First, **its volume grows with the batch**. An all-reduce message size is set by the layer width and the token count; all-to-all moves the tokens themselves, so the more tokens in flight and the more experts each visits, the more it moves.
+First, **both move more data as the number of tokens grows**. TP all-reduces use equal-sized intermediate tensors. EP traffic depends on token count, destinations and expert placement.
 
 Second, **its traffic is uneven**. Which token goes to which expert is decided on the spot by the router. When one expert is especially popular at some moment, the card holding it receives several times the average. The ring's nice property that "every link is equally busy" is gone, and **the finish time is set by the busiest link**.
 
@@ -314,19 +314,19 @@ The 1:7 average does not hold under all-to-all. All-to-all makes every server se
   from.
 </Typst>
 
-So the loss is not "seven times slower on average" but **a long tail**: most packets are fast, a few wait a long time, and the step has to wait for the slowest one. MoE goes through this at every layer.
+Oversubscription can cut effective throughput and make some packets wait much longer. A synchronized expert step needs the necessary inputs before it can finish.
 
-The DeepSeek-V3 report puts a clear number on it: with EP across servers, communication takes about as long as computation, **roughly 1:1**[^c-dsv3]. Their response came on three fronts: limit each token to at most 4 servers so most expert traffic stays on NVLink inside a server; write dedicated all-to-all communication kernels that hide the transfers in the gaps of computation; and balance the load so popular experts are spread out[^c-dsv3][^c-trt-moe].
+The DeepSeek-V3 report estimates roughly equal communication and compute time for its cross-node EP training setup. It limits token destinations, combines inter-node InfiniBand with intra-node NVLink and uses custom communication kernels and overlap[^c-dsv3].
 
-All of these work around the same fact: **all-to-all should not leave the NVLink domain**. But a domain has only 8 cards, while a large MoE model's experts are spread over dozens or hundreds.
+Keeping transfers on the fast local fabric helps. Models that need more experts than one server can hold may still benefit from cross-server EP.
 
 ### Long context: context parallelism
 
 The other change was longer prompts. A prompt of hundreds of thousands of tokens has a KV cache of tens to hundreds of GB, more than one card holds, and its prefill takes too long. The fix is to **cut the sequence**, giving each card one segment. This is **context parallelism (CP)**.
 
-The hard part is attention: every segment has to look at the K and V of all earlier segments. Ring Attention passes each card's KV around a ring, computing while it rotates and hiding the transfers inside the computation[^c-ring-attn]; DeepSpeed-Ulysses instead uses all-to-all to switch between "cut by sequence" and "cut by attention head"[^c-ulysses].
+The hard part is attention: every segment has to look at the $K$ and $V$ of all earlier segments. Ring Attention passes each card's KV around a ring, computing while it rotates and hiding the transfers inside the computation[^c-ring-attn]; DeepSpeed-Ulysses instead uses all-to-all to switch between "cut by sequence" and "cut by attention head"[^c-ulysses].
 
-**CP mainly helps prefill.** In decode each step has just 1 new token, so there is no computation to cut along the sequence; what can still be cut is the KV cache it reads, spread over cards by length, which pays off only for extremely long contexts.
+Context parallelism is often used for long prompts. Decode can also shard the KV by sequence length, compute partial attention on each device and combine the results. The payoff depends on sequence length, batch size and communication.
 
 ### Inference's own traffic: separating prefill and decode
 
@@ -340,7 +340,7 @@ How big is that KV cache? Llama 3 70B again: a 4096-token prompt at 320 KiB per 
 | 400 Gb/s IB NDR   | 50 GB/s             | 27 ms             |
 | NVLink 5          | 900 GB/s            | 1.5 ms            |
 
-**That time is added straight onto time to first token.** Handed over inside one NVLink domain, 1.5 ms is negligible; across a network tier, tens of milliseconds start to show.
+The table gives ideal transfer times for single links. The hand-off delays the start of decode. If the prefill worker has already streamed the first token, the delay can show up between the first and second tokens. The scheduler may overlap part of the transfer[^c-distserve].
 
 ### All five cuts together
 
@@ -356,29 +356,27 @@ All five ways to cut have now appeared. The figure below compares them.
   does two all-to-alls per MoE layer, and CP sends KV blocks round a ring once per layer.
 </Typst>
 
-They also save different parts of memory: DP saves nothing and only copies; TP and PP save weights; EP saves expert weights; CP saves KV cache. So when "it does not fit on one card", first ask **which part does not fit**, then decide how to cut.
+TP and PP can shard weights and KV, respectively along head or layer dimensions for KV, though implementations may replicate some heads. EP shards expert weights, CP can shard KV along the sequence, and DP gives independent requests to replicas.
 
-Combining them comes down to one rule: **the cut that communicates most goes on the fastest link**. TP and EP talk every layer and stay inside the NVLink domain; PP talks once per boundary and can cross servers; DP barely talks and goes on the outside.
+Put frequent communication on fast links first. PP is a common choice across servers because it exchanges activations only at stage boundaries. Cross-server TP and EP need a fabric that can handle their message sizes and synchronizations.
 
-That rule pushes all the pressure onto one number: **how big the NVLink domain is**. If the domain is 8 cards, TP and EP are locked into 8 cards.
+## Accelerator supernodes
 
-## Superpods: making the domain bigger
-
-If the most expensive traffic has to stay inside the domain, make the domain bigger. That is a **superpod**: not a bigger machine, but moving the line "beyond which two cards must use the network" one step outward, from the chassis to the whole rack.
+A fast accelerator fabric can reach across a rack or several racks. Here, a **supernode** is a group of accelerators connected by such a fabric. NVIDIA DGX SuperPOD is a cluster offering that can include multiple NVL72 racks[^c-superpod].
 
 ### NVL72: one domain of 72 cards
 
 The GB200 NVL72, announced in 2024, puts 72 Blackwell GPUs in one rack and connects them with NVLink into one domain of 130 TB/s[^c-gb200].
 
-It works just like the 8-GPU server, only bigger: the rack has 9 NVLink switch trays, each with 2 switch chips and 144 ports at 100 GB/s, so 72 ports per chip; each GPU has 18 links, one to each of the 18 chips[^x-net-nvl72blog]. Each card gets 18 × 100 GB/s = 1.8 TB/s, and the 72 cards together about 130 TB/s[^c-nvlink].
+It works just like the 8-GPU server, only bigger: the rack has 9 NVLink switch trays, each with 2 switch chips and 144 ports at 100 GB/s, so 72 ports per chip; each GPU has 18 links, one to each of the 18 chips[^x-net-nvl72blog]. Each card gets $18 \times 100\,\mathrm{GB/s} = 1.8\,\mathrm{TB/s}$, and the 72 cards together about 130 TB/s[^c-nvlink].
 
-The port count adds up too, and it shows why a domain cannot grow forever: 72 cards × 18 links = 1296 links, exactly the 9 trays × 144 = 1296 ports, with not one left over. Making the domain bigger means more chips, or fewer links per card, and **fewer links means less bandwidth per card**.
+The port count adds up too, and it shows why a domain cannot grow forever: $72 \times 18 = 1296$ links, exactly the $9 \times 144 = 1296$ ports, with not one left over. Making the domain bigger means more chips, or fewer links per card, and **fewer links means less bandwidth per card**.
 
-With a 72-card domain, the ceiling for TP and EP jumps from 8 to 72. A 671B model is 1.34 TB in BF16; split over 72 cards it is 18.6 GB each, the whole model sits in one domain, and neither of the two expensive kinds of settlement ever leaves the rack.
+The 671B example has about 1.34 TB of BF16 weights. Spread evenly across 72 GPUs, that would average 18.6 GB per GPU. Feasible parallel degrees depend on the head count, expert layout and software.
 
 ### Another trade-off: 384 cards
 
-Huawei's CloudMatrix384 goes further: 384 Ascend 910 NPUs and 192 Kunpeng CPUs joined by a unified bus into one superpod, non-blocking between any two points[^x-net-cm384]. The paper uses it for EP320, so the all-to-all among the 320 shards of an MoE layer happens entirely inside the domain[^x-net-cm384].
+CloudMatrix384 connects 384 Ascend 910C NPUs and 192 Kunpeng CPUs with a Unified Bus fabric. The report demonstrates an EP configuration across 320 NPUs inside the domain[^x-net-cm384].
 
 This is not about whose manufacturing is better; **it is a different answer to the same question**: the bigger the domain, the fewer links each card gets, or the more switch chips are needed in proportion. A large domain suits spreading experts out (EP needs breadth), while a small, wide domain suits slicing matrices finely (TP needs every settlement to be fast).
 
@@ -432,28 +430,28 @@ If most of the cost is in carrying the electrical signal to the front panel and 
   optical.
 </Typst>
 
-According to NVIDIA, the electrical loss along the way drops from 22 dB to about 4 dB (dB is a logarithmic unit; every 3 dB halves the signal power)[^x-opt-nvcpo], and the equalisation and drive circuitry saved turn into 3.5 times the power efficiency and 4 times fewer lasers[^x-opt-nvpr]. Its Quantum-X switch has 144 ports at 800G, and is liquid-cooled; in August 2025 NVIDIA scheduled it for early 2026, with the Ethernet Spectrum-X in the second half of 2026[^x-opt-nvcpo][^x-opt-nvpr]. Broadcom's Bailly is 51.2 Tbps with 128 ports at 400G and 70% lower optical interconnect power[^x-opt-bailly].
+According to NVIDIA, the electrical loss along the way drops from 22 dB to about 4 dB (dB is a logarithmic unit; every 3 dB halves the signal power)[^x-opt-nvcpo], and the equalisation and drive circuitry saved turn into 3.5 times the power efficiency and 4 times fewer lasers[^x-opt-nvpr]. Its Quantum-X switch has 144 ports at 800G, and is liquid-cooled; in August 2025 NVIDIA scheduled it for early 2026, with the Ethernet Spectrum-X in the second half of 2026[^x-opt-nvcpo][^x-opt-nvpr]. Broadcom's Bailly is 51.2 Tbps with 128 ports at 400G and $70\%$ lower optical interconnect power[^x-opt-bailly].
 
-The costs are structural. **Cooling**: the optical engines sit right next to a chip drawing a kilowatt or more, so they have to be liquid-cooled together. **Maintenance**: lasers are the parts most likely to fail, so every vendor moves them out into separate pluggable laser modules[^x-opt-nvcpo2][^x-opt-bailly]; but the optical engine is bonded to the chip, and if it fails the whole board is replaced. **Standards**: pluggable modules come from many vendors, while each company's CPO package is its own.
+Cooling requirements depend on the package and system. A pluggable external laser source can be replaced separately, while an engine inside the package follows the vendor’s service design[^x-opt-nvcpo2][^x-opt-bailly].
 
 ### Fix two: OCS, mirrors instead of switches
 
-Another idea is simply to use fewer switches. Inside an **optical circuit switch (OCS)** is an array of tiny mirrors that tilt, reflecting the light from one fibre as a whole beam into another fibre, with no conversion to electricity in between. Google's Palomar OCS has 136 × 136 ports, with insertion loss typically under 2 dB[^x-opt-jupiter].
+Another idea is simply to use fewer switches. Inside an **optical circuit switch (OCS)** is an array of tiny mirrors that tilt, reflecting the light from one fibre as a whole beam into another fibre, with no conversion to electricity in between. Google's Palomar OCS has $136 \times 136$ ports, with insertion loss typically under 2 dB[^x-opt-jupiter].
 
 Its weakness is speed: tilting a mirror takes milliseconds[^x-opt-tpuv4], while an electrical switch forwards packets in microseconds. So an OCS is no good for forwarding packet by packet; it suits **rewiring once an hour or once per job**.
 
-Google has used it in its datacenters since the 2010s. The Jupiter network places OCSes between blocks of racks, replacing the old top tier of switches, with 5 times the speed and capacity, 30% lower capital cost and 41% lower power[^x-opt-jupiter].
+Google has used it in its datacenters since the 2010s. The Jupiter network places OCSes between blocks of racks, replacing the old top tier of switches, with 5 times the speed and capacity, $30\%$ lower capital cost and $41\%$ lower power[^x-opt-jupiter].
 
-Google's own AI chip, the TPU, uses it even more thoroughly. The 4096 chips of TPU v4 are divided into 64 cubes of 4×4×4; each of a cube's six faces has 16 links, and 48 OCSes connect them into one large three-dimensional torus, a grid in which every chip links to its six neighbours (front, back, left, right, up, down) and the edges wrap around to the opposite side[^x-opt-tpuv4].
+Google's own AI chip, the TPU, uses it even more thoroughly. The 4096 chips of TPU v4 are divided into 64 cubes of $4 \times 4 \times 4$; each of a cube's six faces has 16 links, and 48 OCSes connect them into one large three-dimensional torus, a grid in which every chip links to its six neighbours (front, back, left, right, up, down) and the edges wrap around to the opposite side[^x-opt-tpuv4].
 
 <Typst filePath="src/assets/images/llm-inference/ocs.typ" i18n>
-  One 4×4×4 cube of TPU v4. The left face has 16 links and so does the right; link k on the left and
-  link k on the right go into the same OCS, so this pair of faces uses 16 OCSes. The top/bottom and
-  front/back pairs do the same, 48 in total. Each OCS has 136×136 ports and steers light with
-  micro-mirrors; one switch takes milliseconds.
+  One $4 \times 4 \times 4$ cube of TPU v4. The left face has 16 links and so does the right; link
+  $k$ on the left and link $k$ on the right go into the same OCS, so this pair of faces uses 16
+  OCSes. The top/bottom and front/back pairs do the same, 48 in total. Each OCS has $136 \times 136$
+  ports and steers light with micro-mirrors; one switch takes milliseconds.
 </Typst>
 
-Here the OCS does three jobs: joins the cubes into a torus, routes around a node that has failed, and reassembles the chips to match each job's shape. All the OCSes and optics together cost **under 5% of the system and under 3% of its power**[^x-opt-tpuv4].
+Here the OCS does three jobs: joins the cubes into a torus, routes around a node that has failed, and reassembles the chips to match each job's shape. All the OCSes and optics together cost **under $5\%$ of the system and under $3\%$ of its power**[^x-opt-tpuv4].
 
 The two fixes save different things: **CPO lowers the power per port, OCS reduces the number of ports**. A cluster of a hundred thousand cards will use both.
 
@@ -471,7 +469,7 @@ First, look at how the power jumped. A DGX H100 is one 8-GPU server at 10.2 kW m
 | DGX B200    | 8    | about 14.3 kW[^c-b200]  | Server maximum          |
 | GB200 NVL72 | 72   | 264 kW[^c-superpod]     | Rack installed capacity |
 
-Per card, NVL72's installed capacity is 3.7 kW, about three times DGX H100's 1.3 kW; per rack it is 26 times as much. **The bigger part of the jump comes not from hotter chips but from one rack holding nine times as many cards**: the power and heat that used to be spread over nine servers are now in one place.
+The 264 kW rating is installed power-supply capacity, while 10.2 kW is the maximum input for one DGX H100. Actual power, redundancy and rack density need their own accounting.
 
 On the building side, in Uptime Institute's 2024 survey the average rack was still under 8 kW, and most datacenters had no rack above 30 kW[^c-uptime].
 
@@ -488,7 +486,7 @@ Plugging a 264 kW rack into a building designed for 8 kW is not a matter of buyi
 
 The limit of air cooling is not total power but **how much heat must leave a given volume**. For the same volume and the same temperature rise, water carries away more than three thousand times as much heat as air. Turn 264 kW into airflow: with a 10-degree rise between intake and exhaust, about 22 cubic metres of air must pass every second; across the front of one rack that is a wind of more than ten metres per second, and neither the fans' power nor their noise is bearable.
 
-An industry rule of thumb is that **20 to 30 kW per rack is the limit for air cooling**. Beyond that you switch to liquid. The mainstream approach is **cold plates**: metal plates pressed onto the GPUs and CPUs, with coolant circulating through pipes to carry the heat out of the building. The more radical one is **immersion**, sinking the whole server in an insulating liquid. The GB200 NVL72 uses cold plates[^c-gb200].
+Around 20 to 30 kW is a rule of thumb for when traditional air-cooled rooms can start to struggle. The limit depends on airflow, temperature rise and rack design. Cold plates carry heat away from GPUs and CPUs in coolant. GB200 NVL72 uses liquid cooling[^c-gb200].
 
 Cold plates are not all-liquid either: optical modules, network cards and power supplies are still air-cooled, so the building still needs some air handling.
 
@@ -500,19 +498,19 @@ The 264 kW also has to get in. From the grid to the GPU, power passes through tr
   The power chain from the utility to the GPU. After the UPS it splits into independent A and B
   feeds, each through a floor PDU and a rack rPDU, which meet again at the server power supplies.
   Three layers of redundancy each guard against one kind of failure: generators carry a utility
-  outage, the A/B feeds guard against a single point of failure in distribution, and 4+2 server
+  outage, the A/B feeds guard against a single point of failure in distribution, and $4 + 2$ server
   power supplies guard against one supply module failing.
 </Typst>
 
-More power means more current, and more current means thicker wires. For the same power, doubling the voltage halves the current and cuts the heat lost in the wiring to a quarter. 264 kW at 208 V single-phase takes about 1270 amps; at 415 V three-phase it takes only about 370 amps. That is why NVIDIA's preferred supply for high-density deployments is 415 V three-phase[^c-dgx-dcd].
+For the same supply configuration, higher voltage means less current for the same power. At unity power factor, 264 kW would draw about 1270 A at 208 V single-phase or 367 A per phase at 415 V three-phase[^c-dgx-dcd]. Those configurations use different wire counts.
 
-Redundancy is layered too: diesel generators cover a grid outage, with the UPS holding on until they start; the A and B feeds cover the failure of one feed; and the server's 6 power supplies run 4+2, still carrying full load with two failed[^c-dgx-h100-ug]. **Leave out any layer, and one kind of failure takes the machines straight down.**
+Redundancy is layered too: diesel generators cover a grid outage, with the UPS holding on until they start; the A and B feeds cover the failure of one feed; and the server's 6 power supplies run $4 + 2$, still carrying full load with two failed[^c-dgx-h100-ug]. **Leave out any layer, and one kind of failure takes the machines straight down.**
 
 ### Choosing the site comes before choosing the equipment
 
 Two common metrics describe a datacenter. **Power usage effectiveness (PUE)** is the building's total power divided by the IT equipment's power, 1.56 on average across the industry and commonly 1.3 for new large facilities[^c-uptime]. **Water usage effectiveness (WUE)** is how many litres of water are used per kWh of IT power[^c-wue].
 
-They have to be read together, because cooling trades water against electricity: evaporative cooling saves power and uses water, dry coolers save water and use power. Put the same equipment in a colder, drier place and both numbers improve without changing a line of code. So **when building an AI datacenter today, you look for power and water first, and machines second**.
+Evaporative cooling can reduce cooling electricity by using water. Dry coolers reduce evaporative water use. PUE and WUE depend on both the equipment and local climate.
 
 ## The other side of scale: bigger breaks more often
 
@@ -520,19 +518,19 @@ The superpod's third bill is failures. The more cards, the more often something 
 
 ### Once every three hours
 
-Training Llama 3 405B used 16,384 GPUs, and in 54 days there were 419 unplanned interruptions, 78% of them hardware problems, with GPU-related issues at 58.7%[^c-llama3]. On average, **one every 3.1 hours**. Even so, effective training time stayed above 90%[^c-llama3], thanks to detecting failures automatically, isolating bad nodes and restarting quickly from checkpoints.
+Training Llama 3 405B used 16,384 GPUs, and in 54 days there were 419 unplanned interruptions, $78\%$ of them hardware problems, with GPU-related issues at $58.7\%$[^c-llama3]. On average, **one every 3.1 hours**. Even so, effective training time stayed above $90\%$[^c-llama3], thanks to detecting failures automatically, isolating bad nodes and restarting quickly from checkpoints.
 
-**The 90% is not hardware becoming reliable; it is failures being absorbed by process.**
+**The $90\%$ is not hardware becoming reliable; it is failures being absorbed by process.**
 
 ### Inference: a failure only costs capacity
 
-Inference gets off more lightly. With several replicas deployed, a failed card only takes one replica out; the gateway sends requests to the others, and users see things get slower rather than errors.
+With capacity to spare, a gateway can direct new requests to healthy replicas. In-flight requests may need to retry. If the remaining replicas are full, requests may queue or fail.
 
-But a replica cannot be split up inside. In a TP group every card holds part of every layer, so if any one fails, the whole group cannot compute. **The reach of a failure equals the size of the TP group**: with TP=8 a failure costs one server, with TP=72 it costs a rack. Superpods push the TP ceiling to 72, and push the cost of one failure to 72 cards with it[^c-gb200].
+In standard TP a single GPU failure stops its group. When that group is part of a larger replica, the entire replica may be affected.
 
 The response is layered: on the outside, keep one spare replica; in the middle, the gateway moves requests away from a replica that looks unhealthy; on the inside, health checks per card pull a bad card before it drags down the whole group.
 
-Inference has one more advantage over training: **a lost KV cache can be recomputed**, at the cost of one extra prefill for the requests involved.
+If the server retains the request and the generated tokens, a healthy replica can rebuild the KV and resume. Recovery time depends on how much context it has to recompute.
 
 ## The final bill: cost per million tokens
 
@@ -540,39 +538,37 @@ All the wires, racks and power above end up as one number: **how much it costs t
 
 ### An example you can recompute
 
-Take Lambda's public H100 cluster price (16-GPU 1-Click Cluster, 2-week to 1-year term), 6.16 dollars per GPU-hour[^c-lambda]. A group of 8 cards costs 49.28 dollars an hour.
+At an example rate of 6.16 dollars per H100 per hour, eight GPUs account for 49.28 dollars an hour. The rate comes from Lambda’s 16-GPU cluster tier. The eight-GPU share is a calculation, while rental is billed by the provider’s package[^c-lambda].
 
-Electricity: take a DGX H100's 10.2 kW maximum as if it ran flat out, 1.275 kW per card[^c-dgx-h100-ug]; take the US industrial average of 9.64 cents per kWh[^c-eia] and a PUE of 1.2. Eight cards cost 1.275 × 8 × 0.0964 × 1.2 ≈ 1.18 dollars an hour in electricity.
+For self-hosting, estimate power separately. The 10.2 kW DGX H100 maximum, an example rate of 0.10 dollars/kWh and a PUE of 1.2 give about 1.22 dollars in electricity per hour. Equipment and facilities are separate self-hosting costs[^c-dgx-h100-ug].
 
-That is 50.46 dollars an hour in total, and **electricity is only 2.3%**.
+The rental example below uses 49.28 dollars an hour. The provider pays for power.
 
-Suppose these 8 cards generate 2000 tokens per second between them, 7.2 million an hour; a million tokens then costs 50.46 ÷ 7.2 ≈ 7.0 dollars. Different throughput, different cost:
+At a hypothetical 2000 output tokens per second, the group produces 7.2 million per hour. Renting the GPUs costs $49.28 \div 7.2 \approx 6.84$ dollars per million output tokens.
 
 | Group throughput (token/s) | Output per hour (M tokens) | Cost per M tokens (USD) |
 | -------------------------- | -------------------------- | ----------------------- |
-| 500                        | 1.8                        | 28.0                    |
-| 1000                       | 3.6                        | 14.0                    |
-| 2000                       | 7.2                        | 7.0                     |
-| 4000                       | 14.4                       | 3.5                     |
+| 500                        | 1.8                        | 27.38                   |
+| 1000                       | 3.6                        | 13.69                   |
+| 2000                       | 7.2                        | 6.84                    |
+| 4000                       | 14.4                       | 3.42                    |
 
 The throughputs in the table are assumptions, not measurements of any particular model; replace them with your own numbers.
 
 <Typst filePath="src/assets/images/llm-inference/cost.typ" i18n>
-  On the left is the hourly bill for a group of 8 GPUs: 49.28 dollars of GPU rental, with
-  electricity the thin red strip on top at 1.18 dollars. On the right are the four rows of the table
-  above: group output throughput on the horizontal axis, cost per million tokens on the vertical.
-  Every doubling of throughput halves the cost.
+  At 49.28 dollars an hour, the horizontal axis shows group output throughput and the vertical axis
+  shows rental cost per million output tokens. Doubling throughput halves the unit rental cost.
 </Typst>
 
-### Electricity is not the star; throughput is
+### Throughput and unit rental cost
 
-Worsening PUE from 1.2 to 1.56 raises the unit cost from 7.0 to 7.06 dollars, **under 1%**. Raising throughput by 20% instead brings it from 7.0 down to 5.84 dollars, **17% less**.
+At the same hourly rate, improving delivered throughput by $20\%$ brings the unit rental cost from about 6.84 dollars to 5.70 dollars.
 
-The reason is simple: GPUs are paid by the hour, and the rent is the same whether they generate 500 tokens or 4000 in that hour. **Throughput is the denominator, and the only thing software can change**. The batching, KV management and quantisation of the previous post, and the parallel splits and interconnects of this one, all pay off in this denominator.
+Use delivered throughput under the intended latency target. A bigger batch can raise total output while making each user wait longer.
 
-Utilisation hides inside throughput: an instance rated at 2000 token/s that has work only 60% of the time really delivers 1200, and costs 11.7 dollars rather than 7.0. **Buying too much capacity and tuning throughput badly are the same thing on the bill.**
+If the instance runs at 2000 tokens/s for $60\%$ of the rented time, it averages 1200 tokens/s and costs about 11.41 dollars per million output tokens.
 
-Then why do vendors keep talking about performance per watt? Because the constraint is elsewhere: efficiency decides how many cards fit in a rack, and so how big a substation a datacenter needs. **Electricity is cheap, but a grid connection is hard to get**; that is a constraint on siting and construction, not on the hourly bill.
+For self-hosting, electricity rates, efficiency and cooling also affect the economics. They help determine how many accelerators fit in a rack and how many racks the facility can power.
 
 This formula is better for comparing options than for predicting bills. Public API prices split input and output, include margins and offer caching discounts, so they cannot be compared directly.
 
@@ -582,9 +578,11 @@ Look back at the ladder: every row does the same thing, **moving the line "beyon
 
 Each step opened up a new set of workable splits and brought a new cost: bubbles, settlements, congestion, tail latency, power, failure domains.
 
-What limits inference is always three quantities: **how much memory holds, how fast memory reads, and how fast data moves between cards**. The previous post wrestled with the first two inside one card; this one is about how the third grew, level by level. None of them can solve the problem alone: double the bandwidth without enough capacity and the batch still cannot grow; double the capacity without enough interconnect and the cards still cannot keep in step.
+Memory capacity, compute throughput, memory bandwidth and device communication all matter. Once one limit is lifted, another can become visible.
 
-So this post's conclusion is one sentence: **once a model no longer fits on one card, performance is capped by the narrowest wire, not by the strongest card.**
+Multi-GPU performance depends on compute, memory and the fabric. TP, PP and EP place different traffic on the network, so the first bottleneck depends on the model and request mix.
+
+The next article follows what changes in weights, cache and communication when the model uses sparse attention, looped layers or multimodal inputs. [How LLM Architectures Evolved](../llm-inference-model-architecture)
 
 ## Appendix: glossary
 
@@ -602,13 +600,13 @@ So this post's conclusion is one sentence: **once a model no longer fits on one 
 | Ring algorithm                        | A collective implementation that passes data hop by hop around a ring; volume per card does not change with card count, but its $2(N-1)$ rounds grow linearly.    |
 | Double binary tree                    | The collective algorithm NCCL introduced in 2.4, using two complementary trees to cut the rounds to logarithmic.                                                  |
 | NVLink domain                         | A group of cards connected at full speed through NVLink and NVSwitch; 8 in an 8-GPU server, 72 in an NVL72.                                                       |
-| Superpod                              | Extending the NVLink domain from the chassis to a whole rack or beyond, as in GB200 NVL72 or CloudMatrix384.                                                      |
+| Accelerator supernode                 | A group of accelerators sharing a fast device fabric, as in GB200 NVL72 or CloudMatrix384.                                                                        |
 | IB, InfiniBand                        | An RDMA network designed for supercomputing, with reliable delivery built into the network card; NDR 400 Gb/s per port, XDR 800 Gb/s.                             |
 | RoCE, RDMA over Converged Ethernet    | RDMA on ordinary Ethernet, made lossless with PFC, at the cost of tuning congestion control yourself.                                                             |
 | PFC, priority flow control            | Sends a pause signal upstream when a buffer is nearly full; pauses that form a loop are a deadlock.                                                               |
 | ECN, explicit congestion notification | Marks packets when a queue is nearly full so the sender slows down by itself; DCQCN is a closed loop built on it.                                                 |
 | Clos network                          | A topology that assembles many small switches in tiers into one "big switch"; the standard datacenter design.                                                     |
-| Oversubscription ratio                | A switch's total downlink bandwidth divided by its uplink bandwidth; 1:7 saves money but grows a long tail under all-to-all.                                      |
+| Oversubscription ratio                | Uplink bandwidth to downlink bandwidth; 1:7 saves money but grows a long tail under all-to-all.                                                                   |
 | Rail-optimized                        | Network card k of every server goes to leaf switch k, so same-numbered cards are one hop apart.                                                                   |
 | Pluggable optics                      | Optical modules plugged into the switch front panel, converting electrical to optical at each end; about 16 W at 800G.                                            |
 | CPO, co-packaged optics               | Puts the optical engines inside the switch chip's package, removing the long electrical path and some DSP; about 3.5 times the efficiency.                        |
@@ -660,8 +658,6 @@ So this post's conclusion is one sentence: **once a model no longer fits on one 
 
 [^c-gshard]: Lepikhin et al., "GShard: Scaling Giant Models with Conditional Computation and Automatic Sharding", 2020, arXiv:2006.16668 (600B MoE on 2048 TPU v3) https://arxiv.org/abs/2006.16668
 
-[^c-trt-moe]: TensorRT-LLM documentation, "MoE Performance Guide" (dispatch/combine, EPLB load balancing) https://nvidia.github.io/TensorRT-LLM/developer-guide/moe-perf-guide.html
-
 [^c-ring-attn]: Liu et al., "Ring Attention with Blockwise Transformers for Near-Infinite Context", 2023, arXiv:2310.01889 https://arxiv.org/abs/2310.01889
 
 [^c-ulysses]: Jacobs et al., "DeepSpeed Ulysses: System Optimizations for Enabling Training of Extreme Long Sequence Transformer Models", 2023, arXiv:2309.14509 https://arxiv.org/abs/2309.14509
@@ -696,7 +692,7 @@ So this post's conclusion is one sentence: **once a model no longer fits on one 
 
 [^x-opt-tpuv4]: Jouppi et al., "TPU v4: An Optically Reconfigurable Supercomputer for Machine Learning", 2023, arXiv:2304.01433 (48 OCSes, millisecond switching, &lt;5% of cost, &lt;3% of power) https://arxiv.org/pdf/2304.01433
 
-[^c-dgx-h100-ug]: NVIDIA, "NVIDIA DGX H100 User Guide" (10.2 kW server maximum, six 3.3 kW supplies in 4+2 redundancy) https://docs.nvidia.com/dgx/dgxh100-user-guide/introduction-to-dgxh100.html
+[^c-dgx-h100-ug]: NVIDIA, "NVIDIA DGX H100 User Guide" (10.2 kW server maximum, six 3.3 kW supplies in $4 + 2$ redundancy) https://docs.nvidia.com/dgx/dgxh100-user-guide/introduction-to-dgxh100.html
 
 [^c-dgx-dcd]: NVIDIA, "DGX SuperPOD Data Center Design" (415 VAC three-phase preferred, dual rPDUs, 10,200 W) https://docs.nvidia.com/nvidia-dgx-superpod-data-center-design-dgx-h100.pdf
 
@@ -705,5 +701,3 @@ So this post's conclusion is one sentence: **once a model no longer fits on one 
 [^c-wue]: The Green Grid, "Water Usage Effectiveness (WUE): A Green Grid Data Center Sustainability Metric" (unit L/kWh) https://www.thegreengrid.org/system/files/store/WUE_v1.pdf
 
 [^c-lambda]: Lambda, "GPU Cloud Pricing" (H100 1-Click Cluster, 16 GPUs, 2 weeks–1 year: 6.16 USD/GPU·hr) https://lambda.com/pricing
-
-[^c-eia]: U.S. EIA, "Electric Power Monthly" (industrial average retail price of 9.64 cents/kWh, August 2026) https://www.eia.gov/electricity/monthly/update/end-use.php

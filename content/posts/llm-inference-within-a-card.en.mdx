@@ -35,18 +35,18 @@ Why not just cut at every character? Because some sequences appear together so o
 
 The second conversion is the computation. A string of numbers goes in, passes through many steps of arithmetic, and a new number comes out. This is where nearly all the time goes. Think of it as an invisible machine: numbers go in one end, a new number comes out of the other.
 
-The third conversion turns the new number back into text. The number means nothing by itself; it has to be looked up to find its piece of text. The fourth puts these pieces on the screen in order. The words you see appearing one after another are many small pieces laid out in quick succession. These last two conversions are so fast you never notice them. You just see text appear.
+The third step picks a candidate ID according to the decoding rule. The fourth converts that ID back to text and streams it to the screen.
 
-Put the four together. The pause after you press Enter is **mostly spent in the second conversion**. The text then appears piece by piece because the machine sends each piece out as soon as it is computed, without waiting for the whole answer.
+The initial pause can include server queueing, model computation and delivery over the network. The interface can display text as chunks arrive.
 
 This piece-after-piece writing is called **generation**. Generation does not mean thinking up the whole paragraph and then copying it out. It means writing one piece, looking back at everything so far, then writing the next. The "typing…" indicator you see is this loop running. So the length of the answer depends on how many times the loop runs, and its content depends on which piece gets chosen each time round. You do not need to know yet why a given piece is chosen, only that the answer is produced one loop at a time.
 
 The figure below straightens this path into a line.
 
 <Typst filePath="src/assets/images/llm-inference/pipeline.typ" i18n>
-  The four conversions, left to right. Text is cut into pieces and swapped for IDs, the IDs go into
-  the model, out comes one new ID, which is looked up as text again. The green line underneath is
-  the loop: the new ID is appended and the model runs again, so the answer grows one token per loop.
+  The four steps, left to right. Text is split into IDs, the model scores candidates, the decoding
+  rule picks a new ID, and that ID is converted to text. The green loop appends the new ID before
+  the next iteration. The figure follows ordinary autoregressive generation.
 </Typst>
 
 There is no finished answer sitting behind the screen waiting to be fetched. **The whole answer is computed on the spot, one token per run.**
@@ -63,28 +63,27 @@ The part behind the screen that writes the reply is called the model. What it do
 
 Think of the suggestion bar on a phone keyboard. You type "how is the", and it offers "weather", "game", "food". You never told it what you meant to say, yet it guesses reasonably well. It does not understand you; it has simply seen a lot of people type, and knows what usually follows those words. Tap "weather" and it offers the next round of suggestions. It never explains itself; it just lines up new candidates.
 
-Those few suggestions are a ranking. Behind each one is a number saying how likely it is to come next. That number is a **probability**. A high probability puts a candidate near the front; a low one puts it further back. All the candidates share one hundred percent of confidence between them. Whoever gets the larger share goes first; a smaller share is not impossible, just less likely to be picked this time. It is like a weather forecast saying "70% chance of rain tomorrow": 70% is not a promise, only a measure of confidence.
+Those few suggestions are a ranking. Behind each one is a number saying how likely it is to come next. That number is a **probability**. A high probability puts a candidate near the front; a low one puts it further back. All the candidates share one hundred percent of confidence between them. Whoever gets the larger share goes first; a smaller share is not impossible, just less likely to be picked this time. It is like a weather forecast saying "$70\%$ chance of rain tomorrow": $70\%$ is not a promise, only a measure of confidence.
 
-The model does the same thing, only more thoroughly. Hand it a string of tokens and it gives every token it knows a probability. The one with the highest probability is the piece it thinks should come next. It does not write a whole paragraph, and it does not plan an outline first. It answers a single question: **what is the most likely next token?**
+The model scores every candidate in its vocabulary. Convert the scores to probabilities and you can pick the most likely token, which is called greedy decoding. Sampling gives other candidates a chance too.
 
-Its interface fits in one line: the input is a string of tokens, the output is a list of probabilities, one for each candidate token. Nothing else goes in and nothing else comes out. The long answers you read are this interface called many times over: pick a token, append it, ask again.
+The model takes the token sequence and produces candidate scores. The generation service picks a token, appends it and asks the model for scores again.
 
 <Typst filePath="src/assets/images/llm-inference/next-token.typ" i18n>
-  This is what the model hands back at every step: given all the tokens so far, a probability for
-  every candidate in the vocabulary, adding up to 100%. The green one has the highest probability
-  and is picked and appended; the last bar lumps together the tens of thousands of other candidates.
-  The numbers are illustrative.
+  The model scores each candidate. This chart shows the scores converted to probabilities that add
+  up to $100\%$. The green candidate would be selected by greedy decoding, while the last bar
+  combines the other candidates. The numbers are illustrative.
 </Typst>
 
 ### Why this produces fluent text
 
-Because every step looks at everything before it. Write "because it is raining today" and it guesses "so"; write "so I will not go" and it guesses "running". Each token narrows the options for the next. One step looks like nothing much, but many steps chained together become a paragraph with a beginning and an end. If it writes "The weather today is", the most likely next token might be "very"; after "very", "nice". You cannot tell it is guessing, because each step's candidates are so natural.
+Each step can use new clues from the growing context. After “the weather is very,” the likely next tokens differ from those after “the weather is.”
 
-This also explains why it gets things wrong. Each step only guarantees that the next piece is the most plausible one, not that the whole paragraph is true. Once it takes one wrong turn, it carries on down that road, fluently. The coherence of the whole is many "most plausible" steps stacked together. **Fluent and correct are two different things.**
+A high score says a candidate fits the context. A fluent sentence can still give you the wrong date or carry a mistaken premise forward.
 
 ### Where the keyboard analogy breaks
 
-A keyboard looks at the last few words you typed; the model looks at every token before it, including what it has just written itself. The keyboard remembers only the last few words; the model keeps the start of the conversation in view. The keyboard offers a handful of candidates; the model scores every token it knows. The keyboard has mostly memorised common phrases; the model can put together phrasings it has never seen.
+The analogy describes writing one piece at a time. A model can use the prompt and the tokens it produced within its context window. Which positions it can attend to directly depends on the layer design.
 
 The other difference is scale. A keyboard's know-how fits inside a phone app. A model's is far larger and far heavier. And it has no rulebook, only a huge pile of numbers.
 
@@ -142,8 +141,8 @@ The two come from different places. Before the first token, the model has to pro
   One request on a time axis. After you press Enter it queues, then the whole prompt goes through
   once (prefill); when the first token appears, the time to first token is over. The green tokens
   along the top are what appears on screen, one by one. Each small box after that is one decode step
-  producing one token, and the gap between two neighbouring tokens is the time per output token.
-  Lengths are illustrative.
+  producing one token, and averaging the gaps between neighbouring tokens gives time per output
+  token. Lengths are illustrative.
 </Typst>
 
 Think of a kitchen. The cooks first have to read the whole order to know what you want, and they do that once. After that, each dish only means getting on with the next one. Reading the order is slower than sending out one dish, so the wait before the first dish is usually longer than the gap between two dishes. TTFT and TPOT measure exactly these two waits.
@@ -161,7 +160,7 @@ But **"adding one token" does not mean "looking at one token"**. Every time it a
 
 ### The first waste
 
-Now a bigger cost. **Every time the model guesses a token, it has to read its entire set of parameters.**
+Start with one request, one token per step and a dense model. **Each step reads nearly all its weights.**
 
 The parameters are that pile of numbers, where the model's abilities live. They are normally kept in the model's own storage, not where the computation happens. For every token, these numbers have to be fetched one by one and used once in the computation; for the next token, they have to be fetched all over again.
 
@@ -187,7 +186,7 @@ There are not billions of lines of distinct logic inside a model. There is **one
 
 Picture a factory with 32 workshops in a row. Every workshop has identical equipment and does the same job: take the half-finished piece from the previous workshop, work on it, pass it to the next. The first and last workshops are no different; only what goes into them differs.
 
-A model has exactly this structure. It is divided into 32 layers[^c-llama3]. "Layer" here does not mean a floor of a building; it means "which pass of the same stage this is". A sentence has to go through all 32 layers in turn before one computation is complete[^c-llama3].
+Llama 3 8B has 32 layers, each with its own weights[^c-llama3]. A forward pass runs through them in order before scoring the output candidates.
 
 Why does this work? Because **each layer changes things only a little**. After one layer the sentence still is not understood; after 32 it is. Like sanding a piece of wood: one pass of sandpaper only takes off one layer of roughness; thirty passes and it is smooth.
 
@@ -225,12 +224,12 @@ First, how a word is represented. Inside the model, each word is not a word but 
 
 Now picture a big table where each column stands for one "direction" an answer could take. You take one of your numbers and multiply it by a column to get a contribution: a large number gives a large contribution, a negative number pulls the other way. With four thousand-odd numbers you look up four thousand-odd columns and add the results position by position, giving a new list of numbers.
 
-Try it small. Say the table has only three columns and your three numbers are 1, 0 and 2. The first column is (1,0,0); times 1 gives (1,0,0). The second column times 0 gives nothing. The third column is (0,1,1); times 2 gives (0,2,2). Add them up and the output is (1,2,2). The whole thing is multiplication and addition, with no "if" anywhere.
+Try it small. Say the table has only three columns and your three numbers are $1$, $0$ and $2$. The first column is $(1, 0, 0)$; times 1 gives $(1, 0, 0)$. The second column times 0 gives nothing. The third column is $(0, 1, 1)$; times 2 gives $(0, 2, 2)$. Add them up and the output is $(1, 2, 2)$. The whole thing is multiplication and addition, with no "if" anywhere.
 
 <Typst filePath="src/assets/images/llm-inference/matmul-example.typ" i18n>
-  Top: the small example from the text, a three-column table times your three numbers 1, 0 and 2.
-  Bottom: the same thing taken apart. The 1 keeps the first column as it is, the 0 wipes out the
-  second, the 2 doubles the third, and the three add up to the output (1, 2, 2).
+  Top: the small example from the text, a three-column table times your three numbers $1$, $0$ and
+  $2$. Bottom: the same thing taken apart. The 1 keeps the first column as it is, the 0 wipes out
+  the second, the 2 doubles the third, and the three add up to the output $(1, 2, 2)$.
 </Typst>
 
 Real tables have thousands of columns, and every output number is thousands of such multiply-adds. Four thousand-odd numbers go in, four thousand-odd come out.
@@ -251,8 +250,8 @@ Reading the parameters once means moving eight billion numbers from the graphics
 
 <Typst filePath="src/assets/images/llm-inference/decoder-block.typ" i18n>
   The dashed frame is one layer: first "look back", then "think". The green loop on the right,
-  marked ×32, means this layer's work repeats 32 times, each time with that layer's own weights.
-  Only after all 32 layers does the last step run: picking the next token.
+  marked $\times 32$, means this layer's work repeats 32 times, each time with that layer's own
+  weights. Only after all 32 layers does the last step run: picking the next token.
 </Typst>
 
 ### What the 32 layers are doing
@@ -269,7 +268,7 @@ How long it takes to move these numbers and how long it takes to compute with th
 
 ## Where it slows down: compute or feeding
 
-For every token, the parameters have to be moved from GPU memory into the compute units. During generation **the bottleneck is _feeding_, not _computing_**: most of the time the GPU's arithmetic units sit idle, waiting for parameters to arrive.
+With a dense model and a small decode batch, moving weights from memory often takes longer than the arithmetic.
 
 In a small restaurant, how fast food comes out depends on two speeds: how fast the chef chops, and how fast the runner brings ingredients from the storeroom. All the ingredients are in the storeroom. However fast the chef's knife, with nothing on the board the chef can only wait.
 
@@ -299,29 +298,27 @@ It is like a restaurant: one diner ordering means the chef makes one cut and the
 
 ### Three numbers
 
-Now the two numbers for NVIDIA's H100, the most common card in data centres in recent years.
+Use the NVIDIA H100 SXM and its advertised peaks for this estimate.
 
-The first is compute: 989 TFLOPS[^c-h100-ds]. TFLOPS means a trillion operations per second, so 989 is close to a quadrillion operations every second. If a person pressed one calculator button per second, it would take thirty million years to match one second of this card.
+Its dense BF16 matrix peak is about 989 TFLOPS[^c-h100-ds], close to a quadrillion floating-point operations per second.
 
 The second is bandwidth: 3.35 TB/s, 3.35 trillion bytes per second[^c-h100-ds]. Enough to read the whole of the card's memory from end to end about forty times a second.
 
-Every read moves whole blocks; you cannot pick out just the numbers you need. However the parameters are laid out in memory is how they have to be moved, and the cost is counted in bytes. This matters for every calculation that follows: **the only way to move less is to make the total smaller.**
+This estimate counts dense matrix weights. A real step also reads and writes activations and KV, and some accesses hit on-chip caches.
 
-The third number is the ratio of the first two: 989 trillion divided by 3.35 trillion is about 295[^c-roofline]. The unit is FLOP/Byte, "operations per byte", and the ratio is called **arithmetic intensity**. It says that for every byte brought in from memory, there need to be 295 operations to go with it, or the card's compute is going to waste[^c-roofline].
+Dividing the peaks gives about 295 FLOP/Byte, the H100 SXM roofline ridge point for dense BF16. **Arithmetic intensity** is a property of the workload: the operations it performs for each byte moved[^c-roofline].
 
-In kitchen terms: the chef can make 989 cuts a second, but only 3.35 plates of ingredients reach the board each second. A plate needing 295 cuts would keep both speeds matched. A plate needing only one cut leaves the chef waiting 99% of the time.
+In kitchen terms: the chef can make 989 cuts a second, but only 3.35 plates of ingredients reach the board each second. A plate needing 295 cuts would keep both speeds matched. A plate needing only one cut leaves the chef waiting $99\%$ of the time.
 
-Generation is exactly the one-cut plate. A parameter takes two bytes, and once brought in it does one multiply-add, two operations, so the intensity is 1 FLOP/Byte[^c-nvidia-inference-blog]. Between 1 and 295 there is a factor of nearly 300; compute utilisation is under one percent. **It is not that there is too much to compute; there is nothing to compute.**
+If a matrix weight takes two bytes and participates in one multiply-add, it gives 1 FLOP/Byte before counting other traffic. Its roofline ceiling sits below one percent of the dense BF16 compute peak.
 
-This is also why a server never gives one card to one user. If one move can only buy one use, make one move buy thirty: thirty requests generate together, the same parameters are read once and serve thirty people. Each individual token is no faster, but the machine's output goes up thirty times.
+Batching thirty requests can reuse the same weight read across thirty rows. If weight reads still dominate, this increases the card’s total output per second.
 
 A 70B model turns this into a number you can feel. Its parameters are stored in BF16, two bytes each, 140 GB in total[^c-llama3]. For every token, all 140 GB have to be moved from memory to the compute units[^c-nvidia-inference-blog]. 3.35 TB/s divided by 140 GB gives 24 times per second[^c-nvidia-inference-blog].
 
-That is **24 tokens per second**. A hundred-token sentence takes four seconds. And that is an idealised ceiling: it assumes one H100 could hold all 140 GB and serve only you. In reality its 80 GB cannot even hold the weights (the next post comes back to this), and in practice it is slower.
+The hypothetical bandwidth ceiling is about 24 tokens per second. An H100 SXM has 80 GB and cannot hold the BF16 weights. Quantizing or splitting the model changes what you need to calculate.
 
-Look at it on another scale. One card running flat out for a whole day produces just over two million tokens, roughly two and a half copies of War and Peace. Twenty-four hours of non-stop moving, and that is the ceiling on output.
-
-A side piece of evidence: if generation were really compute-bound, the GPU would run very hot. Measurements show it drawing only 20% to 40% of its rated power, because the memory is running flat out while the arithmetic units idle[^c-powercap].
+In one H200 experiment, decode drew about 137 to 300 W across the tested setups, below the 700 W rating[^c-powercap]. Power depends on the model and load. Memory and compute counters help identify the bottleneck.
 
 ### Why not keep the parameters closer to compute?
 
@@ -331,9 +328,9 @@ Because **the nearby places are too small**. Back to the kitchen: the cutting bo
 
 A GPU's storage also has four tiers. First, a word: the compute units on a card are grouped into a hundred-odd clusters, each called a **streaming multiprocessor (SM)**. From nearest to furthest:
 
-Registers: right next to the compute units, 256 KB per SM. Every calculation uses them; there is no time to wait for anything.
+Registers: right next to the compute units, 256 KiB per SM. Every calculation uses them; there is no time to wait for anything.
 
-Shared memory: shared by the compute units within one SM, 228 KB[^c-hopper-wp]. It lets a group of units reuse the same small block of data without going all the way to main memory each time.
+Shared memory: shared by the compute units within one SM, 228 KiB[^c-hopper-wp]. It lets a group of units reuse the same small block of data without going all the way to main memory each time.
 
 L2: shared by the whole card, 50 MB[^c-hopper-wp]. It is a buffer in front of main memory; a hit is fast, a miss falls through to the next tier.
 
@@ -375,7 +372,7 @@ The last chapter showed that the parameters can only live in the farthest memory
 
 So far a layer has been two things: looking back and thinking. On the GPU, each of these breaks into several small steps: an activation function between the two matrix multiplications, a normalisation before each part (scaling a row of numbers to a similar size), and adding the result back onto the original row afterwards.
 
-Each small step on a GPU is a separate little program called a **kernel**. A kernel's rule is: read the input from memory, compute, write the output back to memory. The next kernel reads it back in again.
+A **kernel** is a program that runs on the GPU. When adjacent steps run separately, one typically writes its output to a global memory address and the next reads it. Some of those accesses can hit a cache.
 
 For a matrix multiplication this hardly matters; one read feeds many operations. But activations, normalisations and additions do only one or two operations per number, so **reading and writing take far longer than computing**. The intermediate results make several pointless trips between memory and the compute units.
 
@@ -387,24 +384,24 @@ It is like tipping chopped ingredients straight into the pan, instead of plating
 
 ### Attention's scratch paper is too big
 
-Fusion pays off most in the look-back step. Written the textbook way, it has three steps: each token gives every earlier token a relevance score; a row of scores is converted into weights that add up to 100%; and the earlier contents are added up by those weights.
+Fusion pays off most in the look-back step. Written the textbook way, it has three steps: each token gives every earlier token a relevance score; a row of scores is converted into weights that add up to $100\%$; and the earlier contents are added up by those weights.
 
-The trouble is the score table in the middle. For a 4096-token prompt, each head's score table is 4096 × 4096, over sixteen million numbers, 32 MiB in BF16. Llama 3 70B has 64 heads per layer[^c-llama3], so the scratch paper for this one layer is 2 GiB. The textbook way writes this table to memory, reads it back to convert it, writes it again, and reads it again for the weighted sum: several round trips per layer.
+The trouble is the score table in the middle. For a 4096-token prompt, each head's score table is $4096 \times 4096$, over sixteen million numbers, 32 MiB in BF16. Llama 3 70B has 64 heads per layer[^c-llama3], so the scratch paper for this one layer is 2 GiB. The textbook way writes this table to memory, reads it back to convert it, writes it again, and reads it again for the weighted sum: several round trips per layer.
 
-**FlashAttention**, from 2022, changes the order[^c-flashattn]. It cuts the score table into small tiles, brings just one small block of Q and one of K into on-chip shared memory, computes that tile's scores, converts them right away, multiplies them by the matching V and adds the result in, then throws the tile away and fetches the next. The whole table is never written to memory.
+**FlashAttention**, from 2022, changes the order[^c-flashattn]. It cuts the score table into small tiles, brings just one small block of $Q$ and one of $K$ into on-chip shared memory, computes that tile's scores, converts them right away, multiplies them by the matching $V$ and adds the result in, then throws the tile away and fetches the next. The whole table is never written to memory.
 
 <Typst filePath="src/assets/images/llm-inference/flash-attention.typ" i18n>
-  One head's score table: rows are the tokens doing the looking (Q), columns are the tokens being
-  looked at (K), lower triangle only because each token looks only backwards. On the left, the
+  One head's score table: rows are the tokens doing the looking ($Q$), columns are the tokens being
+  looked at ($K$), lower triangle only because each token looks only backwards. On the left, the
   textbook way: the whole table is computed, written to memory, then read back to convert and sum,
   several round trips. On the right, FlashAttention: one small tile at a time (green) is converted
   on chip, added into the result and then discarded (grey); later tiles (blank) are not computed
   yet. The table never lands in memory.
 </Typst>
 
-The hard part is the middle step: converting a row of scores into weights seems to need the whole row first, to know the largest score and the total. FlashAttention uses a conversion that adjusts as it goes: with each new tile of scores, it corrects the result accumulated so far using the new maximum and total[^c-flashattn]. The final result is **exactly the same** as the textbook way, not an approximation.
+FlashAttention uses each new tile to update the maximum, the normalization denominator and the running result[^c-flashattn]. It computes the same mathematical result as textbook attention, with possible small differences from floating-point rounding.
 
-The price is a little extra correction work. The gain is up to 9 times fewer memory reads and writes, and a 7.6× faster attention step on GPT-2; the scratch memory also grows linearly with length instead of with its square[^c-flashattn]. The third version, on H100, reaches 740 TFLOPS, about 75% of peak[^c-flashattn3].
+The price is a little extra correction work. The gain is up to 9 times fewer memory reads and writes, and a $7.6\times$ faster attention step on GPT-2; the scratch memory also grows linearly with length instead of with its square[^c-flashattn]. The third version, on H100, reaches 740 TFLOPS, about $75\%$ of peak[^c-flashattn3].
 
 It is the same old trade again: **compute is idle, so a little extra computing costs nothing; moving data is the bottleneck, so every trip saved is real speed.**
 
@@ -426,7 +423,7 @@ The longer the answer gets, the longer the earlier text; and every new token has
 
 Besides the parameters, there is one more thing moved from memory to the compute units, and it grows with the conversation. Earlier text only needs to be looked at once, because the conclusions do not change. Keeping those notes is called the **KV cache**.
 
-Send the model a twenty-page contract and ask what clause three says. For every token it writes, it reprocesses all twenty pages. A person would not do that. A person takes notes and flips to them as needed.
+Send the model a twenty-page contract and ask what clause three says. Without a cache, each decode step reprocesses the entire prefix. A person might take notes and flip to them as needed.
 
 The model can take notes too. The notes have two sides to the ledger: how much repetition they save, and how much space they take up.
 
@@ -436,9 +433,9 @@ First count the re-reading. The first token only looks at itself, the second at 
 
 Writing a hundred tokens means 5,050 looks in total, as if every token were looked at fifty times. A thousand tokens means half a million looks; eight thousand tokens, thirty-two million.
 
-The trouble is that none of this repetition is new. The same earlier text, looked at yesterday or today, gives the same conclusions, because they depend only on that text itself, not on what is asked later.
+This counts the attention pairs for the new positions. Even with a KV cache, each new query scores the visible history. It can reuse the $K$ and $V$ for old positions.
 
-The repetition has a second cost. Each of those thousands of re-reads loads the numbers for the earlier text out of memory again, and that is paid for in bytes. Double the length and the total read goes up fourfold.
+Processing the whole prefix from scratch at each step also runs attention and the feed-forward network for old positions again.
 
 Since the conclusions are the same, there is no reason to compute them twice. This is not the model being stupid; it is simply the default without notes: every step starts from scratch and throws away all earlier work.
 
@@ -450,9 +447,9 @@ One is for comparing: a later token compares itself against it to decide "how re
 
 The other is for taking: if it is related, the later token takes this content, weighted by that score, and adds it into its own result.
 
-Both depend only on what the token is and where it sits. So they need to be computed once, stored, and reused by the next token instead of recomputed.
+With fixed positions and a causal mask, an old token only depends on itself and what came before it. Appending a token leaves its cached $K$ and $V$ unchanged.
 
-These two stored things are the KV cache. K is the key; V is the value. One is for unlocking, deciding whether to look here at all; the other is what sits behind the lock, taken once found.
+These two stored things are the KV cache. $K$ is the key; $V$ is the value. One is for unlocking, deciding whether to look here at all; the other is what sits behind the lock, taken once found.
 
 It is an **exact intermediate result**, not a disposable speed-up copy. Throw it away and the answer still comes out right; it just has to be recomputed to get it back.
 
@@ -473,13 +470,17 @@ Reading the notes has its own subtlety. With a small batch and a long conversati
 
 The size depends on only four things: how many layers the model has, how many groups each layer keeps, how many numbers in each group, and how many bytes per number. The first three are fixed when the model is built; the fourth can only change with quantisation. What remains variable is how long the conversation is and how many people are chatting at once.
 
-In plain terms: for every extra token, every group in every layer stores two more records, one for K and one for V.
+In plain terms: for every extra token, every group in every layer stores two more records, one for $K$ and one for $V$.
 
 This line is what multiplies them together:
 
-bytes per token = 2 × layers × groups per layer × numbers per group × bytes per number
+$$
+C = 2 \times L \times H_{\mathrm{KV}} \times d_h \times b
+$$
 
-The leading 2 is K and V. So the size is proportional to the number of tokens, to the number of layers, to the number of groups per layer, and to the precision it is stored at. The three worked examples below all use each model's published configuration.
+Here $C$ is the bytes per token, $L$ is the layer count, $H_{\mathrm{KV}}$ is the number of KV heads per layer, $d_h$ is the head dimension, and $b$ is the number of bytes per element.
+
+The leading 2 is $K$ and $V$. So the size is proportional to the number of tokens, to the number of layers, to the number of groups per layer, and to the precision it is stored at. The three worked examples below all use each model's published configuration.
 
 **Llama 3 8B.** 32 layers, 8 groups per layer, 128 numbers per group, two bytes per number[^c-llama3]. $2 \times 32 \times 8 \times 128 \times 2 = 131072$ bytes, which is 128 KiB.
 
@@ -491,11 +492,11 @@ Back to the twenty-page contract. That is roughly thirty thousand tokens, which 
 
 **Llama 3 70B.** 80 layers, again 8 groups per layer and 128 numbers per group[^c-llama3]. $2 \times 80 \times 8 \times 128 \times 2 = 327680$ bytes, which is 320 KiB[^c-llama3].
 
-Two and a half times the 8B figure. More layers, same cost per layer, so the total grows with the layer count. Its 140 GB of weights already do not fit on one 80 GB card and have to be split across two[^c-llama3]. An 8,000-token conversation takes 2.5 GiB; with 32 people at once, the KV cache alone is 80 GiB, exactly an H100's entire memory[^c-h100-ds]. The KV cache alone fills a card, before the weights are even counted.
+At 8192 tokens per sequence, the cache costs 2.5 GiB per sequence or 80 GiB for 32 sequences. That is on the scale of the entire 80 GB H100 SXM, before the roughly 140 GB of BF16 weights[^c-llama3][^c-h100-ds].
 
 **DeepSeek-V3.** It keeps notes differently: instead of a full set of records per token per layer, it stores one compressed summary of 512 numbers, plus 64 numbers of position information[^c-dsv3]. 61 layers: $61 \times (512+64) \times 2 = 70272$ bytes, about 68.6 KiB[^c-dsv3].
 
-At the same 128k context, that is 8.6 GiB[^c-dsv3]. Compare it with the other two: almost twice the layers of the 8B model (61 versus 32), yet half its per-token cost. **What decides the size is mostly not how big the model is, but how many groups each layer keeps.**
+At 131,072 tokens, DeepSeek-V3 needs about 8.58 GiB in BF16. It uses about $54\%$ as much cache per token as Llama 3 8B. The layer count and what each layer stores determine the cache size.
 
 ### Why it eats the memory
 
@@ -532,7 +533,7 @@ To understand "runs as 32 paths but keeps only 8 groups of records", you first n
 
 The look-back step in a layer is not one single action. It is split into 32 paths that run at the same time, each watching one kind of relationship: one watches verbs and their objects, one watches negations, one watches what comes either side of punctuation[^c-llama3]. Each of these 32 paths is called a **head**[^c-gqa].
 
-Every head keeps its own record for every token it looks at, the K and V described above. With 32 heads each keeping a set, one layer has 32 sets[^c-llama3]. This original design is called **multi-head attention (MHA)**. Stored this way, Llama 3 8B would need 512 KiB per token[^c-llama3].
+Every head keeps its own record for every token it looks at, the $K$ and $V$ described above. With 32 heads each keeping a set, one layer has 32 sets[^c-llama3]. This original design is called **multi-head attention (MHA)**. Stored this way, Llama 3 8B would need 512 KiB per token[^c-llama3].
 
 How big is 512 KiB? One eight-thousand-token conversation would need four GiB of records alone, a quarter of the model's weights. And every conversation has its own copy; ten people at once is ten copies, forty GiB gone.
 
@@ -540,31 +541,29 @@ How big is 512 KiB? One eight-thousand-token conversation would need four GiB of
 
 An office of eight people, one printer each, is too expensive. Several people share one printer and take turns; what comes out is still each person's own.
 
-Letting four neighbouring heads share one set of K and V is the same idea. Each head still computes its own relevance scores; they just look up the same records. This is called **grouped-query attention (GQA)**.
+Letting four neighbouring heads share one set of $K$ and $V$ is the same idea. Each head still computes its own relevance scores; they just look up the same records. This is called **grouped-query attention (GQA)**.
 
-Llama 3 8B uses it: 32 heads, only 8 sets of records. Per token, 512 KiB drops to 128 KiB, exactly a quarter[^c-gqa]. Three quarters of the space are saved; the price is that four heads see exactly the same history, which blurs the differences in how they search a little.
+Llama 3 8B uses 32 query heads and 8 KV groups, cutting the cache from 512 KiB to 128 KiB per token[^c-llama3][^c-gqa]. Heads in a group can still assign different weights to history using their own queries.
 
-The more sharing, the more saving. All heads sharing one set is called **multi-query attention (MQA)**, the end of this road[^c-gqa]. It saves the most, and quality drops the most visibly, so it is rarely used alone now. The GQA paper tried various groupings and settled on 8 groups, because that was where quality and speed balanced best[^c-gqa]. Most current models sit around 8 sets.
+All query heads sharing one set of $K$ and $V$ is called **multi-query attention (MQA)**. The GQA paper tested eight groups as one speed and quality trade-off. The number of groups is a model design choice[^c-gqa].
 
 ### Cut two: store a summary, not the original
 
 Rather than keep the original of every contract in a filing cabinet, photograph each one onto microfilm and project it when you need it.
 
-DeepSeek takes this road: instead of each head's own K and V, it stores one compressed representation shared by all heads, and expands it back to each head's shape when used. This is called **multi-head latent attention (MLA)**. "Latent" refers to that compressed representation: it is hidden inside and never used directly.
+DeepSeek stores a compressed representation shared by the heads. This is called **multi-head latent attention (MLA)**. In decode, the engine can absorb some projections into the query or output path and work directly from the compressed records.
 
-DeepSeek-V3 stores only 512 numbers per token per layer, plus 64 numbers of position information[^c-dsv3]. Over 61 layers that is 68.6 KiB per token, less than half of Llama 3 8B's, even though it is a far larger model[^c-dsv3].
+DeepSeek-V3 stores 512 latent values and a 64-value positional key per token per layer[^c-dsv3]. Over 61 layers in BF16 that is 68.6 KiB per token.
 
-This is equivalent to GQA with only 2.25 groups[^c-dsv2]. GQA usually uses 8 groups, so this saves another three and a half times.
+At the same precision, 576 values per layer equal 2.25 conventional GQA groups with 128 values each for $K$ and $V$. This compares cache elements per layer only.
 
-And it does not buy this with quality. DeepSeek's report says its record size is on the level of 2.25-group GQA[^c-dsv2], and its quality is better than the original design that saves nothing. **The cost moves to compute**: the expand step adds one more multiplication per layer, because every head has to restore the summary into its own record.
-
-Storage is saved; a little more arithmetic is spent. The trade pays off because **generation is stuck on moving bytes, not on computing**. Since compute is idle anyway, a bit more arithmetic costs nothing.
+DeepSeek-V2 reports better results than MHA in its own ablation[^c-dsv2]. The speed trade-off depends on how the engine implements the projections and attention.
 
 The figure below puts the three schemes side by side.
 
 <Typst filePath="src/assets/images/llm-inference/attention-variants.typ" i18n>
-  The row of small blue boxes on top is 8 heads; the orange underneath is the stored K and V. In the
-  left panel each head has its own set; in the middle, four heads share one large block; on the
+  The row of small blue boxes on top is 8 heads; the orange underneath is the stored $K$ and $V$. In
+  the left panel each head has its own set; in the middle, four heads share one large block; on the
   right there is just one thin strip, expanded back out to each head when used (dashed lines). The
   numbers underneath are the space per token, falling from 512 KiB to 68.6 KiB; the first two panels
   are computed for Llama 3 8B, the right one is DeepSeek-V3.
@@ -574,11 +573,11 @@ The figure below puts the three schemes side by side.
 
 A restaurant takes a booking but does not know how long the party will stay, so it holds the table all evening, and later guests stand and wait.
 
-Early GPU memory was allocated the same way: each conversation was given one contiguous stretch of memory sized for the longest it could possibly get. Three wastes followed: space reserved but never used; conversations that ended short, leaving a long tail unused; and gaps left between allocations of different sizes. Measured on real systems, only 20% to 40% of the space actually held useful content[^c-vllm-paper]; put the other way, 60% to 80% of memory was wasted[^c-vllm-blog].
+Some early systems reserved a contiguous KV buffer for each request at its maximum possible length. Shorter requests left unused space, and allocations of different sizes left gaps. The vLLM authors reported that $60\text{–}80\%$ of the memory earmarked for KV went unused in the systems they examined[^c-vllm-paper][^c-vllm-blog].
 
 The fix is to cut the records into fixed-size blocks, each holding 16 tokens' worth[^c-vllm-paper]. Blocks do not have to sit next to each other; a separate table records where each block is. Rent one block at a time; when it fills, rent the next. This is called **PagedAttention**, borrowing the operating system's old trick for managing memory.
 
-The only waste left is the unfilled part of each conversation's last block, measured at **under 4%**[^c-vllm-blog]. Of every ten dollars of memory rent, six used to pay for empty space; now it is under forty cents.
+With on-demand allocation, a sequence can leave its final block partially empty. The vLLM authors reported less than $4\%$ allocation waste in their tests[^c-vllm-blog].
 
 The figure below shows this structure.
 
@@ -594,7 +593,7 @@ Sharing blocks brings another benefit. If several conversations start the same w
 
 All this depends on blocks being free to sit anywhere. Without a table, two conversations' records could not point to the same place.
 
-The price is one more table lookup when fetching records, which makes the attention kernel 20% to 26% slower[^c-vllm-paper]. But many more conversations fit at once, so the machine's total output goes up, not down.
+The price is one more table lookup when fetching records, which makes the attention kernel $20\%$ to $26\%$ slower[^c-vllm-paper]. But many more conversations fit at once, so the machine's total output goes up, not down.
 
 ### Cut four: not every layer needs all the earlier text
 
@@ -602,17 +601,17 @@ The first three cuts leave one assumption untouched: every layer looks at all th
 
 **Sliding window attention** uses exactly that: a layer looks only at the most recent stretch, say the last 1024 tokens, and drops older records. That layer's notes stop growing with the conversation and are capped at a thousand-odd tokens.
 
-The price is short sight. So real models do not do this in every layer: Gemma 3 pairs every 5 "local" layers that see only the last 1024 tokens with 1 "global" layer that sees everything[^c-gemma3]. Distant text is left to the few global layers, and only their notes grow with the conversation. The paper compares a 2B model at 32k context: with global layers only, the KV cache costs an extra 60% of memory; with 3 local layers per global one and a 1024-token window, that falls below 15%[^c-gemma3].
+The price is short sight. So real models do not do this in every layer: Gemma 3 pairs every 5 "local" layers that see only the last 1024 tokens with 1 "global" layer that sees everything[^c-gemma3]. Distant text is left to the few global layers, and only their notes grow with the conversation. The paper compares a 2B model at 32k context: with global layers only, the KV cache costs an extra $60\%$ of memory; with 3 local layers per global one and a 1024-token window, that falls below $15\%$[^c-gemma3].
 
-This cut differs from the other three: it **changes the model itself**, so it has to be designed in at training time and cannot be switched on for an existing model.
+GQA, MLA and sliding windows change how a model computes attention and usually require training or adaptation. Paging changes where the engine puts the cache.
 
 ### Two more switches
 
 When many people ask about the same document, the beginning is identical. Store the records for that beginning once and let each conversation continue from there; this is called **prefix caching**[^c-vllm-apc]. It saves only the repeated part, and only while reading input; the generation stage is unaffected.
 
-When memory really runs out, there are two fallbacks. One is to move a conversation's records out to main memory and bring them back when its turn comes. The other is to throw them away and, when its turn comes, feed the text it has already written back in and recompute the records from scratch. The latter is called **preemption**. Moving data back and forth goes through a channel far slower than GPU memory, and with small blocks the number of transfers is so high that recomputing is cheaper. So current serving frameworks default to recomputation[^c-vllm-opt].
+When memory really runs out, there are two fallbacks. One is to move a conversation's records out to main memory and bring them back when its turn comes. The other is to throw them away and, when its turn comes, feed the text it has already written back in and recompute the records from scratch. Both interrupt the request and resume it later. Swapping costs transfers and host memory, while recomputation costs compute. vLLM defaults to recomputing[^c-vllm-opt].
 
-Four cuts and two switches, all reducing the same thing: the space the same earlier text takes. The four directions do not conflict: GQA keeps fewer sets, MLA shrinks each set, paging stops reserving in advance, and sliding windows keep most layers from holding old records. Stacked together, they are the default configuration of today's serving frameworks.
+GQA and MLA are alternative cache designs for a layer. An engine can combine paging with a compatible design or with sliding-window attention.
 
 There is one more cut that is not about structure but about how many bits each number uses: 16 bits down to 8, or to 4.
 
@@ -708,7 +707,7 @@ The vocabulary is not free.
 
 Every number needs a row at the model's entrance, its meaning; that is the first payment. At the exit there is another table of the same size that produces a score for every number; that is the second. The two tables are the same size, so changing the vocabulary means changing both.
 
-Llama 3 8B's vocabulary has 128k numbers, each with a row of 4096 numbers[^c-llama3]. One table is over 500 million parameters; the two together just over a billion[^c-llama3]. The model has 8 billion parameters in total, so **these two tables are 13.1% of it**, about one parameter in every eight spent on looking up words[^c-llama3].
+Llama 3 8B's vocabulary has 128k numbers, each with a row of 4096 numbers[^c-llama3]. One table is over 500 million parameters; the two together just over a billion[^c-llama3]. The model has 8 billion parameters in total, so **these two tables are $13.1\%$ of it**, about one parameter in every eight spent on looking up words[^c-llama3].
 
 And it is not just space. For every token generated, the exit table is read in full. Generation is stuck on reading bytes, and these billion parameters are on that bill.
 
@@ -728,7 +727,7 @@ Numbers in GPU memory are the same. How many bits a number takes is a hard rule,
 
 Narrow the slots and more items fit, but neighbouring values also get closer together. A small difference lands in the same slot, and that is where all the later trouble comes from.
 
-16 bits is two bytes and can tell apart about sixty-five thousand values; 8 bits only 256; 4 bits only 16, not even enough to count a class of children[^c-vllm-quant-formats].
+Sixteen bits encode 65,536 bit patterns, eight bits encode 256, and four bits encode 16. Floating-point formats reserve some patterns for special values[^c-vllm-quant-formats][^c-fp8].
 
 The model has 8 billion numbers; at 16 bits that is 16 GB[^c-llama3]. Cut each number's width to a quarter, and the same card can hold a model four times as big. Everyone working on inference optimisation has their eye on this.
 
@@ -765,7 +764,7 @@ One scale for the whole table is simplest. But in a weight table the vast majori
 
 Switch to one scale per 128 numbers; this is called **grouping**[^c-gptq]. Within a group the magnitudes are similar, the scale fits tightly, and the cluster gets separated. The scale itself takes 16 bits, spread over 128 numbers, which is an extra 0.125 bits each[^c-gptq].
 
-So a 4-bit weight really takes 4.125 bits[^c-vllm-quant-formats]. Those extra 0.125 bits, spread over 8 billion parameters, come to a hundred-odd MB, not much[^c-gptq].
+With one 16-bit scale for 128 four-bit weights, the average is 4.125 bits per weight. Zero points, alignment and layers that stay at higher precision are extra.
 
 This also explains why every 4-bit model comes with a table of group scales. With just the 4 bits and no idea how long the scale is, the number cannot be restored.
 
@@ -787,25 +786,22 @@ First separate the two inputs to a multiplication. One side is the weights, fixe
 Weights compressed to 4 bits while activations stay at 16 bits is called **weight-only quantization**, written W4A16[^c-vllm-quant]. It is like packing the warehouse goods into smaller boxes: same truck, more items per trip, but the people loading and unloading are no faster.
 
 <Aside type="caution" title="Weight-only quantization saves bytes, not compute">
-  Hardware has no "16-bit times 4-bit" multiplier[^c-vllm-quant]: 4-bit weights are read in,
-  expanded back to 16 bits, and multiplied at 16 bits. The multiply is no faster; what changes is
-  that a quarter as many bytes are read. So it buys bandwidth and memory, not compute. The
-  token-by-token decode stage is stuck on reading bytes and gets faster; reading the input is
-  already compute-bound and gains little. That is why the same quantised model can chat several
-  times faster yet process a long document only a little faster.
+  Common W4A16 kernels dequantize the weights in the kernel and multiply with 16-bit
+  operands[^c-vllm-quant]. The raw weights take a quarter as many bytes. Speed depends on the cost
+  of dequantizing and how much of the step was spent reading the weights.
 </Aside>
 
-Compressing the activations to 8 bits as well is called W8A8[^c-smoothquant]. Then the multiplication itself happens in 8 bits and the hardware's throughput really doubles; **this is what saves compute**[^c-vllm-quant]. The difficulty is the activations. A layer's activations contain a few values two orders of magnitude larger than the rest; set the scale by the largest, and everything else is crushed to zero.
+Quantizing both operands to eight bits is called W8A8[^c-smoothquant]. With low-precision hardware support this can raise peak throughput. Large activation outliers can make smaller values in the same group round to zero.
 
 So two techniques exist specifically to make 4 bits hurt less.
 
 One is GPTQ: quantise one column at a time, and after each column, push that column's error onto the columns not yet quantised, so the error is spread out.
 
-The other is AWQ: use the size of the activations to find the most important one percent of channels (columns of numbers), scale them up before quantising so their rounding error shrinks relative to their size, and scale the matching activations down by the same factor, so the product is unchanged.
+AWQ uses activation magnitudes to find channels whose weights matter most. Scaling weights and inversely scaling the corresponding activations reduces the error from rounding those weights[^c-awq].
 
-The effect is measurable. A 175-billion-parameter model has a perplexity of 8.34 at 16 bits, and 8.37 after GPTQ compresses it to 4 bits[^c-gptq]. **Perplexity** is the average "surprise" the model feels at the next token, lower being better; a difference of 0.03 is not something a reader would notice.
+On WikiText-2, OPT-175B scored 8.34 perplexity at 16 bits and 8.37 with GPTQ at four bits[^c-gptq]. Perplexity reflects how much probability the model assigned to the true next tokens. The gap describes this particular test.
 
-**At 8 bits, floating point is more robust than fixed point.** With the same post-training quantisation, 8-bit floating point keeps its accuracy while 8-bit fixed point loses noticeably[^c-fp8]. The difference is again the scale. Fixed point is evenly spaced everywhere; floating point has wide gaps among large values and narrow ones among small values, which matches the shape of weights: mostly clustered near zero, a few very large.
+The relative accuracy of FP8 and INT8 depends on the quantization scheme, scale granularity and data distribution. Floating point has denser steps near zero, which can help when values have very different magnitudes[^c-fp8].
 
 ### The notes can use fewer bits too
 
@@ -813,7 +809,7 @@ It is not only the parameters that get compressed. The stored records can use na
 
 This is a separate switch, set independently from weight quantisation, with each side's scales computed separately. At 8 bits, that eight-thousand-token conversation goes from one GiB to half a GiB[^c-vllm-kv]. The same card fits twice as many conversations at once.
 
-The records cannot simply reuse the weights' scales. The two are distributed differently, and forcing one onto the other wastes precision. K and V get separate scales too: in vLLM each has its own, either one per tensor or one per attention head[^c-vllm-kv].
+The records cannot simply reuse the weights' scales. The two are distributed differently, and forcing one onto the other wastes precision. $K$ and $V$ get separate scales too: in vLLM each has its own, either one per tensor or one per attention head[^c-vllm-kv].
 
 With long conversations and many people chatting at once, this bill is worth more than the weights. **The weights are constant; the records grow.**
 
@@ -823,9 +819,9 @@ Each trip produces only one token, while the card could compute far more than on
 
 Quantisation makes each number take less space; the other direction is letting the same parameters serve more people at once.
 
-In the morning rush, one person hailing a four-seat car leaves three seats empty. Four people sharing one car pay the same fuel, each paying far less. GPU generation is like this. Every trip moves the whole set of parameters from memory into the compute units. One token per trip or four tokens per trip, the moving takes exactly the same time.
+Four people sharing a car can split the fuel for one trip. Requests in a decode batch can share a read of the weights. The GPU still does more arithmetic and reads each request’s cached history.
 
-During generation each parameter is used only once, so a trip's time goes almost entirely into moving, not computing. How much is moved depends only on the model's size, **not on how many people are being served**. Serving one person at a time, everything moved in is looked at once and thrown away.
+Start with a small batch and a dense model. As the batch grows, activations and KV traffic grow too. For MoE, the number of experts whose weights are read can also increase.
 
 ### Let several requests share one trip
 
@@ -839,8 +835,8 @@ The figure below puts the two kinds of step together. The top half is the step t
 
 <Typst filePath="src/assets/images/llm-inference/prefill-decode.typ" i18n>
   Look at how tall the left-hand input of each multiplication is. Prefill takes the whole input,
-  tens or hundreds of rows at once; decode has a single row. The d×d weights in the middle are read
-  in full both times, so when generating, one read buys only one token.
+  tens or hundreds of rows at once; decode has a single row. The $d \times d$ weights in the middle
+  are read in full both times, so when generating, one read buys only one token.
 </Typst>
 
 The gains from batching sound free, but there is a ceiling. Every request in flight has to keep its own KV cache in memory, the stored earlier text. Make the batch big and memory fills with these notes first; the scheduler can only push requests out or keep new ones waiting at the door. **Batch size is set by memory and by the latency budget together**, not by how much can be crammed in.
@@ -858,7 +854,7 @@ The most direct approach is to gather a batch of requests and have them start an
 
 Four requests come in together; one needs three hundred tokens, another twenty. The short one has nothing left to do after its twentieth token, yet its seat cannot be given to anyone else. It has to wait for the longest to finish. That is the first waste: **a seat is occupied but not producing anything**.
 
-The second waste is at the entrance. Requests in a batch have to line up side by side, so they have to be the same width. When lengths differ, the short ones are padded with zeros to match the longest. **The padded positions go through the computation too and are then thrown away.** The more the lengths in a batch differ, the larger the share of wasted computation[^c-orca].
+Some older batching implementations needed a rectangular input tensor. Short prompts were padded to match the longest one. If the kernel processes those padding positions, it does extra work[^c-orca].
 
 Real requests vary enormously in length. A quick question is a few dozen tokens; a pasted document can be tens of thousands. To gather a batch of similar lengths, the queue would have to wait first, and users can see that wait.
 
@@ -868,7 +864,7 @@ The fix is to shrink a batch's lifetime from a whole request to a single step. A
 
 This is called **continuous batching**[^c-orca]. It works like a city loop bus. A chartered coach waits for everyone to reach the end before picking up the next group; a loop bus has people getting on and off at every stop, and the seats stay full.
 
-The middle panel of the figure below shows what it looks like. The four seats each move forward on their own; as soon as A is done and its seat is free, E takes it on the next step. A serving system called Orca uses this scheduling and, at the same latency, served **36.9 times** as many requests per second as the old "wait for the whole batch" approach[^c-orca]. This is the first gain in this post that comes not from changing the model but only from changing the queueing.
+In the middle panel, E takes A’s slot as soon as it opens. The Orca paper reports 36.9 times the throughput of FasterTransformer at the same latency level for its GPT-3 175B experiment. The result covers the whole system, including selective batching[^c-orca].
 
 <Typst filePath="src/assets/images/llm-inference/continuous-batching.typ" i18n>
   Each row is one seat in the batch, each column one step, and a column's width is how long that
@@ -884,19 +880,19 @@ Continuous batching has its own problem. The batch holds both requests that are 
 
 ### Long requests collide with short ones
 
-When a request arrives, the model first has to read its entire input before it can produce the first token. That work is proportional to the input length. Processing a long document takes far longer than producing one token. The requests already generating take only short steps.
+A new request must go through prefill before it can produce its first token. In full attention, the number of position pairs grows roughly with the square of input length. Feed-forward work grows linearly.
 
 Put both into the same batch, and every step of the batch waits for that long input to finish. The gap between tokens for every request in the batch stretches together. One 2024 measurement (Sarathi-Serve) found it got up to **28.3 times** worse[^c-sarathi]. Users do not feel a general slowdown; **they see the typing suddenly freeze**.
 
-The fix is called **chunked prefill**. Cut the long input into several pieces and add only one piece to the batch each round, leaving the rest for later rounds. The total work per round is pinned to a fixed budget, almost independent of the input's total length. The requests that are generating still advance one step per round, just with a small piece of input being processed beside them.
+**Chunked prefill** splits a long input into pieces and puts one piece at a time into a scheduled batch. A token budget caps new work, though later chunks still have more history to attend to.
 
-With chunking, the long input's first token arrives a little later, but it no longer interrupts anyone else. The smaller the chunks, the steadier everyone else's gaps and the later its own first token. It is an explicit trade: **one request's TTFT for the generation rhythm of every request in flight**.
+Smaller chunks tend to reduce pauses for other requests. The long request may need more rounds to reach its first token. The actual trade-off depends on the load and scheduler.
 
 ### Several tokens per step
 
 The last few sections changed how requests queue. There is another road: change how many tokens come out of one step.
 
-Generation is slow because one read of the parameters yields one token. If it could yield four, three quarters of the reads would disappear.
+If one round can commit several tokens, the target model can run fewer separate forward passes.
 
 **Speculative decoding** does this. A smaller model first guesses a few tokens ahead quickly. The
 small model is cheap; guessing several tokens costs about as much as the big model producing one.
@@ -912,11 +908,11 @@ The big model checks them one by one. This token, I accept, keep it. This one, I
   after it is thrown away. The big model read its parameters once, and the round keeps three tokens.
 </Typst>
 
-It is like an intern drafting and an editor signing off. The intern writes a few sentences quickly at their own level. The editor reads them all at once, marks the problems sentence by sentence, and rewrites from the first one that fails. **The final text is the same as if the editor had written it**, because every word went through the editor's hands[^c-specdec].
+The editor analogy describes greedy decoding, where correct verification returns the same tokens as the target model alone. With sampling, the paper’s acceptance and correction rules preserve the target model’s probability distribution. Individual sampled outputs can differ[^c-specdec].
 
-**The gain depends on how good the guesses are.** Good guesses keep several tokens per round; bad ones waste that verification read, plus the small model's effort.
+Good drafts yield several tokens per round. An early rejection still allows the target to produce a token, but the overhead of drafting and verification can eat into the speedup.
 
-The drafter does not even have to be another model. DeepSeek-V3 is trained to predict, alongside the next token, the token after it as well; this is called **multi-token prediction (MTP)**. At inference time that extra guess serves as the draft, with no separate small model. 85% to 90% of its second-token guesses are accepted, and generation runs about 1.8 times as fast[^c-dsv3].
+DeepSeek-V3 adds an auxiliary module during training to predict an additional token. This is **multi-token prediction (MTP)**. A deployment can draft with that module and verify with the main model[^c-dsv3].
 
 The analogy breaks at one point. The editor takes about as long to review five sentences as one, provided he is only reading, not working. With a large batch, the big model's step turns from reading into computing. Then reviewing five sentences really does cost more than one; the gain shrinks or even turns negative.
 
@@ -987,11 +983,11 @@ The first knee is **"all experts hit"**; the second is **"compute can't keep up"
 
 Once the bytes per step are capped, adding requests only adds computation. When the computation grows enough to fill the compute capacity, adding more requests just makes each step slower without producing more.
 
-MoE's second knee comes much later than a dense model's. Its active parameters are small, so the same compute has to serve many more tokens before it saturates. Later, but not never.
+In this simplified comparison, less active weight per token can push the compute limit to larger batches. A real deployment can hit a KV, capacity or communications limit first.
 
-Real deployments sit far before the knee. In DeepSeek-V3's deployment notes, each expert typically handles no more than 256 tokens per step during generation[^c-dsv3]. **The bottleneck there is still reading, not computing.** 256 tokens in one matrix multiplication is still a very thin slice, far from saturating compute.
+In its deployment example, DeepSeek-V3 reports that an expert typically processes no more than 256 tokens in one decode step[^c-dsv3]. The bottleneck also depends on precision, kernels and communication.
 
-This criterion explains MoE's temperament on the server. It suits offline work with lots of requests at once, where a batch holds enough tokens for the experts not to idle. In a one-on-one chat with little traffic, it reads a big pile of unused weights at every step.
+With a small batch, each selected expert serves few tokens per weight read. A larger batch offers more reuse, provided the router can spread the work.
 
 Routing has another side effect. Since the split into experts is learned, some experts are more popular; the popular ones queue while the unpopular ones idle. **A step's time is set by the busiest expert**, which is why serving systems build a separate mechanism to balance the load.
 
@@ -1027,7 +1023,7 @@ The third is **on-chip storage**, the small, fast memory next to the compute uni
 
 At the start, one answer was split into four conversions: text into numbers, numbers into computation, computation back into numbers, numbers back into text.
 
-The first runs on the CPU, looks up a table, takes almost no time, and touches none of the three ceilings. Its only effect is how coarse the numbers are: coarser cuts give fewer numbers for the same text and less work for every later step; finer cuts mean a bigger vocabulary, which takes a bit more memory. That is where the coarse-or-fine trade-off lands.
+The tokenizer usually runs on the CPU. A larger subword vocabulary can represent text with fewer tokens, at the cost of larger input and output tables.
 
 The second is **where all the cost is**. Turning numbers into computation means reading parameters into the card, multiplying, and writing back. Capacity decides whether this step fits, bandwidth how long it takes, on-chip storage how big a block it can compute at once. Smaller KV caches, quantisation, batching, chunking, MoE: all of them are looking for gaps in these three walls.
 
@@ -1055,7 +1051,7 @@ Yet none of them gets past the last row. When the weights and notes together do 
 
 MoE separates "how much one step computes" from "how much is stored in total", which is like opening a door in the bandwidth wall. Behind the door is the same wall: all the parameters still have to fit. In one sentence: **sparsity can save compute, not storage**.
 
-As soon as the total parameters exceed one card's capacity, or the requests to serve exceed one card's bandwidth, the work has to be spread over several cards. The first cost of spreading is not compute; **it is communication**. Data has to travel between cards, and the wires between cards are much slower than the memory inside one.
+When weights and cache exceed one card’s memory, options include reducing precision, offloading to host memory or splitting the model. A multi-GPU split introduces communication between cards.
 
 That is all that can be done inside one card. From here on, the question changes from **"how fast can it compute"** to **"can we afford to move it"**: memory moves 3.35 TB per second, the direct link between cards 900 GB/s per card counting both directions, 450 GB/s each way[^c-h100-ds], so the same bytes take more than seven times as long over that link.
 
@@ -1069,20 +1065,20 @@ Three terms must not be mixed up: prefill and decode are two stages; TTFT and TP
 | token                            | The smallest unit the model processes; a word, part of a word or a character can each be one token                                                                                             |
 | tokenizer                        | The rules that cut text into tokens and swap them for IDs                                                                                                                                      |
 | prefill                          | The stage that processes the whole prompt at once, producing the first token and the full KV cache; the matrix is as tall as the prompt is long, and this stage is compute-bound               |
-| decode                           | The stage after that, computing one new token per step until done; every step reads the weights from memory once, and this stage is memory-bound                                               |
+| decode                           | Generates from the prompt state. Ordinary autoregressive decoding adds one token each step, and small batches often run into memory bandwidth limits                                           |
 | TTFT, time to first token        | Time from sending the request to receiving the first token, including queueing, prefill and network                                                                                            |
 | TPOT, time per output token      | Average gap between output tokens, i.e. (end-to-end latency minus TTFT) divided by (number of output tokens minus one)                                                                         |
-| KV cache                         | Stored K and V from each layer's attention; size is 2 × layers × groups per layer × numbers per group × bytes; Llama 3 8B uses 128 KiB per token                                               |
+| KV cache                         | Stored $K$ and $V$ from each layer's attention; size depends on the layer count, KV head count, head dimension and storage precision; Llama 3 8B uses 128 KiB per token                        |
 | attention                        | When producing the current token, decides which earlier positions to look back at and how much; its work grows with the context, the only step that does                                       |
 | MLP, feed-forward network        | The half of the computation each position does on its own; most parameters are here, and its work does not depend on context length                                                            |
-| MHA, multi-head attention        | The original design in which every head keeps its own K and V; Llama 3 8B would need 512 KiB per token this way                                                                                |
-| GQA, grouped-query attention     | Heads are grouped and each group shares one set of K and V; 32 heads with 8 sets cuts 512 KiB per token to 128 KiB                                                                             |
-| MQA, multi-query attention       | All heads share one set of K and V; saves the most and loses the most quality                                                                                                                  |
-| MLA, multi-head latent attention | K and V are compressed into one low-dimensional summary and restored when used; DeepSeek-V3 uses 68.6 KiB per token                                                                            |
-| PagedAttention                   | KV is cut into blocks of 16 tokens and allocated on demand through a table; waste falls from 60–80% to under 4%, at the cost of a slightly slower fetching kernel                              |
+| MHA, multi-head attention        | The original design in which every head keeps its own $K$ and $V$; Llama 3 8B would need 512 KiB per token this way                                                                            |
+| GQA, grouped-query attention     | Heads are grouped and each group shares one set of $K$ and $V$; 32 heads with 8 sets cuts 512 KiB per token to 128 KiB                                                                         |
+| MQA, multi-query attention       | All query heads share one set of $K$ and $V$                                                                                                                                                   |
+| MLA, multi-head latent attention | $K$ and $V$ are represented by a shared latent plus a positional key; DeepSeek-V3 uses 68.6 KiB per token                                                                                      |
+| PagedAttention                   | KV is cut into blocks of 16 tokens and allocated on demand through a table; waste falls from $60\text{–}80\%$ to under $4\%$, at the cost of a slightly slower fetching kernel                 |
 | kernel fusion                    | Merges several neighbouring small steps into one kernel, keeping intermediate results on chip instead of writing them to memory                                                                |
-| FlashAttention                   | Computes attention's score table tile by tile on chip and discards each tile, with exactly the same result; up to 9× fewer memory reads and writes                                             |
-| Flash-Decoding                   | During generation, cuts long notes into pieces by length so every SM reads at once; up to 8× faster generation on very long contexts                                                           |
+| FlashAttention                   | Computes attention's score table tile by tile on chip and discards each tile, with the same mathematical result; up to $9\times$ fewer memory reads and writes                                 |
+| Flash-Decoding                   | During generation, cuts long notes into pieces by length so every SM reads at once; up to $8\times$ faster generation on very long contexts                                                    |
 | CUDA Graph                       | Records the whole sequence of kernels for one token and replays it, removing the wait for the CPU to issue each command                                                                        |
 | sliding window attention         | A layer looks only at the most recent stretch of text, capping that layer's KV cache; Gemma 3 pairs 5 local layers with 1 global layer                                                         |
 | quantization                     | Storing numbers in fewer bits, trading precision for memory and bandwidth                                                                                                                      |
@@ -1091,7 +1087,7 @@ Three terms must not be mixed up: prefill and decode are two stages; TTFT and TP
 | continuous batching              | Every decode step decides afresh which requests are in the batch, finished ones leave and new ones join; Orca reached 36.9 times the throughput of whole-batch scheduling at the same latency  |
 | chunked prefill                  | A long prompt's prefill is cut into fixed-budget chunks run in the same batch as decode steps; without it, gaps got up to 28.3 times worse; with it, only the long request's own TTFT suffers  |
 | speculative decoding             | A small model drafts a few tokens and the large model verifies them all at once, without changing the output distribution; the gain depends on the acceptance rate and shrinks as batches grow |
-| MTP, multi-token prediction      | Trained to predict one extra token, used as the draft at inference; DeepSeek-V3 accepts 85–90% of second tokens, about 1.8× faster generation                                                  |
+| MTP, multi-token prediction      | Trained to predict one extra token, used as the draft at inference; DeepSeek-V3 reports $85\text{–}90\%$ acceptance and $1.8\times$ token throughput in its evaluation                         |
 | MoE, mixture of experts          | Each layer is a row of experts and the router activates only the top few; memory scales with total parameters, compute with active ones; Mixtral is 47B total, 13B active                      |
 | router                           | The scoring network that decides which experts each token goes to; its rules are learned                                                                                                       |
 | active parameters                | The parameters a token actually passes through; they decide how many bytes a step reads                                                                                                        |
@@ -1101,7 +1097,7 @@ Three terms must not be mixed up: prefill and decode are two stages; TTFT and TP
 | roofline model                   | Uses a compute ceiling and a bandwidth ceiling to tell which side a computation is limited by; the two lines meet at the ridge point                                                           |
 | compute bound                    | Limited by compute; the flat line on the right of the roofline                                                                                                                                 |
 | memory bound                     | Limited by data movement; the sloped line on the left of the roofline, where decoding sits                                                                                                     |
-| SM, streaming multiprocessor     | The GPU's working compute clusters, a hundred-odd per card, each with 256 KB of registers                                                                                                      |
+| SM, streaming multiprocessor     | The GPU's working compute clusters, a hundred-odd per card, each with 256 KiB of registers                                                                                                     |
 | HBM, high bandwidth memory       | The bulk of the GPU's memory; 80 GB on the H100                                                                                                                                                |
 
 The next post, "[Beyond One GPU: From NVLink to the Power Grid](../llm-inference-beyond-a-card)", moves outside the card; NVLink is that direct link between cards.
@@ -1114,7 +1110,7 @@ The next post, "[Beyond One GPU: From NVLink to the Power Grid](../llm-inference
 
 [^c-llama3]: Grattafiori et al., "The Llama 3 Herd of Models", 2024, arXiv:2407.21783 https://arxiv.org/abs/2407.21783
 
-[^c-h100-ds]: NVIDIA, "H100 Tensor Core GPU Datasheet" (with the 2:4 sparsity footnote; dense figures are half those shown) https://www.megware.com/fileadmin/user_upload/LandingPage%20NVIDIA/nvidia-h100-datasheet.pdf
+[^c-h100-ds]: NVIDIA, "H100 Tensor Core GPU Datasheet" (BF16 is listed as 1,979 TFLOPS with 2:4 sparsity; without sparsity it is 989 TFLOPS, which is the dense figure used in the text) https://www.megware.com/fileadmin/user_upload/LandingPage%20NVIDIA/nvidia-h100-datasheet.pdf
 
 [^c-roofline]: Williams, Waterman, Patterson, "Roofline: An Insightful Visual Performance Model for Multicore Architectures", CACM 2009 https://aiichironakano.github.io/cs596/Williams-Roofline-CACM09.pdf
 
@@ -1122,7 +1118,7 @@ The next post, "[Beyond One GPU: From NVLink to the Power Grid](../llm-inference
 
 [^c-powercap]: "The Illusion of Power Capping in LLM Decode: A Phase-Aware Energy Characterisation Across Attention Architectures" (decode draws only 137–300 W on a 700 W H200; clock locking recovers up to 32% of energy), arXiv:2605.11999 https://arxiv.org/html/2605.11999v1
 
-[^c-hopper-wp]: NVIDIA, "NVIDIA Hopper Architecture In-Depth" whitepaper (SM, 256 KB combined L1/SMEM, 228 KB, 50 MB L2) https://www.hpctech.co.jp/assets/images/info/catalog/pdf/gtc22-whitepaper-hopper_v1.02.pdf
+[^c-hopper-wp]: NVIDIA, "NVIDIA Hopper Architecture In-Depth" whitepaper (SM, 256 KiB combined L1/SMEM, 228 KiB, 50 MB L2) https://www.hpctech.co.jp/assets/images/info/catalog/pdf/gtc22-whitepaper-hopper_v1.02.pdf
 
 [^c-gqa]: Ainslie et al., "GQA: Training Generalized Multi-Query Transformer Models from Multi-Head Checkpoints", 2023, arXiv:2305.13245 https://arxiv.org/abs/2305.13245
 
@@ -1181,3 +1177,5 @@ The next post, "[Beyond One GPU: From NVLink to the Power Grid](../llm-inference
 [^c-cudagraph]: NVIDIA Technical Blog, "Getting Started with CUDA Graphs" (recording a sequence of kernels as a graph and submitting it once to cut launch overhead) https://developer.nvidia.com/blog/cuda-graphs/
 
 [^c-gemma3]: Gemma Team, "Gemma 3 Technical Report", 2025, arXiv:2503.19786 (5 local layers per global layer, 1024-token window, KV overhead from 60% to under 15%) https://arxiv.org/abs/2503.19786
+
+[^c-awq]: Lin et al., "AWQ: Activation-aware Weight Quantization for LLM Compression and Acceleration", 2023. https://arxiv.org/abs/2306.00978
