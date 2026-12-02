@@ -7,15 +7,12 @@
 // Power per machine / rack on a log axis (1 kW .. 1 MW). Shaded: where air
 // cooling still works (up to the 20-30 kW rule of thumb). The NVL72 rack's
 // 264 kW is installed supply capacity, not measured draw.
-#cetz.canvas({
+#context cetz.canvas({
   import cetz.draw: *
 
   set-style(stroke: (paint: palette.text, cap: "round", join: "round", thickness: 1.6pt))
 
-  let x0 = 6.2
   let dec = 4.0 // cm per decade
-  let px(kw) = x0 + calc.log(kw, base: 10) * dec
-  let xend = px(1000)
 
   let rows = (
     ([机房平均机柜], 8, [不到 8 kW]),
@@ -23,6 +20,10 @@
     ([DGX B200 整机], 14.3, [约 14.3 kW]),
     ([GB200 NVL72 机柜], 264, [264 kW（装机容量）]),
   )
+  // the axis starts right after the longest row name
+  let x0 = calc.max(..rows.map(r => tw(r.at(0), size: 14pt))) + 0.5
+  let px(kw) = x0 + calc.log(kw, base: 10) * dec
+  let xend = px(1000)
   let pitch = 1.0
   let ytop = 0
   let ybot = -(rows.len() - 1) * pitch
@@ -39,8 +40,9 @@
     content((x0 - 0.25, y), anchor: "east", t(name, size: 14pt))
     let col = if kw > 30 { palette.blue } else { palette.overlay1 }
     rect((x0, y - 0.25), (px(kw), y + 0.25), fill: col.transparentize(35%), stroke: none)
-    if kw > 30 {
-      content((px(kw) + 0.2, y), anchor: "west", t(lab, size: 13pt, fill: palette.blue))
+    // value inside the bar when it fits, otherwise just past its end
+    if kw > 30 or tw(lab, size: 13pt) > px(kw) - x0 - 0.3 {
+      content((px(kw) + 0.2, y), anchor: "west", t(lab, size: 13pt, fill: if kw > 30 { palette.blue } else { palette.text }))
     } else {
       content((px(kw) - 0.15, y), anchor: "east", t(lab, size: 13pt))
     }

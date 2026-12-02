@@ -7,7 +7,7 @@
 // Top: prefill multiplies a tall input (one row per prompt token) by the d×d
 // weights. Middle: decode multiplies a single row by the same weights. The
 // weights are read in full both times. Bottom: the timeline the user sees.
-#cetz.canvas({
+#context cetz.canvas({
   import cetz.draw: *
 
   set-style(stroke: (paint: palette.text, cap: "round", join: "round", thickness: 1.6pt))
@@ -25,19 +25,22 @@
 
   // ---- prefill
   let y = 0
-  let rows = 3.2
+  // the prompt matrix is at least as tall as its dimension label
+  let nlabel = [n 行（n 个词元）]
+  let rows = calc.max(3.2, tw(nlabel, size: 13pt) + 0.4)
   content((-0.2, y + 0.3), anchor: "south-west", t([预填充：整段提示词一次算完], size: 16pt, fill: pcol))
   mat(0, y, 1.0, rows, pcol, [])
-  content((0.5, y - rows / 2), t([n\ 行], size: 14pt))
+  // dimension mark on the left: the input has one row per prompt token
+  line((-0.25, y), (-0.25, y - rows), stroke: (paint: pcol, thickness: 1.2pt), mark: (start: "|", end: "|"))
+  content((-0.55, y - rows / 2), anchor: "south", angle: 90deg, t(nlabel, size: 13pt, fill: pcol))
   op(1.6, y - rows / 2, [×])
   mat(2.2, y - (rows - d) / 2, d, d, wcol, [权重\ d×d])
   op(5.4, y - rows / 2, [=])
   mat(6.0, y, 1.0, rows, pcol, [])
-  content((6.5, y - rows / 2), t([n\ 行], size: 14pt))
   content((7.5, y - rows / 2), anchor: "west", t([读一遍权重\ 算 n 个词元], size: 14pt, fill: pcol))
 
   // ---- decode
-  let y2 = -4.6
+  let y2 = -rows - 1.4
   content((-0.2, y2 + 0.3), anchor: "south-west", t([解码：每次只算一个新词元], size: 16pt, fill: dcol.darken(10%)))
   let rh = 0.32
   mat(0, y2 - (d - rh) / 2, 1.0, rh, dcol, [])
@@ -49,7 +52,7 @@
   content((7.5, y2 - d / 2), anchor: "west", t([同样读一遍权重\ 只算 1 个词元], size: 14pt, fill: dcol.darken(10%)))
 
   // ---- timeline
-  let ty = -10.1
+  let ty = y2 - 5.5
   let th = 0.6
   content((-0.2, ty + 1.75), anchor: "south-west", t([屏幕前感受到的两段等待], size: 16pt, fill: palette.subtext0))
   let pw = 4.2

@@ -8,7 +8,7 @@
 // Left 1:1: seven downlinks, seven uplinks. Right 1:7: seven downlinks share
 // one uplink; when all-to-all makes every server send out at once (incast),
 // that uplink's queue fills.
-#cetz.canvas({
+#context cetz.canvas({
   import cetz.draw: *
 
   set-style(stroke: (paint: palette.text, cap: "round", join: "round", thickness: 1.4pt))
@@ -49,6 +49,12 @@
     }
   }
 
+  // the second panel starts after the first panel's side note, and far
+  // enough right that its queue label (which hangs left of the uplink) clears it
+  let note1 = tw([7 条上行\ 各走各的], size: 12pt)
+  let qlab = tw([队列堆满（incast）], size: 12pt)
+  let overhang = calc.max(0, qlab - (7.0 / 2 - 0.45))
+  let ox2 = 7.0 + 0.2 + note1 + 0.8 + overhang
   leaf(0, 7, [收敛比 1:1])
-  leaf(11.4, 1, [收敛比 1:7])
+  leaf(ox2, 1, [收敛比 1:7])
 })

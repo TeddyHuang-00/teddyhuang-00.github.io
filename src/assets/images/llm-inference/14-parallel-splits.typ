@@ -9,7 +9,7 @@
 // layers, columns = width; the EP model shows each layer as four experts).
 // Dark = what one card holds; light = what other cards hold. The right column
 // is the communication each split needs per step (inference, forward only).
-#cetz.canvas({
+#context cetz.canvas({
   import cetz.draw: *
 
   set-style(stroke: (paint: palette.text, cap: "round", join: "round", thickness: 1.4pt))
@@ -20,24 +20,19 @@
   let edge = palette.overlay1
 
   let pitch = 2.3
-  let ix = 5.4 // input glyph
-  let mx = 7.9 // model block
+  let ix = 0 // input glyph, set once the row labels are measured
   let mw = 3.0
   let mh = 1.6
-  let tx = 11.6 // traffic column
 
-  content((ix + 0.8, 1.25), anchor: "south", t([输入], size: 13pt, fill: palette.subtext0))
-  content((mx + mw / 2, 1.25), anchor: "south", t([模型], size: 13pt, fill: palette.subtext0))
-  content((tx, 1.25), anchor: "south-west", t([每一步要搬什么], size: 13pt, fill: palette.subtext0))
 
   // input glyphs
-  let batch(y, held) = {
+  let batch(ix, y, held) = {
     for k in range(4) {
       let yy = y + 0.6 - k * 0.4
       rect((ix, yy - 0.14), (ix + 1.2, yy + 0.14), radius: 0.04, fill: if held.contains(k) { mine(on) } else { other }, stroke: (paint: edge, thickness: 0.8pt))
     }
   }
-  let seq(y, held) = {
+  let seq(ix, y, held) = {
     // one long request, cut along its length
     for k in range(4) {
       let x0 = ix + k * 0.42
@@ -46,7 +41,7 @@
   }
 
   // model block: 3 layers × 3 width slices
-  let grid(y, pick) = {
+  let grid(mx, y, pick) = {
     for r in range(3) {
       for c in range(3) {
         let x0 = mx + c * mw / 3
@@ -56,7 +51,7 @@
     }
   }
   // EP block: 3 layers × 4 experts
-  let experts(y, pick) = {
+  let experts(mx, y, pick) = {
     for r in range(3) {
       for c in range(4) {
         let x0 = mx + c * mw / 4
@@ -74,12 +69,19 @@
     ([上下文并行 CP], [切序列], "seq", (1,), (r, c) => true, [每层 KV 块绕环转一圈\ 只在预填充时有用]),
   )
 
+  // columns follow the widest row label, so long names push everything right
+  let ix = calc.max(..rows.map(r => calc.max(tw(r.at(0), size: 16pt), tw(r.at(1), size: 13pt)))) + 0.7
+  let mx = ix + 2.5
+  let tx = mx + mw + 0.8
+  content((ix + 0.6, 1.25), anchor: "south", t([输入], size: 13pt, fill: palette.subtext0))
+  content((mx + mw / 2, 1.25), anchor: "south", t([模型], size: 13pt, fill: palette.subtext0))
+  content((tx, 1.25), anchor: "south-west", t([每一步要搬什么], size: 13pt, fill: palette.subtext0))
   for (i, (name, what, kind, held, pick, traffic)) in rows.enumerate() {
     let y = -i * pitch
     content((0, y + 0.25), anchor: "west", t(name, size: 16pt))
     content((0, y - 0.4), anchor: "west", t(what, size: 13pt, fill: palette.subtext0))
-    if kind == "batch" { batch(y, held) } else { seq(y, held) }
-    if name == [专家并行 EP] { experts(y, pick) } else { grid(y, pick) }
+    if kind == "batch" { batch(ix, y, held) } else { seq(ix, y, held) }
+    if name == [专家并行 EP] { experts(mx, y, pick) } else { grid(mx, y, pick) }
     content((tx, y), anchor: "west", t(traffic, size: 13pt))
   }
 
@@ -89,5 +91,6 @@
   content((0.7, ly), anchor: "west", t([一张卡负责的部分], size: 13pt))
   rect((5.6, ly - 0.2), (6.1, ly + 0.2), fill: other, stroke: (paint: edge, thickness: 0.8pt))
   content((6.3, ly), anchor: "west", t([其他卡负责的部分], size: 13pt))
-  content((0, ly - 0.5), anchor: "north-west", t([输入：竖着叠的每一条是一个请求，CP 那一行是一个长请求切成四段。\ 模型：行是层，列是层内宽度；EP 那一格里每层画成 4 个专家。], size: 12pt, fill: palette.subtext0))
+  let full = tx + calc.max(..rows.map(r => tw(r.at(5), size: 13pt)))
+  content((0, ly - 0.5), anchor: "north-west", wrap([输入：竖着叠的每一条是一个请求，CP 那一行是一个长请求切成四段。\ 模型：行是层，列是层内宽度；EP 那一格里每层画成 4 个专家。], full, size: 12pt, fill: palette.subtext0))
 })

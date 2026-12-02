@@ -7,12 +7,31 @@
 // H100 roofline on log-log axes (same scale on both, so the slope is 45°):
 // slope = 3.35 TB/s, roof = 989 TFLOPS, ridge at 295 FLOP/Byte.
 // Decode sits at 1 FLOP/Byte, i.e. 3.35 TFLOPS.
-#cetz.canvas({
+#context cetz.canvas({
   import cetz.draw: *
 
   set-style(stroke: (paint: palette.text, cap: "round", join: "round", thickness: 2pt))
 
-  let k = 2.2 // cm per decade, both axes
+  let lsz = 14pt
+  let mem-label = [访存受限\ 斜线 = 带宽\ 3.35 TB/s]
+  let dec-label = [出字（解码）\ 3.35 TFLOPS]
+  let (wm, hm) = (tw(mem-label, size: lsz), th(mem-label, size: lsz))
+  let wd = tw(dec-label, size: lsz)
+
+  // cm per decade, same on both axes. Start at 2.2 and widen the plot until
+  // the memory-bound label fits under the slope, right-aligned against the
+  // ridge line, without running into the decode label.
+  let fits(k) = {
+    let c = k * calc.log(3.35, base: 10) // the slope line is y = x + c
+    let rx = k * (calc.log(295, base: 10) + 0.5)
+    let dx = k * 0.5
+    let dy = dx + c
+    let left = rx - 0.25 - wm
+    let bottom = left + c - 0.3 - hm
+    left > dx + 0.2 and (bottom > dy + 0.1 or left > dx + 0.35 + wd + 0.2)
+  }
+  let k = 2.2
+  while not fits(k) { k += 0.1 }
   let px(i) = k * (calc.log(i, base: 10) + 0.5)
   let py(p) = k * (calc.log(p, base: 10) + 0.5)
   let xmax = px(10000)
@@ -31,7 +50,9 @@
   line((rx, ry), (xmax, ry), stroke: (paint: palette.blue, thickness: 3pt))
 
   // the two regimes
-  content((px(30) + 0.3, py(3.35 * 30) - 0.85), anchor: "north-west", t([访存受限\ 斜线 = 带宽\ 3.35 TB/s], size: 14pt, fill: palette.blue))
+  // memory-bound label: right edge against the ridge line, top just under the slope
+  let ml = rx - 0.25 - wm
+  content((ml, ml + k * calc.log(3.35, base: 10) - 0.3), anchor: "north-west", t(mem-label, size: lsz, fill: palette.blue))
   content((xmax, ry + 0.25), anchor: "south-east", t([计算受限\ 平顶 = 算力 989 TFLOPS], size: 14pt, fill: palette.blue))
 
   // ridge point
@@ -46,7 +67,7 @@
   line((dx, dy), (dx, 0), stroke: (paint: palette.red, thickness: 1.2pt, dash: "dashed"))
   content((dx, -0.2), anchor: "north", t([1], size: 15pt, fill: palette.red))
   circle((dx, dy), radius: 0.17, fill: palette.red, stroke: none)
-  content((dx + 0.35, dy - 0.15), anchor: "north-west", t([出字（解码）\ 3.35 TFLOPS], size: 14pt, fill: palette.red))
+  content((dx + 0.35, dy - 0.15), anchor: "north-west", t(dec-label, size: lsz, fill: palette.red))
 
   // the gap to the roof
   line((dx, dy + 0.3), (dx, ry - 0.08), mark: (end: "stealth", start: "stealth"), stroke: (paint: palette.red, thickness: 1.6pt))

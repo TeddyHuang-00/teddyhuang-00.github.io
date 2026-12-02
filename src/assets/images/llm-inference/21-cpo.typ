@@ -9,7 +9,7 @@
 // (about 22 dB of loss on the way). Right, CPO: optical engines sit on the
 // same package as the chip, the electrical path is a few cm (about 4 dB), and
 // fiber leaves the package directly.
-#cetz.canvas({
+#context cetz.canvas({
   import cetz.draw: *
 
   set-style(stroke: (paint: palette.text, cap: "round", join: "round", thickness: 1.6pt))
@@ -21,7 +21,12 @@
   let engine(x, y, w, h) = rect((x, y), (x + w, y + h), radius: 0.05, fill: palette.peach.transparentize(45%), stroke: (paint: palette.peach, thickness: 1.4pt))
 
   // ---------- pluggable ----------
-  let pw = 9.0
+  // both boards are wide enough for their title plus the "front panel" tag,
+  // and for the loss note under them
+  let titles = ([可插拔光模块], [共封装光学 CPO])
+  let notes = ([电信号要走过整块板：约 22 dB 损耗], [电信号只走几厘米：约 4 dB 损耗])
+  let fp = tw([前面板], size: 12pt)
+  let pw = calc.max(9.0, ..titles.map(x => tw(x, size: 16pt) + fp + 0.6), ..notes.map(x => tw(x, size: 13pt) + 0.4))
   content((0, 6.4), anchor: "south-west", t([可插拔光模块], size: 16pt, fill: palette.peach.darken(15%)))
   // board
   rect((0, 0), (pw, 6.0), radius: 0.12, fill: palette.surface0.transparentize(40%), stroke: (paint: palette.overlay1, thickness: 1.2pt))
@@ -72,7 +77,12 @@
     }
     content((x + 0.7, ly), anchor: "west", t(body, size: 12pt))
   }
-  item(0, [电光转换（光模块 / 光引擎）], palette.peach, "box")
-  item(8.6, [电信号], palette.blue, "wire")
-  item(12.2, [光纤], palette.sapphire, "fiber")
+  let lx = legend-xs((
+    [电光转换（光模块 / 光引擎）],
+    [电信号],
+    [光纤],
+  ), size: 12pt, swatch: 0.7)
+  item(lx.at(0), [电光转换（光模块 / 光引擎）], palette.peach, "box")
+  item(lx.at(1), [电信号], palette.blue, "wire")
+  item(lx.at(2), [光纤], palette.sapphire, "fiber")
 })

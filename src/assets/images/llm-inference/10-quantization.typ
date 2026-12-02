@@ -8,7 +8,7 @@
 // weight (height = magnitude, mostly small, a few outliers); each orange square
 // under a group is one 16-bit scale shared by that group. 64 bars stand for
 // 512 weights, so a group of 16 bars is "128" and a group of 4 bars is "32".
-#cetz.canvas({
+#context cetz.canvas({
   import cetz.draw: *
 
   set-style(stroke: (paint: palette.text, cap: "round", join: "round", thickness: 1.6pt))
@@ -72,6 +72,11 @@
   let ly = -2 * pitch - 1.4
   rect((x0, ly - 0.25), (x0 + 0.2, ly + 0.25), fill: palette.blue.transparentize(55%), stroke: none)
   content((x0 + 0.4, ly), anchor: "west", t([一根 = 一个权重，高度 = 大小], size: 13pt))
-  rect((x0 + 9.0, ly - 0.18), (x0 + 9.36, ly + 0.18), fill: palette.peach, stroke: none)
-  content((x0 + 9.55, ly), anchor: "west", t([一块 = 一个 16 位刻度，\ 管它上面那一组], size: 13pt))
+  // the second item goes on the same line if it fits under the chart, else below
+  let l1w = 0.4 + tw([一根 = 一个权重，高度 = 大小], size: 13pt)
+  let l2text = [一块 = 一个 16 位刻度，\ 管它上面那一组]
+  let l2x = x0 + calc.max(9.0, l1w + 0.8)
+  let l2 = if l2x + 0.55 + tw(l2text, size: 13pt) <= width + 0.2 { (l2x, ly) } else { (x0, ly - 1.0) }
+  rect((l2.at(0), l2.at(1) - 0.18), (l2.at(0) + 0.36, l2.at(1) + 0.18), fill: palette.peach, stroke: none)
+  content((l2.at(0) + 0.55, l2.at(1)), anchor: "west", t([一块 = 一个 16 位刻度，\ 管它上面那一组], size: 13pt))
 })

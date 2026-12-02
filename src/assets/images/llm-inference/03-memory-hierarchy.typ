@@ -7,16 +7,24 @@
 // Four tiers from the compute units outwards. Width grows with capacity
 // (not to scale: the real span is six orders of magnitude). Weights only fit
 // in the last one.
-#cetz.canvas({
+#context cetz.canvas({
   import cetz.draw: *
 
   set-style(stroke: (paint: palette.text, cap: "round", join: "round", thickness: 2pt))
 
-  let widths = (3.3, 3.7, 4.0, 6.0)
   let h = 3.0
   let names = ([寄存器], [共享内存], [L2 缓存], [显存 HBM])
   let caps = ([256 KB], [228 KB], [50 MB], [80 GB])
   let scopes = ([每个 SM], [每个 SM], [全卡共用], [全卡])
+  // each box fits its own text, and is always wider than the one before it,
+  // so the row still reads "bigger as you go out"; HBM is drawn much wider
+  let widths = ()
+  for i in range(4) {
+    let need = calc.max(tw(names.at(i), size: 18pt), tw(caps.at(i), size: 18pt), tw(scopes.at(i), size: 13pt)) + 0.8
+    let prev = if i == 0 { 2.6 } else { widths.last() + 0.4 }
+    let w = calc.max(need, prev, if i == 3 { 6.0 } else { 0 })
+    widths.push(w)
+  }
   let cols = (palette.red, palette.peach, palette.yellow, palette.blue)
   let gap = 0.5
 

@@ -7,7 +7,7 @@
 // Left: one hour of an 8×H100 group, $49.28 rent + $1.18 electricity.
 // Right: $ per million output tokens against group throughput, using the
 // four rows of the table in the text (500/1000/2000/4000 tok/s).
-#cetz.canvas({
+#context cetz.canvas({
   import cetz.draw: *
 
   set-style(stroke: (paint: palette.text, cap: "round", join: "round", thickness: 1.4pt))
@@ -27,7 +27,13 @@
   content((bx + bw + 0.35, hr - 0.45), anchor: "west", t([电费 1.18 美元，2.3%], size: 13pt, fill: palette.red))
 
   // ---------- right: cost against throughput ----------
-  let x0 = 10.4
+  // the chart starts after the bill's widest label
+  let bill-labels = (
+    ([8 卡一组\ 每小时 50.46 美元], 14pt, 0),
+    ([GPU 租金\ 49.28 美元\ 97.7%], 13pt, bx + bw + 0.3),
+    ([电费 1.18 美元，2.3%], 13pt, bx + bw + 0.35),
+  )
+  let x0 = calc.max(..bill-labels.map(((b, sz, x)) => x + tw(b, size: sz))) + 2.2
   let gw = 10.0
   let gh = 6.0
   let px(tp) = x0 + tp / 4400 * gw

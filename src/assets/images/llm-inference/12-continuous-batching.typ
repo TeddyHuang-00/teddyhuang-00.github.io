@@ -11,7 +11,7 @@
 //   middle: continuous batching, a freed seat is refilled at once, but the
 //           newcomer's whole prompt makes that one step long for everybody
 //   bottom: chunked prefill, the prompt is cut into three pieces, one per step
-#cetz.canvas({
+#context cetz.canvas({
   import cetz.draw: *
 
   set-style(stroke: (paint: palette.text, cap: "round", join: "round", thickness: 1.4pt))
@@ -114,7 +114,11 @@
     rect((x, ly - 0.2), (x + 0.55, ly + 0.2), radius: 0.05, fill: fill, stroke: (paint: paint, thickness: 1.2pt, dash: dash))
     content((x + 0.7, ly), anchor: "west", t(body, size: 12pt))
   }
-  sw(0, dcol.transparentize(65%), dcol, none, [出一个词元])
-  sw(3.3, pcol.transparentize(55%), pcol, none, [新请求的整段输入])
-  sw(8.2, none, palette.overlay0, "dashed", [空着或干等])
+  let items = (
+    (dcol.transparentize(65%), dcol, none, [出一个词元]),
+    (pcol.transparentize(55%), pcol, none, [新请求的整段输入]),
+    (none, palette.overlay0, "dashed", [空着或干等]),
+  )
+  let lx = legend-xs(items.map(i => i.at(3)), size: 12pt, swatch: 0.7)
+  for (k, it) in items.enumerate() { sw(lx.at(k), ..it) }
 })

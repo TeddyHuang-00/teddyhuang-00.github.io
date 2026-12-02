@@ -8,57 +8,76 @@
 // chip, a pluggable module converts them to light (DSP + laser/modulator),
 // fiber carries it, the far module converts back (detector + DSP). Power and
 // added latency sit in the two modules; the fiber itself adds almost nothing.
-#cetz.canvas({
+#context cetz.canvas({
   import cetz.draw: *
 
   set-style(stroke: (paint: palette.text, cap: "round", join: "round", thickness: 1.6pt))
 
   let h = 2.2
+  let bsz = 14pt
+  // a box is as wide as its label (2 cm at least)
+  let bwidth(body) = calc.max(1.9, tw(body, size: bsz) + 0.5)
   let box(x, w, col, body, fill: 82%) = {
     rect((x, -h / 2), (x + w, h / 2), radius: 0.1, fill: col.transparentize(fill), stroke: (paint: col, thickness: 2pt))
-    content((x + w / 2, 0), t(body, size: 14pt))
+    content((x + w / 2, 0), t(body, size: bsz))
   }
 
-  // left chip, left module
-  box(0, 2.2, palette.blue, [交换\ 芯片])
-  // electrical lanes
-  for k in range(4) {
-    let y = -0.6 + k * 0.4
-    line((2.25, y), (3.35, y), stroke: (paint: palette.blue, thickness: 1.4pt))
-  }
-  content((2.8, h / 2 + 0.1), anchor: "south", t([电], size: 12pt, fill: palette.blue))
+  let chip = [交换\ 芯片]
+  let elec = [电]
+  let tx-box = [激光\ 调制]
+  let rx-box = [光电\ 探测]
+  let module = [光模块 约 16 W]
+  let fiber = [光纤 500 m]
+  let fiber-note = [每米约 5 ns，\ 几乎不耗电]
 
-  // module = DSP + optics
-  let m1 = 3.4
-  rect((m1 - 0.15, -h / 2 - 0.35), (m1 + 4.35, h / 2 + 0.35), radius: 0.14, fill: none, stroke: (paint: palette.peach, thickness: 1.6pt, dash: "dashed"))
-  box(m1, 1.9, palette.peach, [DSP], fill: 60%)
-  box(m1 + 2.15, 2.0, palette.peach, [激光\ 调制])
-  content((m1 + 2.1, -h / 2 - 0.45), anchor: "north", t([光模块 约 16 W], size: 13pt, fill: palette.peach.darken(15%)))
+  let wc = bwidth(chip)
+  let wd = bwidth([DSP])
+  let wt = bwidth(tx-box)
+  let wr = bwidth(rx-box)
+  let lane = calc.max(1.1, tw(elec, size: 12pt) + 0.3) // electrical lanes, wide enough for their label
+  let fl = calc.max(4.4, tw(fiber, size: 14pt) + 0.8, tw(fiber-note, size: 12pt) + 0.8)
+  let mpad = 0.15 // module outline around its two boxes
+  let mw = wd + 0.25 + wt // module contents, left side
+
+  let lanes(x0, x1) = {
+    for k in range(4) {
+      let y = -0.6 + k * 0.4
+      line((x0, y), (x1, y), stroke: (paint: palette.blue, thickness: 1.4pt))
+    }
+    content(((x0 + x1) / 2, h / 2 + 0.1), anchor: "south", t(elec, size: 12pt, fill: palette.blue))
+  }
+  let outline(x, w) = {
+    rect((x - mpad, -h / 2 - 0.35), (x + w + mpad, h / 2 + 0.35), radius: 0.14, fill: none, stroke: (paint: palette.peach, thickness: 1.6pt, dash: "dashed"))
+    content((x + w / 2, -h / 2 - 0.45), anchor: "north", t(module, size: 13pt, fill: palette.peach.darken(15%)))
+  }
+
+  // left chip, lanes, module (DSP + laser)
+  box(0, wc, palette.blue, chip)
+  let m1 = wc + mpad + lane
+  lanes(wc + 0.05, m1 - mpad - 0.05)
+  outline(m1, mw)
+  box(m1, wd, palette.peach, [DSP], fill: 60%)
+  box(m1 + wd + 0.25, wt, palette.peach, tx-box)
 
   // fiber
-  let f0 = m1 + 4.35
-  let f1 = f0 + 4.4
+  let f0 = m1 + mw + mpad
+  let f1 = f0 + fl
   for k in range(3) {
     let y = -0.35 + k * 0.35
     line((f0 + 0.1, y), (f1 - 0.1, y), stroke: (paint: palette.sapphire, thickness: 2pt))
   }
-  content(((f0 + f1) / 2, 0.75), anchor: "south", t([光纤 500 m], size: 14pt, fill: palette.sapphire))
-  content(((f0 + f1) / 2, -0.7), anchor: "north", t([每米约 5 ns，\ 几乎不耗电], size: 12pt, fill: palette.subtext0))
+  content(((f0 + f1) / 2, 0.75), anchor: "south", t(fiber, size: 14pt, fill: palette.sapphire))
+  content(((f0 + f1) / 2, -0.7), anchor: "north", t(fiber-note, size: 12pt, fill: palette.subtext0))
 
-  // right module, mirrored
-  let m2 = f1 + 0.15
-  rect((m2 - 0.15, -h / 2 - 0.35), (m2 + 4.35, h / 2 + 0.35), radius: 0.14, fill: none, stroke: (paint: palette.peach, thickness: 1.6pt, dash: "dashed"))
-  box(m2, 2.0, palette.peach, [光电\ 探测])
-  box(m2 + 2.25, 1.9, palette.peach, [DSP], fill: 60%)
-  content((m2 + 2.1, -h / 2 - 0.45), anchor: "north", t([光模块 约 16 W], size: 13pt, fill: palette.peach.darken(15%)))
-
-  let c2 = m2 + 4.35
-  for k in range(4) {
-    let y = -0.6 + k * 0.4
-    line((c2 - 0.05, y), (c2 + 1.05, y), stroke: (paint: palette.blue, thickness: 1.4pt))
-  }
-  content((c2 + 0.5, h / 2 + 0.1), anchor: "south", t([电], size: 12pt, fill: palette.blue))
-  box(c2 + 1.1, 2.2, palette.blue, [交换\ 芯片])
+  // right module (detector + DSP), lanes, chip: the mirror image
+  let m2 = f1 + mpad
+  let mw2 = wr + 0.25 + wd
+  outline(m2, mw2)
+  box(m2, wr, palette.peach, rx-box)
+  box(m2 + wr + 0.25, wd, palette.peach, [DSP], fill: 60%)
+  let c2 = m2 + mw2 + mpad
+  lanes(c2 + 0.05, c2 + lane - 0.05)
+  box(c2 + lane, wc, palette.blue, chip)
 
   // headline numbers
   content(((f0 + f1) / 2, h / 2 + 1.5), anchor: "south", t([800G DR8：8 路 100G，每传 1 bit 约 20 pJ], size: 14pt))

@@ -6,33 +6,35 @@
 
 // Four conversions on one line: text -> ids -> compute -> ids -> text.
 // Only the compute box loops: every pass produces one more token.
-#cetz.canvas({
+// Box widths follow their labels, so both languages fit.
+#context cetz.canvas({
   import cetz.draw: *
 
   set-style(stroke: (paint: palette.text, cap: "round", join: "round", thickness: 2pt))
 
-  let w = 3.0
   let h = 1.9
   let gap = 1.2
+  let pad = 0.5
+  let tsz = 20pt
+  let ssz = 13pt
 
-  let box(x, label, sub, col) = {
-    rect(
-      (x, -h / 2),
-      (x + w, h / 2),
-      radius: 0.24cm,
-      fill: col.transparentize(84%),
-      stroke: (paint: col, thickness: 2.2pt),
-    )
-    content((x + w / 2, 0.22), t(label, size: 20pt))
-    content((x + w / 2, -0.42), t(sub, size: 13pt, fill: palette.subtext0))
+  let boxes = (
+    ([文字], [今天天气], palette.peach),
+    ([编号], [47256 …], palette.peach),
+    ([计算], [模型], palette.blue),
+    ([编号], [新的一个], palette.peach),
+    ([文字], [屏幕上的字], palette.peach),
+  )
+  // one width for all boxes: the widest label plus padding
+  let w = calc.max(3.0, ..boxes.map(((a, b, _)) => calc.max(tw(a, size: tsz), tw(b, size: ssz)) + 2 * pad))
+  let xs = lay-out-row((w,) * boxes.len(), gap: gap)
+
+  for (i, (label, sub, col)) in boxes.enumerate() {
+    let x = xs.at(i)
+    rect((x, -h / 2), (x + w, h / 2), radius: 0.24cm, fill: col.transparentize(84%), stroke: (paint: col, thickness: 2.2pt))
+    content((x + w / 2, 0.22), t(label, size: tsz))
+    content((x + w / 2, -0.42), t(sub, size: ssz, fill: palette.subtext0))
   }
-
-  let xs = range(5).map(i => i * (w + gap))
-  box(xs.at(0), [文字], [今天天气], palette.peach)
-  box(xs.at(1), [编号], [47256 …], palette.peach)
-  box(xs.at(2), [计算], [模型], palette.blue)
-  box(xs.at(3), [编号], [新的一个], palette.peach)
-  box(xs.at(4), [文字], [屏幕上的字], palette.peach)
 
   for i in range(4) {
     let a = xs.at(i) + w + 0.12

@@ -7,7 +7,7 @@
 // Bit fields drawn to scale (box width = bit count), grouped into sign / exponent / mantissa, with the largest
 // value each format can hold. INT4 has no fields at all: four bits, an integer
 // from -8 to 7.
-#cetz.canvas({
+#context cetz.canvas({
   import cetz.draw: *
 
   set-style(stroke: (paint: palette.text, cap: "round", join: "round", thickness: 1.6pt))
@@ -66,8 +66,12 @@
     rect((x, ly - 0.22), (x + 0.44, ly + 0.22), fill: col.transparentize(72%), stroke: (paint: col, thickness: 1.6pt))
     content((x + 0.6, ly), anchor: "west", t(body, size: 13pt))
   }
-  item(0, cs, [符号：正负])
-  item(4.2, ce, [指数：管范围])
-  item(9.0, cm, [尾数：管精度])
-  item(13.8, ci, [整数])
+  let items = (
+    (cs, [符号：正负]),
+    (ce, [指数：管范围]),
+    (cm, [尾数：管精度]),
+    (ci, [整数]),
+  )
+  let lx = legend-xs(items.map(i => i.at(1)), size: 13pt)
+  for (k, (col, body)) in items.enumerate() { item(lx.at(k), col, body) }
 })

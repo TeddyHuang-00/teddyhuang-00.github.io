@@ -7,7 +7,7 @@
 // Top: inside one 8-GPU machine every card reaches the NVSwitch at 900 GB/s;
 // leaving the machine goes through a NIC at 50 GB/s (400 Gb/s IB NDR).
 // Bottom: per-card bandwidth ladder, bars to linear scale.
-#cetz.canvas({
+#context cetz.canvas({
   import cetz.draw: *
 
   set-style(stroke: (paint: palette.text, cap: "round", join: "round", thickness: 2pt))
@@ -28,7 +28,7 @@
     line((x + sz / 2, top - sz), (x + sz / 2, sw), stroke: (paint: palette.blue, thickness: 3pt))
   }
   rect((-0.1, sw - 0.35), (7 * pitch + sz + 0.1, sw), radius: 0.08, fill: palette.blue.transparentize(80%), stroke: (paint: palette.blue, thickness: 1.8pt))
-  content((3.5 * pitch + sz / 2, sw - 0.55), anchor: "north", t([NVSwitch：每卡 900 GB/s], size: 14pt, fill: palette.blue))
+  content((0, sw - 0.55), anchor: "north-west", t([NVSwitch：每卡 900 GB/s], size: 14pt, fill: palette.blue))
 
   // the way out
   let nx = 7 * pitch + sz / 2
@@ -40,7 +40,6 @@
   content((nx + 3.55, 3.55), anchor: "west", t([跨机网络], size: 14pt, fill: palette.mauve))
 
   // ---- ladder
-  let lx = 4.0
   let ly = 1.6
   let k = 9.0 / 1800 // cm per GB/s
   content((0, ly + 0.2), anchor: "south-west", t([每张卡能用的带宽（条长按真实比例）], size: 14pt, fill: palette.subtext0))
@@ -50,11 +49,12 @@
     ([NVLink 4], 900, palette.blue),
     ([NVLink 5], 1800, palette.blue),
   )
+  let lx = calc.max(..bars.map(b => tw(b.at(0), size: 13pt))) + 0.4
   for (i, (name, v, col)) in bars.enumerate() {
     let y = ly - 0.4 - i * 0.75
     content((lx - 0.25, y), anchor: "east", t(name, size: 13pt))
     rect((lx, y - 0.24), (lx + calc.max(v * k, 0.06), y + 0.24), fill: col.transparentize(40%), stroke: none)
     content((lx + v * k + 0.2, y), anchor: "west", t([#v GB/s], size: 13pt, fill: col.darken(10%)))
   }
-  content((0, ly - 0.4 - 3 * 0.75 - 0.55), anchor: "north-west", t([口径不同：IB 是单端口单向线速，PCIe 与 NVLink 是每卡双向合计，只能比数量级。], size: 11pt, fill: palette.subtext0))
+  content((0, ly - 0.4 - 3 * 0.75 - 0.55), anchor: "north-west", wrap([口径不同：IB 是单端口单向线速，PCIe 与 NVLink 是每卡双向合计，只能比数量级。], calc.max(8 * pitch + 3.5, lx + 1800 * k + 2.5), size: 11pt, fill: palette.subtext0))
 })

@@ -11,7 +11,7 @@
 //   after all-gather (3 more steps): every card holds every full sum
 // Bottom: what a single step looks like, every card passes one chunk (S/4)
 // to its neighbour at the same time.
-#cetz.canvas({
+#context cetz.canvas({
   import cetz.draw: *
 
   set-style(stroke: (paint: palette.text, cap: "round", join: "round", thickness: 1.4pt))
@@ -37,7 +37,19 @@
     }
   }
 
-  let gx = (1.4, 7.4, 13.4)
+  let titles = (
+    [开始：各有一份部分值],
+    [每卡凑齐一块总和],
+    [每卡都有四块总和],
+  )
+  let arrows = (([归约散射], [3 步]), ([全收集], [3 步]))
+  // each grid sits centred in a slot as wide as its title; the gaps between
+  // slots are wide enough for the arrow labels
+  let slots = titles.map(x => calc.max(4 * c, tw(x, size: 13pt)))
+  let gaps = arrows.map(((a, b)) => calc.max(2.4, tw(a, size: 12pt) + 0.9))
+  let sx = (1.4,)
+  for i in range(2) { sx.push(sx.at(i) + slots.at(i) + gaps.at(i)) }
+  let gx = range(3).map(i => sx.at(i) + (slots.at(i) - 4 * c) / 2)
   let gy = 0
   // row labels only on the first grid
   for r in range(4) {
@@ -48,9 +60,9 @@
   }
   content((gx.at(0) + 2 * c, gy - 4 * c - 0.65), anchor: "north", t([块], size: 12pt, fill: palette.subtext0))
 
-  grid(gx.at(0), gy, (r, k) => "part", [开始：各有一份部分值])
-  grid(gx.at(1), gy, (r, k) => if r == k { "full" } else { "stale" }, [每卡凑齐一块总和])
-  grid(gx.at(2), gy, (r, k) => "full", [每卡都有四块总和])
+  grid(gx.at(0), gy, (r, k) => "part", titles.at(0))
+  grid(gx.at(1), gy, (r, k) => if r == k { "full" } else { "stale" }, titles.at(1))
+  grid(gx.at(2), gy, (r, k) => "full", titles.at(2))
 
   let arrow(a, b, top, bottom) = {
     let y = gy - 2 * c
@@ -58,11 +70,17 @@
     content(((a + b) / 2, y + 0.15), anchor: "south", t(top, size: 12pt, fill: palette.blue))
     content(((a + b) / 2, y - 0.15), anchor: "north", t(bottom, size: 12pt, fill: palette.subtext0))
   }
-  arrow(gx.at(0) + 4 * c, gx.at(1), [归约散射], [3 步])
-  arrow(gx.at(1) + 4 * c, gx.at(2), [全收集], [3 步])
+  arrow(gx.at(0) + 4 * c, gx.at(1), ..arrows.at(0))
+  arrow(gx.at(1) + 4 * c, gx.at(2), ..arrows.at(1))
 
   // ---- one step on the ring
-  let rx = 8.3
+  // the ring sits to the right of the legend, whatever its width
+  let legend = (
+    [只是自己的部分值],
+    [这一块的总和],
+    [已经交出去，不再需要],
+  )
+  let rx = 0.8 + calc.max(..legend.map(l => tw(l, size: 12pt))) + 1.0 + 1.35 + 0.4
   let ry = -5.4
   let rr = 1.35
   let pos(i) = {
@@ -88,7 +106,7 @@
     rect((0.2, y - 0.2), (0.65, y + 0.2), fill: fill, stroke: (paint: palette.overlay1, thickness: 0.8pt))
     content((0.8, y), anchor: "west", t(body, size: 12pt))
   }
-  item(ry + 0.8, part, [只是自己的部分值])
-  item(ry, full, [这一块的总和])
-  item(ry - 0.8, stale, [已经交出去，不再需要])
+  item(ry + 0.8, part, legend.at(0))
+  item(ry, full, legend.at(1))
+  item(ry - 0.8, stale, legend.at(2))
 })

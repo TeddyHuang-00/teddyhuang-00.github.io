@@ -8,7 +8,7 @@
 // MHA: one K/V set per head. GQA: four heads share a set. MLA: one compressed
 // latent for all heads, expanded back per head at use time.
 // The MHA/GQA numbers are Llama 3 8B; the MLA number is DeepSeek-V3.
-#cetz.canvas({
+#context cetz.canvas({
   import cetz.draw: *
 
   set-style(stroke: (paint: palette.text, cap: "round", join: "round", thickness: 2pt))
@@ -19,7 +19,14 @@
   let qy = 0
   let ky = -2.0
   let kh = 1.8
-  let pitch = 7.0
+  let panels = (
+    ([MHA], [每个头一套], [每词元 512 KiB], [Llama 3 8B 若不分组], "per-head"),
+    ([GQA], [四个头共用一套], [每词元 128 KiB], [Llama 3 8B], "shared"),
+    ([MLA], [只存一条压缩摘要], [每词元 68.6 KiB], [DeepSeek-V3], "latent"),
+  )
+  // panels sit far enough apart that their widest label never touches the next
+  let widest = calc.max(..panels.map(((n, s, b, m, k)) => calc.max(tw(s, size: 13pt), tw(b, size: 17pt), tw(m, size: 12pt))))
+  let pitch = calc.max(pw, widest) + 1.2
 
   let head-x(ox, i) = ox + i * (qs + qg)
 
@@ -73,9 +80,9 @@
     content((ox + pw / 2, ky - kh / 2 - 1.0), anchor: "north", t(model, size: 12pt, fill: palette.subtext0))
   }
 
-  panel(0, [MHA], [每个头一套], [每词元 512 KiB], [Llama 3 8B 若不分组], "per-head")
-  panel(pitch, [GQA], [四个头共用一套], [每词元 128 KiB], [Llama 3 8B], "shared")
-  panel(2 * pitch, [MLA], [只存一条压缩摘要], [每词元 68.6 KiB], [DeepSeek-V3], "latent")
+  for (i, args) in panels.enumerate() {
+    panel(i * pitch, ..args)
+  }
 
   // row legend on the left
   content((-0.35, qy), anchor: "east", t([头], size: 14pt, fill: palette.blue))

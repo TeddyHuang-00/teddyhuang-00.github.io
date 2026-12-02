@@ -8,7 +8,7 @@
 // conversation only says which physical block holds that page. Blocks are
 // scattered; A and B start with the same prompt, so their first page points
 // at the same block, with a reference count of 2.
-#cetz.canvas({
+#context cetz.canvas({
   import cetz.draw: *
 
   set-style(stroke: (paint: palette.text, cap: "round", join: "round", thickness: 2pt))
@@ -26,11 +26,12 @@
   )
   let rows = (0, -1.5, -3.0)
 
-  // ---- table
-  let tx = 2.6
+  // ---- table: starts right after the widest conversation name
+  let tx = calc.max(..convs.map(c => tw(c.at(0), size: 16pt))) + 0.4
   let cw = 2.0
   let ch = 1.0
-  content((tx + cw, 1.15), anchor: "south", t([目录：每页放在几号格], size: 14pt, fill: palette.subtext0))
+  let thead = [目录：每页放在几号格]
+  content((tx, 1.15), anchor: "south-west", t(thead, size: 14pt, fill: palette.subtext0))
   content((tx + cw / 2, 0.62), t([第 1 页], size: 12pt, fill: palette.subtext0))
   content((tx + 1.5 * cw, 0.62), t([第 2 页], size: 12pt, fill: palette.subtext0))
   for (i, (name, col, p1, p2)) in convs.enumerate() {
@@ -49,7 +50,9 @@
   }
 
   // ---- physical blocks: two rows of four, in GPU memory
-  let bx = 8.6
+  let phead = [显存里的格子\ 每格存 16 个词元]
+  // the pool starts after the table, or after the table header if that is longer
+  let bx = calc.max(tx + 2 * cw + 1.4, tx + tw(thead, size: 14pt) + 0.8)
   let bw = 1.35
   let bh = 1.0
   let bgap = 0.3
@@ -68,7 +71,7 @@
     let row = calc.quo(n, 4)
     (bx + col * (bw + bgap), -0.6 - row * 1.9)
   }
-  content((bx + 2 * (bw + bgap) - bgap / 2, 0.5), anchor: "south", t([显存里的格子\ 每格存 16 个词元], size: 14pt, fill: palette.subtext0))
+  content((bx, 0.5), anchor: "south-west", t(phead, size: 14pt, fill: palette.subtext0))
   for (n, col) in owner {
     let (x, y) = pos(n)
     let fill = if col == none { palette.surface0 } else { col.transparentize(80%) }

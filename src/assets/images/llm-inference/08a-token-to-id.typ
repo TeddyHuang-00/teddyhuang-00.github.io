@@ -1,5 +1,4 @@
-#import "../config.typ": *
-#import "../dependencies.typ": cetz
+#import "common.typ": *
 
 #show: typst-image
 #let palette = get-theme-palette()
@@ -84,7 +83,7 @@
   }
 
   // 左侧行标签，右端对齐同一条线，竖着看是三件事
-  for (y, t) in ((1.5, "原句"), (0, "切块"), (-1.15, "编号")) {
+  for (y, t) in ((1.5, [原句]), (0, [切块]), (-1.15, [编号])) {
     content((-0.45, y), anchor: "east", text(font: cjk, size: lsz, fill: palette.subtext0, t))
   }
 })

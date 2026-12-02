@@ -6,12 +6,18 @@
 
 // One layer = look back (attention) then think (MLP). The layer repeats 32
 // times; only after the last layer does the model score the vocabulary once.
-#cetz.canvas({
+#context cetz.canvas({
   import cetz.draw: *
 
   set-style(stroke: (paint: palette.text, cap: "round", join: "round", thickness: 2pt))
 
-  let bw = 9.6
+  let labels = (
+    ([看前文], [注意力：和前面每个词元比相关度]),
+    ([自己想], [前馈网络：查表、加权、求和]),
+    ([挑下一个词元], [32 层都走完之后，只做一次]),
+  )
+  // all three boxes share the width of the longest label
+  let bw = calc.max(9.6, ..labels.map(((a, b)) => calc.max(tw(a, size: 20pt), tw(b, size: 14pt)) + 1.0))
   let bh = 2.1
   let x = 0
 
@@ -48,9 +54,9 @@
   )
   content((x - 0.5, ft + 0.12), anchor: "south-west", t([一层], size: 15pt, fill: palette.green))
 
-  box(y1, [看前文], [注意力：和前面每个词元比相关度], palette.blue)
+  box(y1, ..labels.at(0), palette.blue)
   down(y1 - bh / 2 - 0.08, y2 + bh / 2 + 0.12)
-  box(y2, [自己想], [前馈网络：查表、加权、求和], palette.blue)
+  box(y2, ..labels.at(1), palette.blue)
 
   // the layer runs 32 times, each with its own weights
   let lx = x + bw + 0.5
@@ -67,5 +73,5 @@
 
   // after the last layer
   down(fb - 0.08, yo + bh / 2 + 0.1)
-  box(yo, [挑下一个词元], [32 层都走完之后，只做一次], palette.peach)
+  box(yo, ..labels.at(2), palette.peach)
 })
