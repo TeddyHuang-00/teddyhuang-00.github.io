@@ -1,65 +1,83 @@
-#import "../config.typ": *
-#import "../dependencies.typ": cetz
+#import "common.typ": *
 
 #show: typst-image
+#show: fig
 #let palette = get-theme-palette()
 
+// Eight query heads on top; below them, what each scheme keeps per token.
+// MHA: one K/V set per head. GQA: four heads share a set. MLA: one compressed
+// latent for all heads, expanded back per head at use time.
+// The MHA/GQA numbers are Llama 3 8B; the MLA number is DeepSeek-V3.
 #cetz.canvas({
   import cetz.draw: *
 
-  set-style(stroke: (paint: palette.text, cap: "round", join: "round", thickness: 2.4pt))
+  set-style(stroke: (paint: palette.text, cap: "round", join: "round", thickness: 2pt))
 
   let qs = 0.5
   let qg = 0.12
   let pw = 8 * qs + 7 * qg
   let qy = 0
-  let ky = -1.6
+  let ky = -2.0
   let kh = 1.8
+  let pitch = 7.0
 
-  let panel(ox, name, bytes, kind) = {
+  let head-x(ox, i) = ox + i * (qs + qg)
+
+  let panel(ox, name, sub, bytes, model, kind) = {
     for i in range(8) {
       rect(
-        (ox + i * (qs + qg), qy - qs / 2),
-        (ox + i * (qs + qg) + qs, qy + qs / 2),
+        (head-x(ox, i), qy - qs / 2),
+        (head-x(ox, i) + qs, qy + qs / 2),
         radius: 0.06,
         fill: palette.blue.transparentize(80%),
         stroke: (paint: palette.blue, thickness: 1.6pt),
       )
     }
+    let kv(a, b, y0, y1) = rect(
+      (a, y0),
+      (b, y1),
+      radius: 0.06,
+      fill: palette.peach.transparentize(78%),
+      stroke: (paint: palette.peach, thickness: 1.6pt),
+    )
+    let link(x, y) = line((x, qy - qs / 2 - 0.05), (x, y), stroke: (paint: palette.overlay1, thickness: 1.2pt))
     if kind == "per-head" {
       for i in range(8) {
-        rect(
-          (ox + i * (qs + qg), ky - kh / 2),
-          (ox + i * (qs + qg) + qs, ky + kh / 2),
-          radius: 0.06,
-          fill: palette.peach.transparentize(80%),
-          stroke: (paint: palette.peach, thickness: 1.6pt),
-        )
+        let cx = head-x(ox, i) + qs / 2
+        link(cx, ky + kh / 2)
+        kv(head-x(ox, i), head-x(ox, i) + qs, ky - kh / 2, ky + kh / 2)
       }
     } else if kind == "shared" {
       for j in range(2) {
-        rect(
-          (ox + j * (4 * qs + 3 * qg + qg), ky - kh / 2),
-          (ox + j * (4 * qs + 3 * qg + qg) + 4 * qs + 3 * qg, ky + kh / 2),
-          radius: 0.06,
-          fill: palette.peach.transparentize(80%),
-          stroke: (paint: palette.peach, thickness: 1.6pt),
-        )
+        let a = head-x(ox, 4 * j)
+        let b = head-x(ox, 4 * j + 3) + qs
+        for i in range(4) {
+          link(head-x(ox, 4 * j + i) + qs / 2, ky + kh / 2)
+        }
+        kv(a, b, ky - kh / 2, ky + kh / 2)
       }
     } else {
-      rect(
-        (ox, ky - 0.35),
-        (ox + pw, ky + 0.35),
-        radius: 0.06,
-        fill: palette.peach.transparentize(80%),
-        stroke: (paint: palette.peach, thickness: 1.6pt),
-      )
+      // a thin latent, fanned back out to every head when used
+      for i in range(8) {
+        line(
+          (ox + pw / 2, ky + 0.3),
+          (head-x(ox, i) + qs / 2, qy - qs / 2 - 0.05),
+          stroke: (paint: palette.overlay1, thickness: 1.2pt, dash: "dashed"),
+        )
+      }
+      kv(ox, ox + pw, ky - 0.3, ky + 0.3)
     }
-    content((ox + pw / 2, qy + 0.75), anchor: "south", text(size: 19pt, fill: palette.text, name))
-    content((ox + pw / 2, -kh / 2 + ky - 0.45), anchor: "north", text(size: 17pt, fill: palette.peach, bytes))
+    content((ox + pw / 2, qy + 1.25), anchor: "south", t(name, size: 20pt))
+    content((ox + pw / 2, qy + 0.5), anchor: "south", t(sub, size: 13pt, fill: palette.subtext0))
+    content((ox + pw / 2, ky - kh / 2 - 0.3), anchor: "north", t(bytes, size: 17pt, fill: palette.peach.darken(10%)))
+    content((ox + pw / 2, ky - kh / 2 - 1.0), anchor: "north", t(model, size: 12pt, fill: palette.subtext0))
   }
 
-  panel(0, [MHA], [512 KiB], "per-head")
-  panel(6.4, [GQA], [128 KiB], "shared")
-  panel(12.8, [MLA], [68.6 KiB], "latent")
+  panel(0, [MHA], [每个头一套], [每词元 512 KiB], [Llama 3 8B 若不分组], "per-head")
+  panel(pitch, [GQA], [四个头共用一套], [每词元 128 KiB], [Llama 3 8B], "shared")
+  panel(2 * pitch, [MLA], [只存一条压缩摘要], [每词元 68.6 KiB], [DeepSeek-V3], "latent")
+
+  // row legend on the left
+  content((-0.35, qy), anchor: "east", t([头], size: 14pt, fill: palette.blue))
+  content((-0.35, ky), anchor: "east", t([存下的\ K 和 V], size: 14pt, fill: palette.peach.darken(10%)))
 })

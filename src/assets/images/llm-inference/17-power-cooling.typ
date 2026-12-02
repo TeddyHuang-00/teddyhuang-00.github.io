@@ -1,47 +1,57 @@
-#import "../config.typ": *
-#import "../dependencies.typ": cetz
+#import "common.typ": *
 
 #show: typst-image
+#show: fig
 #let palette = get-theme-palette()
 
-// Rack power as a staircase; the air envelope ends where liquid cooling starts.
+// Power per machine / rack on a log axis (1 kW .. 1 MW). Shaded: where air
+// cooling still works (up to the 20-30 kW rule of thumb). The NVL72 rack's
+// 264 kW is installed supply capacity, not measured draw.
 #cetz.canvas({
   import cetz.draw: *
 
-  set-style(stroke: (paint: palette.text, cap: "round", join: "round", thickness: 2.4pt))
+  set-style(stroke: (paint: palette.text, cap: "round", join: "round", thickness: 1.6pt))
 
-  let base = 1.2
-  let step = (
-    (2.0, 7.2, 3.2),
-    (7.2, 12.4, 6.6),
-    (12.4, 17.6, 10.0),
+  let x0 = 6.2
+  let dec = 4.0 // cm per decade
+  let px(kw) = x0 + calc.log(kw, base: 10) * dec
+  let xend = px(1000)
+
+  let rows = (
+    ([机房平均机柜], 8, [不到 8 kW]),
+    ([DGX H100 整机], 10.2, [10.2 kW]),
+    ([DGX B200 整机], 14.3, [约 14.3 kW]),
+    ([GB200 NVL72 机柜], 264, [264 kW（装机容量）]),
   )
+  let pitch = 1.0
+  let ytop = 0
+  let ybot = -(rows.len() - 1) * pitch
 
-  // fills: two steps of air, one step of liquid
-  for (i, (a, b, y)) in step.enumerate() {
-    let col = if i < 2 { palette.green } else { palette.blue }
-    rect((a, base), (b, y), fill: col.transparentize(70%), stroke: none)
+  // air-cooling zone and its limit band
+  rect((x0, ybot - 0.6), (px(20), ytop + 0.6), fill: palette.green.transparentize(85%), stroke: none)
+  rect((px(20), ybot - 0.6), (px(30), ytop + 0.6), fill: palette.green.transparentize(93%), stroke: none)
+  line((px(30), ybot - 0.6), (px(30), ytop + 1.0), stroke: (paint: palette.green, thickness: 1.6pt, dash: "dashed"))
+  content(((x0 + px(30)) / 2, ytop + 0.75), anchor: "south", t([风冷够用], size: 14pt, fill: palette.green.darken(10%)))
+  content((px(30) + 0.2, ytop + 0.75), anchor: "south-west", t([20–30 kW 以上要换液冷], size: 14pt, fill: palette.blue))
+
+  for (i, (name, kw, lab)) in rows.enumerate() {
+    let y = ytop - i * pitch
+    content((x0 - 0.25, y), anchor: "east", t(name, size: 14pt))
+    let col = if kw > 30 { palette.blue } else { palette.overlay1 }
+    rect((x0, y - 0.25), (px(kw), y + 0.25), fill: col.transparentize(35%), stroke: none)
+    if kw > 30 {
+      content((px(kw) + 0.2, y), anchor: "west", t(lab, size: 13pt, fill: palette.blue))
+    } else {
+      content((px(kw) - 0.15, y), anchor: "east", t(lab, size: 13pt))
+    }
   }
 
-  // the staircase
-  line((1.6, base), (2.0, base))
-  for (i, (a, b, y)) in step.enumerate() {
-    line((a, y), (b, y), stroke: (paint: palette.text, thickness: 3.2pt))
-    if i < 2 { line((b, y), (b, step.at(i + 1).at(2)), stroke: (paint: palette.text, thickness: 3.2pt)) }
+  // log axis
+  let ay = ybot - 0.75
+  line((x0, ay), (xend + 0.3, ay), mark: (end: "stealth"), stroke: (paint: palette.subtext0, thickness: 1.4pt))
+  for (kw, lab) in ((1, [1 kW]), (10, [10 kW]), (100, [100 kW]), (1000, [1 MW])) {
+    line((px(kw), ay), (px(kw), ay - 0.15), stroke: (paint: palette.subtext0, thickness: 1.4pt))
+    content((px(kw), ay - 0.25), anchor: "north", t(lab, size: 12pt, fill: palette.subtext0))
   }
-  line((1.6, base), (17.6, base), stroke: (paint: palette.overlay1, thickness: 2pt))
-
-  // one number per step, inside its own band
-  let nums = (
-    (4.6, 2.25, [8 kW]),
-    (9.8, 4.9, [30 kW]),
-    (15.0, 8.2, [120 kW]),
-  )
-  for (x, y, body) in nums {
-    content((x, y), text(size: 24pt, fill: palette.text, body))
-  }
-
-  // zone labels above the steps
-  content((9.8, 7.35), anchor: "north", text(size: 20pt, fill: palette.green, [air]))
-  content((15.0, 10.85), anchor: "north", text(size: 20pt, fill: palette.blue, [liquid]))
+  content(((x0 + xend) / 2, ay - 0.85), anchor: "north", t([功率（对数刻度，每一格差 10 倍）], size: 12pt, fill: palette.subtext0))
 })

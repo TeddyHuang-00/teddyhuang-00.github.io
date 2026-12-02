@@ -1,47 +1,73 @@
-#import "../config.typ": *
-#import "../dependencies.typ": cetz
+#import "common.typ": *
 
 #show: typst-image
+#show: fig
 #let palette = get-theme-palette()
 
+// Bit fields drawn to scale (box width = bit count), grouped into sign / exponent / mantissa, with the largest
+// value each format can hold. INT4 has no fields at all: four bits, an integer
+// from -8 to 7.
 #cetz.canvas({
   import cetz.draw: *
 
   set-style(stroke: (paint: palette.text, cap: "round", join: "round", thickness: 1.6pt))
 
-  let u = 0.72 // one bit, in canvas units
-  let bh = 1.8
-  let x0 = 3.4
+  let u = 0.62 // one bit
+  let bh = 1.1
+  let x0 = 0
+  let pitch = 1.75
 
-  // name, sign bits, exponent bits, mantissa bits, max value (0 sign bits = plain int)
+  let cs = palette.mauve
+  let ce = palette.blue
+  let cm = palette.sky
+  let ci = palette.green
+
+  // name, sign bits, exponent bits, mantissa bits, max value
   let rows = (
-    ("FP16", 1, 5, 10, "65,504"),
-    ("BF16", 1, 8, 7, "3.4e38"),
-    ("FP8", 1, 4, 3, "448"),
-    ("INT4", 0, 4, 0, "7"),
+    ([FP16], 1, 5, 10, [65504]),
+    ([BF16], 1, 8, 7, [约 3.4×10#super[38]]),
+    ([FP8（E4M3）], 1, 4, 3, [448]),
+    ([INT4], 0, 4, 0, [7（范围 −8 到 7）]),
   )
 
+  // column headers
+  content((-0.4, 1.25), anchor: "east", t([格式], size: 13pt, fill: palette.subtext0))
+  content((x0, 1.25), anchor: "west", t([每段几位（方框宽度按位数画）], size: 13pt, fill: palette.subtext0))
+  content((16 * u + 0.5, 1.25), anchor: "west", t([能表示的最大值], size: 13pt, fill: palette.subtext0))
+
   for (i, row) in rows.enumerate() {
-    let y = -i * 2.55
+    let y = -i * pitch
     let (name, s, e, m, maxv) = row
-    content((2.85, y), anchor: "east", text(size: 18pt, fill: palette.text, name))
+    content((-0.4, y), anchor: "east", t(name, size: 16pt))
 
-    let seg(b0, b1, col, fp) = rect(
-      (x0 + b0 * u, y - bh / 2),
-      (x0 + b1 * u, y + bh / 2),
-      fill: col.transparentize(fp),
-      stroke: (paint: col, thickness: 1.6pt),
-    )
-
-    if s == 0 {
-      seg(0, e, palette.green, 72%)
-    } else {
-      seg(0, s, palette.mauve, 62%)
-      seg(s, s + e, palette.blue, 80%)
-      seg(s + e, s + e + m, palette.sky, 55%)
+    let seg(b0, b1, col) = {
+      rect(
+        (x0 + b0 * u, y - bh / 2),
+        (x0 + b1 * u, y + bh / 2),
+        fill: col.transparentize(72%),
+        stroke: (paint: col, thickness: 1.8pt),
+      )
+      content((x0 + (b0 + b1) / 2 * u, y), t(str(b1 - b0), size: 14pt))
     }
 
-    let end = if s == 0 { e } else { s + e + m }
-    content((x0 + end * u + 0.4, y), anchor: "west", text(size: 20pt, fill: palette.text, maxv))
+    if s == 0 {
+      seg(0, e, ci)
+    } else {
+      seg(0, s, cs)
+      seg(s, s + e, ce)
+      seg(s + e, s + e + m, cm)
+    }
+    content((16 * u + 0.5, y), anchor: "west", t(maxv, size: 16pt))
   }
+
+  // legend
+  let ly = -4 * pitch + 0.2
+  let item(x, col, body) = {
+    rect((x, ly - 0.22), (x + 0.44, ly + 0.22), fill: col.transparentize(72%), stroke: (paint: col, thickness: 1.6pt))
+    content((x + 0.6, ly), anchor: "west", t(body, size: 13pt))
+  }
+  item(0, cs, [符号：正负])
+  item(4.2, ce, [指数：管范围])
+  item(9.0, cm, [尾数：管精度])
+  item(13.8, ci, [整数])
 })

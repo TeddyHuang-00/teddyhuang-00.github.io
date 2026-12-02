@@ -1,55 +1,60 @@
-#import "../config.typ": *
-#import "../dependencies.typ": cetz
+#import "common.typ": *
 
 #show: typst-image
+#show: fig
 #let palette = get-theme-palette()
 
-// Two layers only: the fast domain on top, the slow way out below.
+// Top: inside one 8-GPU machine every card reaches the NVSwitch at 900 GB/s;
+// leaving the machine goes through a NIC at 50 GB/s (400 Gb/s IB NDR).
+// Bottom: per-card bandwidth ladder, bars to linear scale.
 #cetz.canvas({
   import cetz.draw: *
 
-  set-style(stroke: (paint: palette.text, cap: "round", join: "round", thickness: 2.4pt))
+  set-style(stroke: (paint: palette.text, cap: "round", join: "round", thickness: 2pt))
 
-  let sz = 1.25
-  let pitch = 1.62
-  let top = 9.9
-  let bus = 8.15
+  let sz = 1.0
+  let pitch = 1.3
+  let top = 6.6
+  let sw = 4.6 // switch line
 
-  // eight GPUs joined into one block by the thick NVLink bus
+  // chassis
+  rect((-0.4, 3.0), (8 * pitch + 0.1, top + 0.55), radius: 0.2, fill: none, stroke: (paint: palette.overlay1, thickness: 1.4pt, dash: "dashed"))
+  content((-0.4, top + 0.65), anchor: "south-west", t([一台 8 卡机（NVLink 域）], size: 14pt, fill: palette.subtext0))
+
   for i in range(8) {
-    let x = 1.3 + i * pitch
-    rect(
-      (x, top - sz),
-      (x + sz, top),
-      fill: palette.surface0,
-      stroke: (paint: palette.text, thickness: 2.2pt),
-      radius: 0.1cm,
-    )
-    line((x + sz / 2, top - sz), (x + sz / 2, bus), stroke: (paint: palette.blue, thickness: 2.4pt))
+    let x = i * pitch
+    rect((x, top - sz), (x + sz, top), fill: palette.surface0, stroke: (paint: palette.text, thickness: 1.8pt), radius: 0.08)
+    content((x + sz / 2, top - sz / 2), t([GPU], size: 10pt))
+    line((x + sz / 2, top - sz), (x + sz / 2, sw), stroke: (paint: palette.blue, thickness: 3pt))
   }
-  line((1.3 + sz / 2, bus), (1.3 + 7 * pitch + sz / 2, bus),
-    stroke: (paint: palette.blue, thickness: 6pt))
+  rect((-0.1, sw - 0.35), (7 * pitch + sz + 0.1, sw), radius: 0.08, fill: palette.blue.transparentize(80%), stroke: (paint: palette.blue, thickness: 1.8pt))
+  content((3.5 * pitch + sz / 2, sw - 0.55), anchor: "north", t([NVSwitch：每卡 900 GB/s], size: 14pt, fill: palette.blue))
 
-  content((7.4, top + 0.35), anchor: "south", text(size: 22pt, fill: palette.blue, [NVLink]))
-  content((14.1, bus), anchor: "west", text(size: 22pt, fill: palette.blue, [900 GB/s]))
+  // the way out
+  let nx = 7 * pitch + sz / 2
+  rect((nx - 0.6, 3.25), (nx + 0.6, 3.85), radius: 0.08, fill: palette.mauve.transparentize(80%), stroke: (paint: palette.mauve, thickness: 1.6pt))
+  content((nx, 3.55), t([网卡], size: 12pt))
+  line((nx, sw - 0.35), (nx, 3.85), stroke: (paint: palette.mauve, thickness: 2pt))
+  line((nx + 0.65, 3.55), (nx + 3.4, 3.55), mark: (end: "stealth"), stroke: (paint: palette.mauve, thickness: 2.4pt))
+  content((nx + 2.0, 3.75), anchor: "south", t([50 GB/s], size: 14pt, fill: palette.mauve))
+  content((nx + 3.55, 3.55), anchor: "west", t([跨机网络], size: 14pt, fill: palette.mauve))
 
-  // one switch
-  rect((5.2, 5.35), (9.6, 6.7), fill: palette.surface0, stroke: (paint: palette.text, thickness: 2.2pt), radius: 0.1cm)
-  line((7.4, bus), (7.4, 6.7), stroke: (paint: palette.text, thickness: 2.4pt))
-
-  // the long way out
-  line((9.6, 6.25), (15.5, 6.25), mark: (end: "stealth"), stroke: (paint: palette.mauve, thickness: 3.2pt))
-  content((12.55, 6.55), anchor: "south", text(size: 22pt, fill: palette.mauve, [50 GB/s]))
-
-  // cloud: one closed path, three lobes, flat bottom
-  svg-path(
-    ("M", (15.6, 6.0)),
-    ("C", (15.6, 7.15), (17.45, 7.15), (17.45, 6.45)),
-    ("C", (17.45, 7.95), (19.95, 7.95), (19.95, 6.5)),
-    ("C", (19.95, 7.3), (21.25, 7.05), (21.25, 6.0)),
-    ("Z",),
-    fill: palette.mauve.transparentize(82%),
-    stroke: (paint: palette.mauve, thickness: 2.4pt),
+  // ---- ladder
+  let lx = 4.0
+  let ly = 1.6
+  let k = 9.0 / 1800 // cm per GB/s
+  content((0, ly + 0.2), anchor: "south-west", t([每张卡能用的带宽（条长按真实比例）], size: 14pt, fill: palette.subtext0))
+  let bars = (
+    ([IB NDR], 50, palette.mauve),
+    ([PCIe Gen5], 128, palette.overlay1),
+    ([NVLink 4], 900, palette.blue),
+    ([NVLink 5], 1800, palette.blue),
   )
-  content((18.7, 6.3), anchor: "south", text(size: 19pt, fill: palette.mauve, [network]))
+  for (i, (name, v, col)) in bars.enumerate() {
+    let y = ly - 0.4 - i * 0.75
+    content((lx - 0.25, y), anchor: "east", t(name, size: 13pt))
+    rect((lx, y - 0.24), (lx + calc.max(v * k, 0.06), y + 0.24), fill: col.transparentize(40%), stroke: none)
+    content((lx + v * k + 0.2, y), anchor: "west", t([#v GB/s], size: 13pt, fill: col.darken(10%)))
+  }
+  content((0, ly - 0.4 - 3 * 0.75 - 0.55), anchor: "north-west", t([口径不同：IB 是单端口单向线速，PCIe 与 NVLink 是每卡双向合计，只能比数量级。], size: 11pt, fill: palette.subtext0))
 })

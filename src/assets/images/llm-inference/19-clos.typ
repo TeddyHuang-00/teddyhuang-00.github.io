@@ -1,53 +1,54 @@
-#import "../config.typ": *
-#import "../dependencies.typ": cetz
+#import "common.typ": *
 
 #show: typst-image
+#show: fig
 #let palette = get-theme-palette()
 
+// One leaf switch, seven servers below it, uplinks to the spine above.
+// Left 1:1: seven downlinks, seven uplinks. Right 1:7: seven downlinks share
+// one uplink; when all-to-all makes every server send out at once (incast),
+// that uplink's queue fills.
 #cetz.canvas({
   import cetz.draw: *
 
-  set-style(stroke: (paint: palette.text, cap: "round", join: "round", thickness: 1.2pt))
+  set-style(stroke: (paint: palette.text, cap: "round", join: "round", thickness: 1.4pt))
 
-  let lab(x, y, body, anchor: "center", size: 16pt, col: palette.text) = content(
-    (x, y), anchor: anchor, text(size: size, fill: col, body),
-  )
-  let box(x, y, w, h, fill: palette.surface0, paint: palette.overlay0) = rect(
-    (x, y), (x + w, y + h), radius: 0.06, fill: fill, stroke: (paint: paint, thickness: 1.2pt),
-  )
-  let arr(a, b, col: palette.overlay1) = line(a, b, mark: (end: "stealth"), stroke: (paint: col, thickness: 1.6pt))
-
-  // three tiers; one column wire per column, boxes painted over it
-  let tiers = (
-    (8.4, palette.mauve),
-    (5.4, palette.teal),
-    (2.4, palette.blue),
-  )
-  let cols = (0.4, 3.2, 6.0)
-
-  for x in cols {
-    line((x + 0.95, 8.4), (x + 0.95, 3.6), stroke: (paint: palette.overlay0, thickness: 1.2pt))
-  }
-  for (y0, c) in tiers {
-    for x in cols {
-      box(x, y0, 1.9, 1.2, fill: c.transparentize(82%), paint: c)
+  let leaf(ox, ups, title) = {
+    let w = 7.0
+    content((ox + w / 2, 6.3), anchor: "south", t(title, size: 16pt))
+    // spine
+    rect((ox, 4.9), (ox + w, 5.6), radius: 0.08, fill: palette.mauve.transparentize(82%), stroke: (paint: palette.mauve, thickness: 1.6pt))
+    content((ox + w / 2, 5.25), t([上层交换机], size: 12pt))
+    // leaf
+    rect((ox, 2.3), (ox + w, 3.0), radius: 0.08, fill: palette.teal.transparentize(82%), stroke: (paint: palette.teal, thickness: 1.6pt))
+    content((ox + w / 2, 2.65), t([叶子交换机], size: 12pt))
+    // servers + downlinks
+    for i in range(7) {
+      let x = ox + 0.5 + i * 1.0
+      rect((x - 0.32, 0), (x + 0.32, 0.6), radius: 0.06, fill: palette.blue.transparentize(80%), stroke: (paint: palette.blue, thickness: 1.2pt))
+      line((x, 0.6), (x, 2.3), mark: (end: "stealth"), stroke: (paint: palette.blue, thickness: 1.6pt))
+    }
+    content((ox + w / 2, -0.15), anchor: "north", t([7 台服务器同时往外发], size: 12pt, fill: palette.subtext0))
+    // uplinks
+    if ups == 7 {
+      for i in range(7) {
+        let x = ox + 0.5 + i * 1.0
+        line((x, 3.0), (x, 4.9), mark: (end: "stealth"), stroke: (paint: palette.green, thickness: 1.6pt))
+      }
+      content((ox + w + 0.2, 3.95), anchor: "west", t([7 条上行\ 各走各的], size: 12pt, fill: palette.green.darken(10%)))
+    } else {
+      let x = ox + w / 2
+      line((x, 3.0), (x, 4.9), mark: (end: "stealth"), stroke: (paint: palette.red, thickness: 3pt))
+      // the queue in front of the single uplink
+      for k in range(6) {
+        let qx = x - 0.73 - k * 0.36
+        rect((qx, 3.2), (qx + 0.28, 3.6), fill: palette.red.transparentize(30%), stroke: none)
+      }
+      content((x - 0.45, 3.75), anchor: "south-east", t([队列堆满（incast）], size: 12pt, fill: palette.red))
+      content((ox + w + 0.2, 3.95), anchor: "west", t([7 条挤\ 1 条上行], size: 12pt, fill: palette.red))
     }
   }
 
-  // four flows ride one uplink bundle into a single port
-  for y in (3.0, 6.0, 9.0) {
-    line((7.9, y), (9.4, y), stroke: (paint: palette.overlay0, thickness: 1.2pt))
-  }
-  line((9.4, 3.0), (9.4, 9.0), stroke: (paint: palette.overlay0, thickness: 1.2pt))
-
-  let port = (11.7, 4.15, 1.8, 1.8)
-  for (a, b) in ((3.2, 4.55), (4.1, 4.95), (5.0, 5.35), (5.85, 5.75)) {
-    arr((9.4, a), (11.7, b))
-  }
-
-  rect(
-    (port.at(0), port.at(1)), (port.at(0) + port.at(2), port.at(1) + port.at(3)),
-    radius: 0.06, fill: palette.red.transparentize(72%), stroke: (paint: palette.red, thickness: 2pt),
-  )
-  lab(port.at(0) + port.at(2) + 0.35, port.at(1) + 0.9, [incast], anchor: "west", size: 20pt, col: palette.red)
+  leaf(0, 7, [收敛比 1:1])
+  leaf(11.4, 1, [收敛比 1:7])
 })

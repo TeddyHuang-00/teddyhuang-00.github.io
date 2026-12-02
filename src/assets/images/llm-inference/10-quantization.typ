@@ -1,61 +1,77 @@
-#import "../config.typ": *
-#import "../dependencies.typ": cetz
+#import "common.typ": *
 
 #show: typst-image
+#show: fig
 #let palette = get-theme-palette()
 
+// The same row of weights, three ways of handing out scales. Each bar is a
+// weight (height = magnitude, mostly small, a few outliers); each orange square
+// under a group is one 16-bit scale shared by that group. 64 bars stand for
+// 512 weights, so a group of 16 bars is "128" and a group of 4 bars is "32".
 #cetz.canvas({
   import cetz.draw: *
 
   set-style(stroke: (paint: palette.text, cap: "round", join: "round", thickness: 1.6pt))
 
-  let x0 = 3.0
-  let x1 = 20.0
-  let n = 8 // coarse steps
-  let cw = (x1 - x0) / n
-  let fine = 10 // fine ticks per coarse step
+  let n = 64
+  let bw = 0.24
+  let x0 = 0
+  let width = n * bw
+  let hmax = 1.0
 
-  content((2.75, 0.35), anchor: "east", text(size: 17pt, fill: palette.text, "FP16"))
-  content((2.75, -0.85), anchor: "east", text(size: 17pt, fill: palette.text, "FP8"))
+  // deterministic "weights": small values with two outliers
+  let mags = range(n).map(i => {
+    let v = calc.rem(i * 37 + 11, 23) / 23
+    0.12 + 0.28 * v
+  })
+  let mags = mags.enumerate().map(((i, m)) => if i == 9 or i == 45 { 1.0 } else { m })
 
-  // the ruler body both scales sit on
-  line((x0, 0), (x1, 0), stroke: (paint: palette.overlay1, thickness: 2.4pt))
-
-  // fine scale: one short tick per number
-  for i in range(n * fine) {
-    let x = x0 + i * cw / fine
-    line((x, 0), (x, 0.85), stroke: (paint: palette.blue, thickness: 1.4pt))
-  }
-
-  // coarse scale: one wide cell per step
-  for i in range(n) {
-    rect(
-      (x0 + i * cw + 0.04, -1.7),
-      (x0 + (i + 1) * cw - 0.04, -0.05),
-      radius: 0.08cm,
-      fill: palette.peach.transparentize(84%),
-      stroke: (paint: palette.peach, thickness: 1.6pt),
-    )
-  }
-
-  // one cell opened up: it holds 128 numbers
-  let hx0 = x0 + 2 * cw + 0.04
-  let hx1 = x0 + 3 * cw - 0.04
-  rect(
-    (hx0, -1.7),
-    (hx1, -0.05),
-    radius: 0.08cm,
-    fill: palette.peach.transparentize(45%),
-    stroke: (paint: palette.peach, thickness: 2.6pt),
+  let rows = (
+    ([整张表一个刻度], n, [约 4 位], [大数把刻度撑开，\ 小数挤进同一格]),
+    ([每 128 个数一个刻度], 16, [4.125 位], [常用]),
+    ([每 32 个数一个刻度], 4, [4.5 位], [刻度自己变贵]),
   )
-  for i in range(1, 12) {
-    let x = hx0 + i * (hx1 - hx0) / 12
-    line((x, -1.55), (x, -0.2), stroke: (paint: palette.peach, thickness: 1.2pt))
+  let pitch = 2.9
+
+  content((width + 0.6, 1.55), anchor: "west", t([每个参数实际占几位], size: 13pt, fill: palette.subtext0))
+
+  for (r, (name, g, bits, note)) in rows.enumerate() {
+    let y = -r * pitch
+    content((x0, y + 1.55), anchor: "west", t(name, size: 15pt))
+
+    // the weights
+    for i in range(n) {
+      let x = x0 + i * bw
+      rect(
+        (x + 0.04, y + 0.1),
+        (x + bw - 0.04, y + 0.1 + mags.at(i) * hmax),
+        fill: palette.blue.transparentize(55%),
+        stroke: none,
+      )
+    }
+    line((x0, y + 0.1), (x0 + width, y + 0.1), stroke: (paint: palette.overlay1, thickness: 1pt))
+
+    // one scale per group
+    let groups = calc.quo(n, g)
+    let sq = calc.min(0.36, g * bw - 0.08)
+    for k in range(groups) {
+      let a = x0 + k * g * bw
+      let b = a + g * bw
+      if k > 0 {
+        line((a, y + 0.02), (a, y + 1.2), stroke: (paint: palette.peach, thickness: 1pt, dash: "dashed"))
+      }
+      let cx = (a + b) / 2
+      rect((cx - sq / 2, y - 0.5), (cx + sq / 2, y - 0.5 + sq), fill: palette.peach, stroke: (paint: palette.peach.darken(10%), thickness: 1pt))
+    }
+
+    content((width + 0.6, y + 0.75), anchor: "west", t(bits, size: 18pt, fill: palette.peach.darken(10%)))
+    content((width + 0.6, y + 0.2), anchor: "north-west", t(note, size: 12pt, fill: palette.subtext0))
   }
 
-  // bracket: 128 numbers share this one step
-  line((hx0, -1.95), (hx0, -2.55), stroke: (paint: palette.text, thickness: 1.4pt))
-  line((hx1, -1.95), (hx1, -2.55), stroke: (paint: palette.text, thickness: 1.4pt))
-  line((hx0, -2.55), (hx1, -2.55), stroke: (paint: palette.text, thickness: 1.4pt))
-  content(((hx0 + hx1) / 2, -2.7), anchor: "north", text(size: 20pt, fill: palette.text, "128"))
+  // legend
+  let ly = -2 * pitch - 1.4
+  rect((x0, ly - 0.25), (x0 + 0.2, ly + 0.25), fill: palette.blue.transparentize(55%), stroke: none)
+  content((x0 + 0.4, ly), anchor: "west", t([一根 = 一个权重，高度 = 大小], size: 13pt))
+  rect((x0 + 9.0, ly - 0.18), (x0 + 9.36, ly + 0.18), fill: palette.peach, stroke: none)
+  content((x0 + 9.55, ly), anchor: "west", t([一块 = 一个 16 位刻度，\ 管它上面那一组], size: 13pt))
 })

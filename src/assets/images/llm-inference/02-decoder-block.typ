@@ -1,57 +1,71 @@
-#import "../config.typ": *
-#import "../dependencies.typ": cetz
+#import "common.typ": *
 
 #show: typst-image
+#show: fig
 #let palette = get-theme-palette()
 
+// One layer = look back (attention) then think (MLP). The layer repeats 32
+// times; only after the last layer does the model score the vocabulary once.
 #cetz.canvas({
   import cetz.draw: *
 
-  set-style(stroke: (paint: palette.text, cap: "round", join: "round", thickness: 2.4pt))
+  set-style(stroke: (paint: palette.text, cap: "round", join: "round", thickness: 2pt))
 
-  let bw = 7.4
-  let bh = 2.4
-  let gap = 1.4
-  let x = 2.4
+  let bw = 9.6
+  let bh = 2.1
+  let x = 0
 
-  let ys = (0, -(bh + gap), -2 * (bh + gap))
-
-  let box(y, label, col) = {
+  let box(y, label, sub, col) = {
     rect(
       (x, y - bh / 2),
       (x + bw, y + bh / 2),
-      radius: 0.28cm,
+      radius: 0.24cm,
       fill: col.transparentize(84%),
-      stroke: (paint: col, thickness: 2.4pt),
+      stroke: (paint: col, thickness: 2.2pt),
     )
-    content((x + bw / 2, y), text(size: 21pt, fill: palette.text, label))
+    content((x + bw / 2, y + 0.35), t(label, size: 20pt))
+    content((x + bw / 2, y - 0.45), t(sub, size: 14pt, fill: palette.subtext0))
   }
+  let down(y0, y1) = line((x + bw / 2, y0), (x + bw / 2, y1), mark: (end: "stealth"))
 
-  box(ys.at(0), [look back], palette.blue)
-  box(ys.at(1), [think], palette.blue)
-  box(ys.at(2), [speak], palette.peach)
+  let y1 = 2.0 // look back
+  let y2 = -1.0 // think
+  let ft = y1 + bh / 2 + 0.5
+  let fb = y2 - bh / 2 - 0.5
+  let yo = fb - 1.0 - bh / 2 // pick a token
 
-  // data flows down the stack
-  for i in range(2) {
-    line(
-      (x + bw / 2, ys.at(i) - bh / 2 - 0.1),
-      (x + bw / 2, ys.at(i + 1) + bh / 2 + 0.2),
-      mark: (end: "stealth"),
-    )
-  }
+  // input
+  content((x + bw / 2, ft + 1.35), t([当前位置的一串数（4096 个）], size: 15pt, fill: palette.subtext0))
+  down(ft + 0.95, ft + 0.1)
 
-  // the whole stack runs again and again
+  // the layer frame
+  rect(
+    (x - 0.5, fb),
+    (x + bw + 0.5, ft),
+    radius: 0.3cm,
+    fill: none,
+    stroke: (paint: palette.green, thickness: 1.6pt, dash: "dashed"),
+  )
+  content((x - 0.5, ft + 0.12), anchor: "south-west", t([一层], size: 15pt, fill: palette.green))
+
+  box(y1, [看前文], [注意力：和前面每个词元比相关度], palette.blue)
+  down(y1 - bh / 2 - 0.08, y2 + bh / 2 + 0.12)
+  box(y2, [自己想], [前馈网络：查表、加权、求和], palette.blue)
+
+  // the layer runs 32 times, each with its own weights
+  let lx = x + bw + 0.5
   bezier(
-    (x + 0.05, ys.at(2)),
-    (x + 0.05, ys.at(0)),
-    (x - 2.6, ys.at(2)),
-    (x - 2.6, ys.at(0)),
+    (lx + 0.05, y2),
+    (lx + 0.05, y1),
+    (lx + 1.8, y2 - 0.3),
+    (lx + 1.8, y1 + 0.3),
     mark: (end: "stealth"),
-    stroke: (paint: palette.green, thickness: 2.4pt),
+    stroke: (paint: palette.green, thickness: 2.2pt),
   )
-  content(
-    (x - 2.85, (ys.at(0) + ys.at(2)) / 2),
-    anchor: "east",
-    text(size: 17pt, fill: palette.green, [32 times]),
-  )
+  content((lx + 2.25, (y1 + y2) / 2 + 0.4), anchor: "west", t([×32], size: 24pt, fill: palette.green))
+  content((lx + 2.25, (y1 + y2) / 2 - 0.55), anchor: "west", t([每层各有\ 一套参数], size: 14pt, fill: palette.green))
+
+  // after the last layer
+  down(fb - 0.08, yo + bh / 2 + 0.1)
+  box(yo, [挑下一个词元], [32 层都走完之后，只做一次], palette.peach)
 })

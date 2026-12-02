@@ -1,78 +1,91 @@
-#import "../config.typ": *
-#import "../dependencies.typ": cetz
+#import "common.typ": *
 
 #show: typst-image
+#show: fig
 #let palette = get-theme-palette()
 
+// Three conversations, each with two pages of KV. The table row of each
+// conversation only says which physical block holds that page. Blocks are
+// scattered; A and B start with the same prompt, so their first page points
+// at the same block, with a reference count of 2.
 #cetz.canvas({
   import cetz.draw: *
 
-  set-style(stroke: (paint: palette.text, cap: "round", join: "round", thickness: 2.2pt))
+  set-style(stroke: (paint: palette.text, cap: "round", join: "round", thickness: 2pt))
 
-  let rows = (0, -1.6, -3.2)
-  let names = ([seq A], [seq B], [seq C])
+  let ca = palette.peach
+  let cb = palette.green
+  let cc = palette.blue
   let shared = palette.mauve
-  let plain = palette.subtext0
 
-  // left: three sequences, one loose page each
-  for (i, y) in rows.enumerate() {
-    rect(
-      (-0.2, y - 0.6),
-      (2.0, y + 0.6),
-      radius: 0.08,
-      fill: palette.surface0,
-      stroke: (paint: palette.text, thickness: 2.2pt),
-    )
-    for k in range(3) {
-      line(
-        (0.05, y + 0.3 - k * 0.3),
-        (1.75, y + 0.3 - k * 0.3),
-        stroke: (paint: palette.subtext0, thickness: 1.4pt),
-      )
-    }
-    content((-0.45, y), anchor: "east", text(size: 16pt, fill: palette.text, names.at(i)))
-  }
-
-  // middle: a three-row directory, the first two land in the same block
-  content((5.9, 0.9), anchor: "south", text(size: 16pt, fill: palette.text, [table]))
-  for (i, y) in rows.enumerate() {
-    let col = if i < 2 { shared } else { plain }
-    rect(
-      (4.2, y - 0.6),
-      (7.6, y + 0.6),
-      radius: 0.08,
-      fill: if i < 2 { shared.transparentize(86%) } else { palette.surface0 },
-      stroke: (paint: col, thickness: 2.2pt),
-    )
-    line((6.2, y - 0.6), (6.2, y + 0.6), stroke: (paint: col, thickness: 1.2pt))
-    line((2.3, y), (4.0, y), mark: (end: "stealth"), stroke: (paint: palette.subtext0, thickness: 2pt))
-  }
-
-  // right: a scattered pool of blocks, one of them shared
-  let cells = ((9.4, 0), (11.1, 0.1), (12.8, -0.05), (11.1, -1.6), (12.8, -1.5), (9.4, -3.2), (11.1, -3.3), (12.8, -3.15))
-  for c in cells {
-    let (bx, by) = c
-    rect(
-      (bx - 0.65, by - 0.5),
-      (bx + 0.65, by + 0.5),
-      radius: 0.08,
-      fill: palette.surface0,
-      stroke: (paint: palette.subtext0, thickness: 1.6pt),
-    )
-  }
-
-  // the block both sequences point at
-  rect(
-    (8.75, -0.5),
-    (10.05, 0.5),
-    radius: 0.08,
-    fill: shared.transparentize(78%),
-    stroke: (paint: shared, thickness: 3.6pt),
+  // (name, colour, block of page 1, block of page 2)
+  let convs = (
+    ([对话 A], ca, 3, 6),
+    ([对话 B], cb, 3, 1),
+    ([对话 C], cc, 5, 0),
   )
+  let rows = (0, -1.5, -3.0)
 
-  line((7.8, 0), (8.55, 0), mark: (end: "stealth"), stroke: (paint: shared, thickness: 2.2pt))
-  line((7.8, -1.6), (8.55, -0.3), mark: (end: "stealth"), stroke: (paint: shared, thickness: 2.2pt))
+  // ---- table
+  let tx = 2.6
+  let cw = 2.0
+  let ch = 1.0
+  content((tx + cw, 1.15), anchor: "south", t([目录：每页放在几号格], size: 14pt, fill: palette.subtext0))
+  content((tx + cw / 2, 0.62), t([第 1 页], size: 12pt, fill: palette.subtext0))
+  content((tx + 1.5 * cw, 0.62), t([第 2 页], size: 12pt, fill: palette.subtext0))
+  for (i, (name, col, p1, p2)) in convs.enumerate() {
+    let y = rows.at(i)
+    content((tx - 0.3, y - 0.05), anchor: "east", t(name, size: 16pt, fill: col.darken(10%)))
+    for (k, blk) in (p1, p2).enumerate() {
+      let isshared = blk == 3
+      rect(
+        (tx + k * cw, y - ch / 2 + 0.1),
+        (tx + (k + 1) * cw, y + ch / 2 - 0.1),
+        fill: if isshared { shared.transparentize(80%) } else { col.transparentize(86%) },
+        stroke: (paint: if isshared { shared } else { col }, thickness: 1.6pt),
+      )
+      content((tx + (k + 0.5) * cw, y - 0.05), t([#blk 号], size: 15pt))
+    }
+  }
 
-  content((13.2, 0.9), anchor: "south-east", text(size: 16pt, fill: palette.text, [blocks]))
-  content((9.4, 0.9), anchor: "south", text(size: 16pt, fill: shared, [refcount = 2]))
+  // ---- physical blocks: two rows of four, in GPU memory
+  let bx = 8.6
+  let bw = 1.35
+  let bh = 1.0
+  let bgap = 0.3
+  let owner = (
+    (0, cc),
+    (1, cb),
+    (2, none),
+    (3, shared),
+    (4, none),
+    (5, cc),
+    (6, ca),
+    (7, none),
+  )
+  let pos(n) = {
+    let col = calc.rem(n, 4)
+    let row = calc.quo(n, 4)
+    (bx + col * (bw + bgap), -0.6 - row * 1.9)
+  }
+  content((bx + 2 * (bw + bgap) - bgap / 2, 0.5), anchor: "south", t([显存里的格子\ 每格存 16 个词元], size: 14pt, fill: palette.subtext0))
+  for (n, col) in owner {
+    let (x, y) = pos(n)
+    let fill = if col == none { palette.surface0 } else { col.transparentize(80%) }
+    let paint = if col == none { palette.overlay0 } else { col }
+    rect(
+      (x, y - bh / 2),
+      (x + bw, y + bh / 2),
+      radius: 0.08,
+      fill: fill,
+      stroke: (paint: paint, thickness: if n == 3 { 3pt } else { 1.6pt }, dash: if col == none { "dashed" } else { none }),
+    )
+    content((x + bw / 2, y), t([#n], size: 15pt, fill: if col == none { palette.overlay1 } else { palette.text }))
+  }
+  // label under the shared block
+  let (sx, sy) = pos(3)
+  content((sx + bw + 0.3, sy), anchor: "west", t([A、B 开头相同\ 共用这一格\ 引用计数 = 2], size: 13pt, fill: shared))
+  let (ex, ey) = pos(7)
+  content((ex + bw + 0.3, ey), anchor: "west", t([虚线 = 空格\ 用到再租], size: 13pt, fill: palette.overlay1))
+
 })

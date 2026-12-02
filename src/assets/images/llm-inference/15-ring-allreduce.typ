@@ -1,38 +1,94 @@
-#import "../config.typ": *
-#import "../dependencies.typ": cetz
+#import "common.typ": *
 
 #show: typst-image
+#show: fig
 #let palette = get-theme-palette()
 
-// Two phases of a ring: every step is the same hop, so only one hop is drawn.
+// Ring all-reduce with N = 4. Each card's message is cut into four chunks.
+// Grids: rows = cards, columns = chunks.
+//   start: every card holds only its own partial value of every chunk
+//   after reduce-scatter (3 steps): card i holds the full sum of chunk i
+//   after all-gather (3 more steps): every card holds every full sum
+// Bottom: what a single step looks like, every card passes one chunk (S/4)
+// to its neighbour at the same time.
 #cetz.canvas({
   import cetz.draw: *
 
-  set-style(stroke: (paint: palette.text, cap: "round", join: "round", thickness: 2.4pt))
+  set-style(stroke: (paint: palette.text, cap: "round", join: "round", thickness: 1.4pt))
 
-  let ring(cx, cy, col, name) = {
-    let r = 2.5
-    circle((cx, cy), radius: r, stroke: (paint: palette.overlay0, thickness: 1.4pt))
-    arc(
-      (cx, cy),
-      start: 12deg,
-      stop: 78deg,
-      radius: r,
-      stroke: (paint: col, thickness: 6pt),
-      mark: (end: "stealth"),
-    )
-    for a in (0, 90, 180, 270) {
-      circle(
-        (cx + r * calc.cos(a * 1deg), cy + r * calc.sin(a * 1deg)),
-        radius: 0.36,
-        fill: palette.surface1,
-        stroke: (paint: palette.text, thickness: 2.2pt),
-      )
+  let c = 0.62 // cell
+  let part = palette.yellow.transparentize(60%)
+  let full = palette.blue.transparentize(25%)
+  let stale = palette.overlay0.transparentize(90%)
+
+  let grid(x0, y0, state, title) = {
+    content((x0 + 2 * c, y0 + 0.35), anchor: "south", t(title, size: 13pt))
+    for r in range(4) {
+      for k in range(4) {
+        let s = state(r, k)
+        let fill = if s == "full" { full } else if s == "part" { part } else { stale }
+        rect(
+          (x0 + k * c, y0 - (r + 1) * c),
+          (x0 + (k + 1) * c, y0 - r * c),
+          fill: fill,
+          stroke: (paint: palette.overlay1, thickness: 0.8pt),
+        )
+      }
     }
-    content((cx, cy - r - 0.9), anchor: "north", text(size: 22pt, fill: col, name))
-    content((cx, cy - r - 1.8), anchor: "north", text(size: 17pt, fill: palette.text, [3 steps]))
   }
 
-  ring(4.4, 6.4, palette.blue, [reduce-scatter])
-  ring(12.6, 6.4, palette.green, [all-gather])
+  let gx = (1.4, 7.4, 13.4)
+  let gy = 0
+  // row labels only on the first grid
+  for r in range(4) {
+    content((gx.at(0) - 0.2, gy - (r + 0.5) * c), anchor: "east", t([卡 #r], size: 12pt, fill: palette.subtext0))
+  }
+  for k in range(4) {
+    content((gx.at(0) + (k + 0.5) * c, gy - 4 * c - 0.15), anchor: "north", t(("a", "b", "c", "d").at(k), size: 12pt, fill: palette.subtext0))
+  }
+  content((gx.at(0) + 2 * c, gy - 4 * c - 0.65), anchor: "north", t([块], size: 12pt, fill: palette.subtext0))
+
+  grid(gx.at(0), gy, (r, k) => "part", [开始：各有一份部分值])
+  grid(gx.at(1), gy, (r, k) => if r == k { "full" } else { "stale" }, [每卡凑齐一块总和])
+  grid(gx.at(2), gy, (r, k) => "full", [每卡都有四块总和])
+
+  let arrow(a, b, top, bottom) = {
+    let y = gy - 2 * c
+    line((a + 0.2, y), (b - 0.2, y), mark: (end: "stealth"), stroke: (paint: palette.text, thickness: 1.6pt))
+    content(((a + b) / 2, y + 0.15), anchor: "south", t(top, size: 12pt, fill: palette.blue))
+    content(((a + b) / 2, y - 0.15), anchor: "north", t(bottom, size: 12pt, fill: palette.subtext0))
+  }
+  arrow(gx.at(0) + 4 * c, gx.at(1), [归约散射], [3 步])
+  arrow(gx.at(1) + 4 * c, gx.at(2), [全收集], [3 步])
+
+  // ---- one step on the ring
+  let rx = 8.3
+  let ry = -5.4
+  let rr = 1.35
+  let pos(i) = {
+    let a = 90deg - i * 90deg
+    (rx + rr * calc.cos(a), ry + rr * calc.sin(a))
+  }
+  circle((rx, ry), radius: rr, stroke: (paint: palette.overlay0, thickness: 1pt, dash: "dashed"))
+  for i in range(4) {
+    let a0 = 90deg - i * 90deg - 14deg
+    let a1 = 90deg - i * 90deg - 76deg
+    arc((rx + rr * calc.cos(a0), ry + rr * calc.sin(a0)), start: a0, stop: a1, radius: rr, mark: (end: "stealth"), stroke: (paint: palette.blue, thickness: 2.4pt))
+  }
+  for i in range(4) {
+    let (x, y) = pos(i)
+    circle((x, y), radius: 0.34, fill: palette.surface1, stroke: (paint: palette.text, thickness: 1.6pt))
+    content((x, y), t(str(i), size: 12pt))
+  }
+  content((rx + rr + 0.9, ry + 0.1), anchor: "south-west", t([一步：每张卡同时把一块\ 传给下一张卡，大小 S/4], size: 13pt))
+  content((rx + rr + 0.9, ry - 0.2), anchor: "north-west", t([一共 2(N−1) = 6 步，\ 每卡累计搬 1.5S], size: 13pt, fill: palette.subtext0))
+
+  // legend
+  let item(y, fill, body) = {
+    rect((0.2, y - 0.2), (0.65, y + 0.2), fill: fill, stroke: (paint: palette.overlay1, thickness: 0.8pt))
+    content((0.8, y), anchor: "west", t(body, size: 12pt))
+  }
+  item(ry + 0.8, part, [只是自己的部分值])
+  item(ry, full, [这一块的总和])
+  item(ry - 0.8, stale, [已经交出去，不再需要])
 })

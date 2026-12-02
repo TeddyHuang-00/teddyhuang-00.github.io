@@ -1,48 +1,75 @@
-#import "../config.typ": *
-#import "../dependencies.typ": cetz
+#import "common.typ": *
 
 #show: typst-image
+#show: fig
 #let palette = get-theme-palette()
 
+// A TPU v4 cube of 4×4×4 chips. The links leaving its left face and the links
+// leaving its right face go to the same OCS, which closes them into a ring
+// (the torus wrap-around). One OCS is drawn; the other face pairs do the same.
+// 6 faces × 16 links = 96 links; paired up, that is 48 OCS per cube.
 #cetz.canvas({
   import cetz.draw: *
 
-  set-style(stroke: (paint: palette.text, cap: "round", join: "round", thickness: 1.2pt))
+  set-style(stroke: (paint: palette.text, cap: "round", join: "round", thickness: 1.4pt))
 
-  let lab(x, y, body, anchor: "center", size: 18pt, col: palette.text) = content(
-    (x, y), anchor: anchor, text(size: size, fill: col, body),
-  )
+  // ---------- cube ----------
+  let s = 4.0
+  let ox = 3.2
+  let oy = 0
+  let off = (1.5, 1.2)
+  let A = (ox, oy)
+  let B = (ox + s, oy)
+  let C = (ox + s, oy + s)
+  let D = (ox, oy + s)
+  let sh(p) = (p.at(0) + off.at(0), p.at(1) + off.at(1))
 
-  // ---------- cube of chips ----------
-  let A = (1.0, 1.2)
-  let B = (6.2, 1.2)
-  let C = (6.2, 6.4)
-  let D = (1.0, 6.4)
-  let off = (1.7, 1.4)
-  let Bp = (B.at(0) + off.at(0), B.at(1) + off.at(1))
-  let Cp = (C.at(0) + off.at(0), C.at(1) + off.at(1))
-  let Dp = (D.at(0) + off.at(0), D.at(1) + off.at(1))
-
-  line(D, C, Cp, Dp, close: true, fill: palette.blue.transparentize(88%), stroke: (paint: palette.blue, thickness: 1.6pt))
-  line(B, Bp, Cp, C, close: true, fill: palette.blue.transparentize(78%), stroke: (paint: palette.blue, thickness: 1.6pt))
-  line(A, B, C, D, close: true, fill: palette.blue.transparentize(70%), stroke: (paint: palette.blue, thickness: 1.6pt))
-
-  lab(3.6, 2.9, [cube], size: 22pt)
-
-  // ---------- mirror ----------
-  let m = ((12.4, 3.0), (15.6, 3.4), (15.6, 7.0), (12.4, 6.6))
-  line(..m, close: true, fill: palette.mauve.transparentize(80%), stroke: (paint: palette.mauve, thickness: 2pt))
-  lab(14.0, 6.0, [OCS], col: palette.mauve, size: 20pt)
-
-  // three faces, three beams
-  let src = ((6.2, 1.5), (7.9, 4.6), (7.9, 7.6))
-  let dst = ((12.4, 3.6), (12.4, 4.9), (12.4, 6.2))
-  for i in range(3) {
-    line(src.at(i), dst.at(i), mark: (end: "stealth"), stroke: (paint: palette.sapphire, thickness: 2pt))
-    circle(src.at(i), radius: 0.09, fill: palette.sapphire, stroke: none)
+  line(D, C, sh(C), sh(D), close: true, fill: palette.blue.transparentize(88%), stroke: (paint: palette.blue, thickness: 1.4pt))
+  line(B, sh(B), sh(C), C, close: true, fill: palette.blue.transparentize(80%), stroke: (paint: palette.blue, thickness: 1.4pt))
+  line(A, B, C, D, close: true, fill: palette.blue.transparentize(72%), stroke: (paint: palette.blue, thickness: 1.6pt))
+  // 4×4 chips on the front face
+  for i in range(4) {
+    for j in range(4) {
+      let x = ox + (i + 0.5) * s / 4
+      let y = oy + (j + 0.5) * s / 4
+      rect((x - 0.32, y - 0.32), (x + 0.32, y + 0.32), radius: 0.05, fill: palette.surface1, stroke: (paint: palette.blue, thickness: 0.8pt))
+    }
   }
+  content((ox + s / 2 + off.at(0) / 2, oy - 0.3), anchor: "north", t([4×4×4 = 64 颗芯片], size: 14pt))
 
-  // two separate facts, each carrying its own unit
-  lab(14.0, 2.15, [136×136 ports], size: 20pt)
-  lab(14.0, 1.15, [\~ms switch], size: 20pt, col: palette.mauve)
+  // ---------- links from the left and right faces ----------
+  let ocs-x = ox + s / 2 + off.at(0) / 2
+  let ocs-y = oy + s + off.at(1) + 2.0
+  let ow = 7.2
+  let oh = 1.1
+  let fib = (paint: palette.sapphire, thickness: 1.2pt)
+  let bundle = (paint: palette.sapphire, thickness: 4pt)
+  // left face: four rows fan into one bundle
+  let lb = (ox - 1.0, oy + s / 2)
+  for j in range(4) {
+    line((ox, oy + (j + 0.5) * s / 4), lb, stroke: fib)
+  }
+  line(lb, (lb.at(0) - 0.6, lb.at(1)), (lb.at(0) - 0.6, ocs-y), (ocs-x - ow / 2, ocs-y), stroke: bundle)
+  content((lb.at(0) - 0.8, (lb.at(1) + ocs-y) / 2), anchor: "east", t([16 条], size: 13pt, fill: palette.sapphire))
+  // right face: same
+  let rc = (ox + s + off.at(0) / 2, oy + s / 2 + off.at(1) / 2)
+  let rb = (ox + s + off.at(0) + 1.0, rc.at(1))
+  for j in range(4) {
+    line((rc.at(0), oy + (j + 0.5) * s / 4 + off.at(1) / 2), rb, stroke: fib)
+  }
+  line(rb, (rb.at(0) + 0.6, rb.at(1)), (rb.at(0) + 0.6, ocs-y), (ocs-x + ow / 2, ocs-y), stroke: bundle)
+  content((rb.at(0) + 0.8, (rb.at(1) + ocs-y) / 2), anchor: "west", t([16 条], size: 13pt, fill: palette.sapphire))
+
+  // a stack of 16 OCS: link k of the left face and link k of the right face
+  // meet in OCS k, closing ring k
+  for d in (2, 1) {
+    rect((ocs-x - ow / 2 + d * 0.2, ocs-y - oh / 2 + d * 0.2), (ocs-x + ow / 2 + d * 0.2, ocs-y + oh / 2 + d * 0.2), radius: 0.1, fill: palette.mauve.transparentize(88%), stroke: (paint: palette.mauve.transparentize(40%), thickness: 1.2pt))
+  }
+  rect((ocs-x - ow / 2, ocs-y - oh / 2), (ocs-x + ow / 2, ocs-y + oh / 2), radius: 0.1, fill: palette.mauve.transparentize(78%), stroke: (paint: palette.mauve, thickness: 2pt))
+  content((ocs-x, ocs-y), t([16 台 OCS（微镜转向）], size: 14pt))
+  content((ocs-x, ocs-y + oh / 2 + 0.6), anchor: "south", t([左面第 k 条和右面第 k 条进同一台，第 k 个环闭合], size: 13pt, fill: palette.mauve.darken(10%)))
+
+  // ---------- the arithmetic ----------
+  let nx = ox + s + off.at(0) + 3.6
+  content((nx, oy + 3.4), anchor: "north-west", t([图里只画了左右这一对面。\ 上下、前后两对面同理：\ 3 对 × 16 台 = 48 台 OCS\ （96 条链路两两配对）\ \ 单台 OCS：136×136 端口\ 切一次光路：毫秒级], size: 13pt))
 })

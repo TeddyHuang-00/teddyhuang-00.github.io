@@ -1,43 +1,67 @@
-#import "../config.typ": *
-#import "../dependencies.typ": cetz
+#import "common.typ": *
 
 #show: typst-image
+#show: fig
 #let palette = get-theme-palette()
 
+// KV cache size against context length, linear axes, 0 .. 128k tokens.
+// Slopes are per-token bytes: 320 KiB (Llama 3 70B), 128 KiB (Llama 3 8B),
+// 68.6 KiB (DeepSeek-V3). At 128k they reach 40, 16 and 8.6 GiB. Two
+// reference lines: the 8B weights (16 GB) and a whole H100 (80 GB).
 #cetz.canvas({
   import cetz.draw: *
 
-  set-style(stroke: (paint: palette.text, cap: "round", join: "round", thickness: 2.4pt))
+  set-style(stroke: (paint: palette.text, cap: "round", join: "round", thickness: 2pt))
 
-  let x0 = 2.8
-  let x1 = 13.6
-  let y0 = 0
-  let y1 = 8.4
+  let x0 = 0
+  let x1 = 11.0
+  let ytop = 85.0
+  let yh = 8.0
   let ctx = 131072.0
-  let px(t) = x0 + t / ctx * (x1 - x0)
-  let py(g) = y0 + g / 85 * y1
+  let px(tk) = x0 + tk / ctx * (x1 - x0)
+  let py(g) = g / ytop * yh
 
   // axes
-  line((x0, y0), (x1 + 0.4, y0), mark: (end: "stealth"), stroke: (paint: palette.subtext0, thickness: 2pt))
-  line((x0, y0), (x0, y1 + 0.4), mark: (end: "stealth"), stroke: (paint: palette.subtext0, thickness: 2pt))
-  content(((x0 + x1) / 2, -0.5), anchor: "north", text(size: 17pt, fill: palette.subtext0, [context length]))
-  content((1.2, 4.4), anchor: "center", angle: 90deg, text(size: 17pt, fill: palette.subtext0, [KV cache]))
+  line((x0, 0), (x1 + 0.5, 0), mark: (end: "stealth"), stroke: (paint: palette.subtext0, thickness: 1.8pt))
+  line((x0, 0), (x0, yh + 0.4), mark: (end: "stealth"), stroke: (paint: palette.subtext0, thickness: 1.8pt))
+  content(((x0 + x1) / 2, -0.95), anchor: "north", t([上下文长度（词元）], size: 14pt, fill: palette.subtext0))
+  content((x0 - 1.4, yh / 2), anchor: "south", angle: 90deg, t([KV 缓存大小（GiB）], size: 14pt, fill: palette.subtext0))
 
-  line((x1, 0), (x1, -0.12), stroke: (paint: palette.subtext0, thickness: 2pt))
-  content((x1, -0.22), anchor: "north", text(size: 16pt, fill: palette.subtext0, [128k]))
+  for (tk, lab) in ((0, [0]), (65536, [64k]), (131072, [128k])) {
+    line((px(tk), 0), (px(tk), -0.15), stroke: (paint: palette.subtext0, thickness: 1.6pt))
+    content((px(tk), -0.25), anchor: "north", t(lab, size: 13pt, fill: palette.subtext0))
+  }
+  for g in (0, 20, 40, 60, 80) {
+    line((x0, py(g)), (x0 - 0.15, py(g)), stroke: (paint: palette.subtext0, thickness: 1.6pt))
+    content((x0 - 0.25, py(g)), anchor: "east", t(str(g), size: 13pt, fill: palette.subtext0))
+  }
 
-  // weights: one flat line, unchanged by context
-  let wy = py(74.5)
-  line((x0, wy), (x1, wy), stroke: (paint: palette.yellow, thickness: 2.6pt, dash: "dashed"))
-  content((x0 + 0.15, wy + 0.2), anchor: "south-west", text(size: 16pt, fill: palette.yellow, [weights]))
-  content((x1 - 0.1, wy + 0.2), anchor: "south-east", text(size: 16pt, fill: palette.yellow, [80 GB]))
+  // reference lines
+  let ref(g, body) = {
+    line((x0, py(g)), (x1, py(g)), stroke: (paint: palette.yellow, thickness: 2pt, dash: "dashed"))
+    content((x0 + 0.15, py(g) + 0.12), anchor: "south-west", t(body, size: 13pt, fill: palette.yellow.darken(15%)))
+  }
+  ref(80, [一张 H100 的全部显存 80 GB])
+  ref(16, [Llama 3 8B\ 权重 16 GB])
 
   // caches grow with every token
-  line((px(0), py(0)), (px(ctx), py(40)), stroke: (paint: palette.green, thickness: 2.8pt))
-  line((px(0), py(0)), (px(ctx), py(16)), stroke: (paint: palette.blue, thickness: 2.8pt))
-  line((px(0), py(0)), (px(ctx), py(8.6)), stroke: (paint: palette.mauve, thickness: 2.8pt))
+  let series = (
+    (40.0, palette.green, [Llama 3 70B], [每词元 320 KiB]),
+    (16.0, palette.blue, [Llama 3 8B], [每词元 128 KiB]),
+    (8.6, palette.mauve, [DeepSeek-V3], [每词元 68.6 KiB]),
+  )
+  for (g, col, name, per) in series {
+    line((px(0), py(0)), (px(ctx), py(g)), stroke: (paint: col, thickness: 3pt))
+    circle((px(ctx), py(g)), radius: 0.1, fill: col, stroke: none)
+  }
+  // labels to the right of the line ends, spread apart vertically
+  let lab(y, gy, col, name, per, gib) = {
+    content((x1 + 0.35, y), anchor: "west", t([#name #gib\ #per], size: 13pt, fill: col))
+  }
+  lab(py(40), 40, palette.green, [Llama 3 70B], [每词元 320 KiB], [40 GiB])
+  lab(py(16) + 0.45, 16, palette.blue, [Llama 3 8B], [每词元 128 KiB], [16 GiB])
+  lab(py(8.6) - 0.45, 8.6, palette.mauve, [DeepSeek-V3], [每词元 68.6 KiB], [8.6 GiB])
 
-  content((x1 - 0.1, py(40) + 0.1), anchor: "south-east", text(size: 16pt, fill: palette.green, [70B 320 KiB]))
-  content((x1 - 0.1, py(16) + 0.1), anchor: "south-east", text(size: 16pt, fill: palette.blue, [8B 128 KiB]))
-  content((x1 - 0.1, py(8.6) - 0.1), anchor: "north-east", text(size: 16pt, fill: palette.mauve, [V3 68.6 KiB]))
+  // where the 8B cache catches up with its own weights
+  circle((px(ctx), py(16)), radius: 0.2, fill: none, stroke: (paint: palette.red, thickness: 2pt))
 })

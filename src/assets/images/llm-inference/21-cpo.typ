@@ -1,49 +1,78 @@
-#import "../config.typ": *
-#import "../dependencies.typ": cetz
+#import "common.typ": *
 
 #show: typst-image
+#show: fig
 #let palette = get-theme-palette()
 
+// Left, pluggable: the electrical signal leaves the chip package, crosses the
+// board to the front panel, and only becomes light inside the module there
+// (about 22 dB of loss on the way). Right, CPO: optical engines sit on the
+// same package as the chip, the electrical path is a few cm (about 4 dB), and
+// fiber leaves the package directly.
 #cetz.canvas({
   import cetz.draw: *
 
-  set-style(stroke: (paint: palette.text, cap: "round", join: "round", thickness: 1.2pt))
+  set-style(stroke: (paint: palette.text, cap: "round", join: "round", thickness: 1.6pt))
 
-  let lab(x, y, body, anchor: "center", size: 18pt, col: palette.text) = content(
-    (x, y), anchor: anchor, text(size: size, fill: col, body),
-  )
-  let box(x, y, w, h, fill: palette.surface0, paint: palette.overlay0) = rect(
-    (x, y), (x + w, y + h), radius: 0.08, fill: fill, stroke: (paint: paint, thickness: 2pt),
-  )
-  let slot(x, y) = rect(
-    (x, y), (x + 1.5, y + 0.4), radius: 0.04,
-    fill: palette.peach.transparentize(72%), stroke: (paint: palette.peach, thickness: 1.4pt),
-  )
-
-  let cw = 4.6
-
-  // ---------- pluggable: optics pushed into cage slots ----------
-  box(0.8, 2.0, cw, cw, fill: palette.blue.transparentize(82%), paint: palette.blue)
-  lab(0.8 + cw / 2, 2.0 + cw / 2, [chip])
-
-  for k in range(8) {
-    slot(6.6, 2.05 + k * 0.6)
+  let chip(x, y, s) = {
+    rect((x, y), (x + s, y + s), radius: 0.08, fill: palette.blue.transparentize(80%), stroke: (paint: palette.blue, thickness: 2pt))
+    content((x + s / 2, y + s / 2), t([交换\ 芯片], size: 14pt))
   }
-  // cage outline: the slots sit outside the package
-  rect((6.25, 1.95), (8.45, 6.85), radius: 0.1, fill: none, stroke: (paint: palette.overlay0, thickness: 1.2pt, dash: "dashed"))
+  let engine(x, y, w, h) = rect((x, y), (x + w, y + h), radius: 0.05, fill: palette.peach.transparentize(45%), stroke: (paint: palette.peach, thickness: 1.4pt))
 
-  lab(0.8, 7.4, [pluggable], anchor: "west", col: palette.peach)
-  lab(4.6, 0.9, [22 dB], size: 26pt, col: palette.peach)
-
-  // ---------- co-packaged: optics on the same package ----------
-  box(11.6, 2.0, cw, cw, fill: palette.blue.transparentize(82%), paint: palette.blue)
-  lab(11.6 + cw / 2, 2.0 + cw / 2, [chip])
-
-  for k in range(8) {
-    slot(16.4, 2.05 + k * 0.6)
+  // ---------- pluggable ----------
+  let pw = 9.0
+  content((0, 6.4), anchor: "south-west", t([可插拔光模块], size: 16pt, fill: palette.peach.darken(15%)))
+  // board
+  rect((0, 0), (pw, 6.0), radius: 0.12, fill: palette.surface0.transparentize(40%), stroke: (paint: palette.overlay1, thickness: 1.2pt))
+  content((0.2, 5.8), anchor: "north-west", t([电路板], size: 12pt, fill: palette.subtext0))
+  // package
+  rect((0.8, 1.6), (4.0, 4.8), radius: 0.12, fill: none, stroke: (paint: palette.overlay1, thickness: 1.4pt, dash: "dashed"))
+  chip(1.3, 2.1, 2.2)
+  content((2.4, 4.9), anchor: "south", t([芯片封装], size: 12pt, fill: palette.subtext0))
+  // modules at the front panel
+  let fx = pw - 1.5
+  for k in range(4) {
+    let y = 1.0 + k * 1.1
+    engine(fx, y, 1.3, 0.75)
+    line((3.55, 3.2 - 0.45 + k * 0.3), (fx - 0.05, y + 0.37), stroke: (paint: palette.blue, thickness: 1.4pt))
+    line((fx + 1.35, y + 0.37), (pw + 0.9, y + 0.37), stroke: (paint: palette.sapphire, thickness: 2pt))
   }
-  rect((11.3, 1.7), (18.2, 6.9), radius: 0.14, fill: none, stroke: (paint: palette.green, thickness: 2pt))
+  line((pw, 0), (pw, 6.0), stroke: (paint: palette.text, thickness: 2.4pt))
+  content((pw - 0.1, 6.05), anchor: "south-east", t([前面板], size: 12pt, fill: palette.subtext0))
+  content((pw / 2, -0.25), anchor: "north", t([电信号要走过整块板：约 22 dB 损耗], size: 13pt, fill: palette.red))
 
-  lab(11.6, 7.4, [CPO], anchor: "west", col: palette.green)
-  lab(16.4, 0.9, [4 dB], size: 26pt, col: palette.green)
+  // ---------- CPO ----------
+  let ox = pw + 2.6
+  content((ox, 6.4), anchor: "south-west", t([共封装光学 CPO], size: 16pt, fill: palette.green.darken(10%)))
+  rect((ox, 0), (ox + pw, 6.0), radius: 0.12, fill: palette.surface0.transparentize(40%), stroke: (paint: palette.overlay1, thickness: 1.2pt))
+  content((ox + 0.2, 5.8), anchor: "north-west", t([电路板], size: 12pt, fill: palette.subtext0))
+  // package with engines around the chip
+  let px0 = ox + 0.8
+  rect((px0, 1.0), (px0 + 4.6, 5.4), radius: 0.12, fill: none, stroke: (paint: palette.green, thickness: 2pt))
+  chip(px0 + 1.2, 2.1, 2.2)
+  content((px0 + 1.75, 1.15), anchor: "south", t([同一个封装], size: 12pt, fill: palette.green.darken(10%)))
+  for k in range(4) {
+    let y = 1.35 + k * 0.95
+    engine(px0 + 3.65, y, 0.7, 0.7)
+    line((px0 + 3.42, 2.45 + k * 0.5), (px0 + 3.63, y + 0.35), stroke: (paint: palette.blue, thickness: 1.4pt))
+    line((px0 + 4.4, y + 0.35), (ox + pw + 0.9, y + 0.35), stroke: (paint: palette.sapphire, thickness: 2pt))
+  }
+  line((ox + pw, 0), (ox + pw, 6.0), stroke: (paint: palette.text, thickness: 2.4pt))
+  content((ox + pw - 0.1, 6.05), anchor: "south-east", t([前面板], size: 12pt, fill: palette.subtext0))
+  content((ox + pw / 2, -0.25), anchor: "north", t([电信号只走几厘米：约 4 dB 损耗], size: 13pt, fill: palette.green.darken(10%)))
+
+  // legend
+  let ly = -1.45
+  let item(x, body, col, kind) = {
+    if kind == "box" {
+      rect((x, ly - 0.2), (x + 0.5, ly + 0.2), fill: col.transparentize(45%), stroke: (paint: col, thickness: 1.2pt))
+    } else {
+      line((x, ly), (x + 0.5, ly), stroke: (paint: col, thickness: if kind == "fiber" { 2pt } else { 1.4pt }))
+    }
+    content((x + 0.7, ly), anchor: "west", t(body, size: 12pt))
+  }
+  item(0, [电光转换（光模块 / 光引擎）], palette.peach, "box")
+  item(8.6, [电信号], palette.blue, "wire")
+  item(12.2, [光纤], palette.sapphire, "fiber")
 })

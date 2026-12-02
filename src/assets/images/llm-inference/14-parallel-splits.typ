@@ -1,73 +1,93 @@
-#import "../config.typ": *
-#import "../dependencies.typ": cetz
+#import "common.typ": *
 
 #show: typst-image
+#show: fig
 #let palette = get-theme-palette()
 
-// One model, four ways to cut it. The block is a stack of four layer bands;
-// each colour is one split.
+// Five ways to split, one row each. Every row draws the same two things:
+// the input (a stack of requests, or one long request) and the model (rows =
+// layers, columns = width; the EP model shows each layer as four experts).
+// Dark = what one card holds; light = what other cards hold. The right column
+// is the communication each split needs per step (inference, forward only).
 #cetz.canvas({
   import cetz.draw: *
 
-  set-style(stroke: (paint: palette.text, cap: "round", join: "round", thickness: 2.4pt))
+  set-style(stroke: (paint: palette.text, cap: "round", join: "round", thickness: 1.4pt))
 
-  let x0 = 6.0
-  let y0 = 2.4
-  let s = 9.0
-  let band = s / 4
+  let on = palette.blue
+  let mine(c) = c.transparentize(35%)
+  let other = palette.overlay0.transparentize(75%)
+  let edge = palette.overlay1
 
-  // the stack of layers
-  for k in range(4) {
-    rect(
-      (x0, y0 + k * band),
-      (x0 + s, y0 + (k + 1) * band),
-      fill: if calc.odd(k) { palette.surface1.transparentize(30%) } else { palette.surface0.transparentize(30%) },
-      stroke: (paint: palette.overlay0, thickness: 1pt),
-    )
+  let pitch = 2.3
+  let ix = 5.4 // input glyph
+  let mx = 7.9 // model block
+  let mw = 3.0
+  let mh = 1.6
+  let tx = 11.6 // traffic column
+
+  content((ix + 0.8, 1.25), anchor: "south", t([输入], size: 13pt, fill: palette.subtext0))
+  content((mx + mw / 2, 1.25), anchor: "south", t([模型], size: 13pt, fill: palette.subtext0))
+  content((tx, 1.25), anchor: "south-west", t([每一步要搬什么], size: 13pt, fill: palette.subtext0))
+
+  // input glyphs
+  let batch(y, held) = {
+    for k in range(4) {
+      let yy = y + 0.6 - k * 0.4
+      rect((ix, yy - 0.14), (ix + 1.2, yy + 0.14), radius: 0.04, fill: if held.contains(k) { mine(on) } else { other }, stroke: (paint: edge, thickness: 0.8pt))
+    }
   }
-  rect((x0, y0), (x0 + s, y0 + s), stroke: (paint: palette.text, thickness: 2.4pt))
-
-  // DP: cut the batch (blue, dashed, across)
-  line((x0, y0 + 1.1), (x0 + s, y0 + 1.1),
-    stroke: (paint: palette.blue, thickness: 4pt, dash: "dashed"))
-
-  // TP: cut the width (green, dashed, down)
-  line((x0 + s / 2, y0), (x0 + s / 2, y0 + s),
-    stroke: (paint: palette.green, thickness: 4pt, dash: "dashed"))
-
-  // PP: cut the layers (mauve, solid, through the middle)
-  line((x0, y0 + s / 2), (x0 + s, y0 + s / 2),
-    stroke: (paint: palette.mauve, thickness: 5pt))
-
-  // EP: carve out a grid of experts, inside one layer band so nothing straddles
-  for i in range(3) {
-    for j in range(2) {
-      rect(
-        (11.55 + i * 1.07, 4.78 + j * 1.07),
-        (12.5 + i * 1.07, 5.73 + j * 1.07),
-        fill: palette.peach.transparentize(35%),
-        stroke: (paint: palette.peach, thickness: 2.4pt),
-      )
+  let seq(y, held) = {
+    // one long request, cut along its length
+    for k in range(4) {
+      let x0 = ix + k * 0.42
+      rect((x0, y - 0.16), (x0 + 0.42, y + 0.16), fill: if held.contains(k) { mine(on) } else { other }, stroke: (paint: edge, thickness: 0.8pt))
     }
   }
 
-  // legend, bottom left
-  let lab(y, body, col) = content((1.9, y), anchor: "west", text(size: 19pt, fill: col, body))
+  // model block: 3 layers × 3 width slices
+  let grid(y, pick) = {
+    for r in range(3) {
+      for c in range(3) {
+        let x0 = mx + c * mw / 3
+        let y1 = y + mh / 2 - r * mh / 3
+        rect((x0, y1 - mh / 3), (x0 + mw / 3, y1), fill: if pick(r, c) { mine(on) } else { other }, stroke: (paint: edge, thickness: 0.8pt))
+      }
+    }
+  }
+  // EP block: 3 layers × 4 experts
+  let experts(y, pick) = {
+    for r in range(3) {
+      for c in range(4) {
+        let x0 = mx + c * mw / 4
+        let y1 = y + mh / 2 - r * mh / 3
+        rect((x0 + 0.06, y1 - mh / 3 + 0.06), (x0 + mw / 4 - 0.06, y1 - 0.06), radius: 0.04, fill: if pick(r, c) { mine(on) } else { other }, stroke: (paint: edge, thickness: 0.8pt))
+      }
+    }
+  }
+
   let rows = (
-    ("DP", "batch", palette.blue),
-    ("TP", "width", palette.green),
-    ("PP", "layers", palette.mauve),
-    ("EP", "experts", palette.peach),
+    ([数据并行 DP], [切请求], "batch", (0, 1), (r, c) => true, [无稳态通信\ 代价：权重整份复制]),
+    ([张量并行 TP], [切宽度], "batch", (0, 1, 2, 3), (r, c) => c == 0, [每层 2 次 all-reduce\ 次数 = 层数，必须在机内]),
+    ([流水线并行 PP], [切层], "batch", (0, 1, 2, 3), (r, c) => r == 0, [每个阶段边界发一次激活\ 能跨机，代价是气泡]),
+    ([专家并行 EP], [切专家], "batch", (0, 1, 2, 3), (r, c) => c == 1, [每个 MoE 层 2 次 all-to-all\ 量随请求数涨]),
+    ([上下文并行 CP], [切序列], "seq", (1,), (r, c) => true, [每层 KV 块绕环转一圈\ 只在预填充时有用]),
   )
-  for (i, (name, dim, col)) in rows.enumerate() {
-    let y = 6.1 - i * 1.15
-    if name == "TP" {
-      line((1.05, y - 0.32), (1.05, y + 0.32), stroke: (paint: col, thickness: 4pt, dash: "dashed"))
-    } else if name == "EP" {
-      rect((0.75, y - 0.16), (1.35, y + 0.16), fill: col.transparentize(35%), stroke: (paint: col, thickness: 2.4pt))
-    } else {
-      line((0.65, y), (1.45, y), stroke: (paint: col, thickness: 4pt, dash: if name == "DP" { "dashed" } else { none }))
-    }
-    lab(y, name + " " + dim, col)
+
+  for (i, (name, what, kind, held, pick, traffic)) in rows.enumerate() {
+    let y = -i * pitch
+    content((0, y + 0.25), anchor: "west", t(name, size: 16pt))
+    content((0, y - 0.4), anchor: "west", t(what, size: 13pt, fill: palette.subtext0))
+    if kind == "batch" { batch(y, held) } else { seq(y, held) }
+    if name == [专家并行 EP] { experts(y, pick) } else { grid(y, pick) }
+    content((tx, y), anchor: "west", t(traffic, size: 13pt))
   }
+
+  // legend
+  let ly = -5 * pitch + 0.75
+  rect((0, ly - 0.2), (0.5, ly + 0.2), fill: mine(on), stroke: (paint: edge, thickness: 0.8pt))
+  content((0.7, ly), anchor: "west", t([一张卡负责的部分], size: 13pt))
+  rect((5.6, ly - 0.2), (6.1, ly + 0.2), fill: other, stroke: (paint: edge, thickness: 0.8pt))
+  content((6.3, ly), anchor: "west", t([其他卡负责的部分], size: 13pt))
+  content((0, ly - 0.5), anchor: "north-west", t([输入：竖着叠的每一条是一个请求，CP 那一行是一个长请求切成四段。\ 模型：行是层，列是层内宽度；EP 那一格里每层画成 4 个专家。], size: 12pt, fill: palette.subtext0))
 })

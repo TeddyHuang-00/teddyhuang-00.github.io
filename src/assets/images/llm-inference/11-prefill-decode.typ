@@ -1,69 +1,76 @@
-#import "../config.typ": *
-#import "../dependencies.typ": cetz
+#import "common.typ": *
 
 #show: typst-image
+#show: fig
 #let palette = get-theme-palette()
 
+// Top: prefill multiplies a tall input (one row per prompt token) by the d×d
+// weights. Middle: decode multiplies a single row by the same weights. The
+// weights are read in full both times. Bottom: the timeline the user sees.
 #cetz.canvas({
   import cetz.draw: *
 
   set-style(stroke: (paint: palette.text, cap: "round", join: "round", thickness: 1.6pt))
 
-  // left: the whole prompt at once
-  rect(
-    (0, -1.75),
-    (7, 1.75),
-    radius: 0.12cm,
-    fill: palette.blue.transparentize(80%),
-    stroke: (paint: palette.blue, thickness: 2.4pt),
-  )
-  content((3.5, 0), text(size: 23pt, fill: palette.text, "prompt"))
-  content((3.5, -1.95), anchor: "north", text(size: 16pt, fill: palette.text, "1 step"))
+  let d = 2.6 // weight matrix side
+  let wcol = palette.yellow
+  let pcol = palette.blue
+  let dcol = palette.peach
 
-  line((7.15, 0), (8.75, 0), mark: (end: "stealth"), stroke: (paint: palette.text, thickness: 2pt))
-
-  // right: one token per step, one after another
-  for i in range(5) {
-    let x = 8.9 + i * 1.85
-    rect(
-      (x, -0.75),
-      (x + 1.4, 0.75),
-      radius: 0.1cm,
-      fill: palette.peach.transparentize(70%),
-      stroke: (paint: palette.peach, thickness: 1.8pt),
-    )
-    if i < 4 {
-      line((x + 1.45, 0), (x + 1.82, 0), mark: (end: "stealth"), stroke: (paint: palette.text, thickness: 1.4pt))
-    }
+  let mat(x, y, w, h, col, body) = {
+    rect((x, y - h), (x + w, y), fill: col.transparentize(78%), stroke: (paint: col, thickness: 2pt))
+    content((x + w / 2, y - h / 2), t(body, size: 13pt))
   }
-  content((13.3, -0.95), anchor: "north", text(size: 16pt, fill: palette.text, "1 token"))
+  let op(x, y, s) = content((x, y), t(s, size: 22pt, fill: palette.subtext0))
 
-  // timeline
-  rect(
-    (0, -5.15),
-    (7, -4.45),
-    fill: palette.blue.transparentize(70%),
-    stroke: (paint: palette.blue, thickness: 1.6pt),
-  )
+  // ---- prefill
+  let y = 0
+  let rows = 3.2
+  content((-0.2, y + 0.3), anchor: "south-west", t([预填充：整段提示词一次算完], size: 16pt, fill: pcol))
+  mat(0, y, 1.0, rows, pcol, [])
+  content((0.5, y - rows / 2), t([n\ 行], size: 14pt))
+  op(1.6, y - rows / 2, [×])
+  mat(2.2, y - (rows - d) / 2, d, d, wcol, [权重\ d×d])
+  op(5.4, y - rows / 2, [=])
+  mat(6.0, y, 1.0, rows, pcol, [])
+  content((6.5, y - rows / 2), t([n\ 行], size: 14pt))
+  content((7.5, y - rows / 2), anchor: "west", t([读一遍权重\ 算 n 个词元], size: 14pt, fill: pcol))
+
+  // ---- decode
+  let y2 = -4.6
+  content((-0.2, y2 + 0.3), anchor: "south-west", t([解码：每次只算一个新词元], size: 16pt, fill: dcol.darken(10%)))
+  let rh = 0.32
+  mat(0, y2 - (d - rh) / 2, 1.0, rh, dcol, [])
+  content((0.5, y2 - (d - rh) / 2 + 0.3), anchor: "south", t([1 行], size: 13pt))
+  op(1.6, y2 - d / 2, [×])
+  mat(2.2, y2, d, d, wcol, [权重\ d×d])
+  op(5.4, y2 - d / 2, [=])
+  mat(6.0, y2 - (d - rh) / 2, 1.0, rh, dcol, [])
+  content((7.5, y2 - d / 2), anchor: "west", t([同样读一遍权重\ 只算 1 个词元], size: 14pt, fill: dcol.darken(10%)))
+
+  // ---- timeline
+  let ty = -10.1
+  let th = 0.6
+  content((-0.2, ty + 1.75), anchor: "south-west", t([屏幕前感受到的两段等待], size: 16pt, fill: palette.subtext0))
+  let pw = 4.2
+  rect((0, ty), (pw, ty + th), fill: pcol.transparentize(70%), stroke: (paint: pcol, thickness: 1.6pt))
+  content((pw / 2, ty + th / 2), t([预填充], size: 13pt))
+  let sw = 0.62
   for i in range(9) {
-    let x = 7.5 + i * 1.15
-    rect(
-      (x, -5.15),
-      (x + 1.05, -4.45),
-      fill: palette.peach.transparentize(78%),
-      stroke: (paint: palette.peach, thickness: 1.4pt),
-    )
+    let x = pw + 0.12 + i * (sw + 0.1)
+    rect((x, ty), (x + sw, ty + th), fill: dcol.transparentize(70%), stroke: (paint: dcol, thickness: 1.4pt))
   }
+  let tend = pw + 0.12 + 9 * (sw + 0.1)
+  line((0, ty - 0.25), (tend + 0.4, ty - 0.25), mark: (end: "stealth"), stroke: (paint: palette.subtext0, thickness: 1.2pt))
+  content((tend + 0.5, ty - 0.25), anchor: "west", t([时间], size: 13pt, fill: palette.subtext0))
 
-  // first token
-  line((7.25, -3.55), (7.25, -5.5), stroke: (paint: palette.green, thickness: 1.4pt, dash: "dashed"))
-  content((7.4, -3.5), anchor: "north-west", text(size: 16pt, fill: palette.green, "first token"))
-
-  // gap between tokens
-  let gx0 = 7.5 + 2 * 1.15
-  let gx1 = gx0 + 1.05
-  line((gx0, -5.35), (gx0, -5.8), stroke: (paint: palette.peach, thickness: 1.3pt))
-  line((gx1, -5.35), (gx1, -5.8), stroke: (paint: palette.peach, thickness: 1.3pt))
-  line((gx0, -5.8), (gx1, -5.8), stroke: (paint: palette.peach, thickness: 1.3pt))
-  content(((gx0 + gx1) / 2, -5.95), anchor: "north", text(size: 16pt, fill: palette.peach, "token gap"))
+  // TTFT bracket (above)
+  let br(a, b, yb, up, col, body) = {
+    let s = if up { 1 } else { -1 }
+    line((a, yb), (a, yb + s * 0.25), (b, yb + s * 0.25), (b, yb), stroke: (paint: col, thickness: 1.3pt))
+    content(((a + b) / 2, yb + s * 0.35), anchor: if up { "south" } else { "north" }, t(body, size: 13pt, fill: col))
+  }
+  br(0, pw + 0.06, ty + th + 0.1, true, pcol, [首字延迟 TTFT（还要加上排队）])
+  let g0 = pw + 0.12 + 3 * (sw + 0.1)
+  br(g0, g0 + sw, ty - 0.4, false, dcol.darken(10%), [每词元耗时 TPOT：相邻两个词元的间隔])
 })

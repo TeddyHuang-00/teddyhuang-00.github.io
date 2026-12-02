@@ -1,52 +1,53 @@
-#import "../config.typ": *
-#import "../dependencies.typ": cetz
+#import "common.typ": *
 
 #show: typst-image
+#show: fig
 #let palette = get-theme-palette()
 
+// Left: one hour of an 8×H100 group, $49.28 rent + $1.18 electricity.
+// Right: $ per million output tokens against group throughput, using the
+// four rows of the table in the text (500/1000/2000/4000 tok/s).
 #cetz.canvas({
   import cetz.draw: *
 
-  set-style(stroke: (paint: palette.text, cap: "round", join: "round", thickness: 1.2pt))
+  set-style(stroke: (paint: palette.text, cap: "round", join: "round", thickness: 1.4pt))
 
-  let lab(x, y, body, anchor: "center", size: 18pt, col: palette.text) = content(
-    (x, y), anchor: anchor, text(size: size, fill: col, body),
-  )
+  // ---------- left: the hourly bill ----------
+  let bx = 0
+  let bw = 1.6
+  let bh = 6.0
+  let total = 50.46
+  let hr = 49.28 / total * bh
+  let he = 1.18 / total * bh
+  content((bx, bh + 0.55), anchor: "south-west", t([8 卡一组\ 每小时 50.46 美元], size: 14pt))
+  rect((bx, 0), (bx + bw, hr), fill: palette.blue.transparentize(30%), stroke: none)
+  rect((bx, hr), (bx + bw, hr + calc.max(he, 0.1)), fill: palette.red, stroke: none)
+  content((bx + bw + 0.3, hr / 2), anchor: "west", t([GPU 租金\ 49.28 美元\ 97.7%], size: 13pt, fill: palette.blue))
+  line((bx + bw + 0.05, hr + 0.07), (bx + bw + 0.3, hr - 0.45), stroke: (paint: palette.red, thickness: 1.2pt))
+  content((bx + bw + 0.35, hr - 0.45), anchor: "west", t([电费 1.18 美元，2.3%], size: 13pt, fill: palette.red))
 
-  // ---------- left: the bill, GPU vs optics ----------
-  let bx = 0.8
-  let bw = 10.4
-  let by = 4.2
-  let bh = 2.0
-  // 2% of bw is ~5.9pt of fill; floor it at 8.5pt so the block stays visible.
-  let pw = calc.max(bw * 0.02, 0.30)
-  let gap = 0.06
+  // ---------- right: cost against throughput ----------
+  let x0 = 10.4
+  let gw = 10.0
+  let gh = 6.0
+  let px(tp) = x0 + tp / 4400 * gw
+  let py(c) = c / 30 * gh
+  line((x0, 0), (x0 + gw + 0.3, 0), mark: (end: "stealth"), stroke: (paint: palette.subtext0, thickness: 1.4pt))
+  line((x0, 0), (x0, gh + 0.4), mark: (end: "stealth"), stroke: (paint: palette.subtext0, thickness: 1.4pt))
+  content((x0 - 0.2, gh + 0.55), anchor: "south-west", t([每百万词元成本（美元）], size: 13pt, fill: palette.subtext0))
+  content((x0 + gw / 2, -0.85), anchor: "north", t([整组输出吞吐（token/s）], size: 13pt, fill: palette.subtext0))
 
-  let blue-w = bw - pw - gap
-
-  line((bx, by), (bx + blue-w, by), (bx + blue-w, by + bh), (bx, by + bh), close: true,
-    fill: palette.blue, stroke: (paint: palette.blue, thickness: 1.2pt))
-  line((bx + bw - pw, by), (bx + bw, by), (bx + bw, by + bh), (bx + bw - pw, by + bh), close: true,
-    fill: palette.red, stroke: (paint: palette.red, thickness: 1.2pt))
-
-  lab(bx + blue-w / 2, by + bh / 2, [GPU 100%], size: 20pt, col: palette.base)
-
-  // label sits straight under the sliver so it clearly points at it
-  line((bx + bw - pw / 2, by), (bx + bw - pw / 2, 3.75),
-    stroke: (paint: palette.overlay1, thickness: 1.2pt))
-  lab(bx + bw - pw / 2, 3.4, [optics 2%], size: 20pt, col: palette.red)
-
-  // ---------- right: cost falls as time goes on ----------
-  let x0 = 15.2
-  let y0 = 3.2
-  line((x0, y0), (21.2, y0), stroke: (paint: palette.overlay0, thickness: 1.2pt))
-  line((x0, y0), (x0, 7.6), stroke: (paint: palette.overlay0, thickness: 1.2pt))
-
-  bezier((x0 + 0.2, 7.3), (20.9, 3.5), (x0 + 1.4, 4.0), (18.4, 3.5),
-    stroke: (paint: palette.blue, thickness: 2.6pt))
-
-  lab(x0 + 0.2, 7.9, [\$ per M token], anchor: "west")
-  lab(18.2, 2.75, [time], anchor: "center")
-  lab(x0 + 0.7, 7.15, [28], anchor: "west", size: 24pt)
-  lab(20.5, 4.1, [3.5], anchor: "east", size: 24pt)
+  // the hyperbola, then the four table points
+  let curve = range(0, 41).map(i => {
+    let tp = 480 + i * (4300 - 480) / 40
+    (px(tp), py(14000 / tp))
+  })
+  line(..curve, stroke: (paint: palette.blue, thickness: 2.4pt))
+  for (tp, c) in ((500, 28.0), (1000, 14.0), (2000, 7.0), (4000, 3.5)) {
+    circle((px(tp), py(c)), radius: 0.12, fill: palette.blue, stroke: none)
+    content((px(tp) + 0.2, py(c) + 0.15), anchor: "south-west", t(str(c), size: 13pt))
+    line((px(tp), 0), (px(tp), -0.15), stroke: (paint: palette.subtext0, thickness: 1.4pt))
+    content((px(tp), -0.25), anchor: "north", t(str(tp), size: 12pt, fill: palette.subtext0))
+  }
+  content((px(2600), py(16)), anchor: "west", t([吞吐翻倍，\ 成本减半], size: 13pt, fill: palette.blue))
 })

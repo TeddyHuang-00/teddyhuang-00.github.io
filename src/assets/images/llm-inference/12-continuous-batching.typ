@@ -1,59 +1,120 @@
-#import "../config.typ": *
-#import "../dependencies.typ": cetz
+#import "common.typ": *
 
 #show: typst-image
+#show: fig
 #let palette = get-theme-palette()
 
+// Rows are the four seats of a batch, columns are steps, and a column's width
+// is how long that step takes. Blue = one output token; purple = a newcomer's
+// prompt (prefill); dashed = a seat that is idle or stalled.
+//   top:    static batching, finished seats sit empty until the batch ends
+//   middle: continuous batching, a freed seat is refilled at once, but the
+//           newcomer's whole prompt makes that one step long for everybody
+//   bottom: chunked prefill, the prompt is cut into three pieces, one per step
 #cetz.canvas({
   import cetz.draw: *
 
-  set-style(stroke: (paint: palette.text, cap: "round", join: "round", thickness: 1.6pt))
+  set-style(stroke: (paint: palette.text, cap: "round", join: "round", thickness: 1.4pt))
 
-  let x0 = 1.8
-  let x1 = 16.8
+  let u = 0.78
+  let sh = 0.46
+  let sg = 0.12
+  let dcol = palette.blue
+  let pcol = palette.mauve
 
-  let bar(a, b, y, col, h: 0.62) = rect(
-    (a, y - h / 2),
-    (b, y + h / 2),
-    radius: 0.06cm,
-    fill: col.transparentize(72%),
-    stroke: (paint: col, thickness: 1.6pt),
-  )
-  let ghost(a, b, y, h: 0.62) = rect(
-    (a, y - h / 2),
-    (b, y + h / 2),
-    radius: 0.06cm,
-    fill: palette.surface0,
-    stroke: (paint: palette.overlay0, thickness: 1pt, dash: "dashed"),
-  )
-  let lane(y, label) = content((1.45, y), anchor: "east", text(size: 18pt, fill: palette.text, label))
-
-  // ---- static: everything waits for the slowest
-  lane(0, "static")
-  bar(x0, 8.4, 0.75, palette.peach)
-  ghost(8.4, x1, 0.75)
-  bar(x0, 11.6, 0, palette.peach)
-  ghost(11.6, x1, 0)
-  bar(x0, x1, -0.75, palette.peach)
-
-  // ---- continuous: someone leaves, someone enters
-  lane(-3.0, "continuous")
-  bar(x0, 9.0, -2.25, palette.blue)
-  bar(4.6, 12.4, -3.0, palette.blue)
-  bar(7.4, x1, -3.75, palette.blue)
-
-  // ---- chunked: one long bar cut into four
-  lane(-6.0, "chunked")
-  let pieces = ((x0, 5.0), (5.5, 8.7), (9.2, 12.4), (12.9, 16.2))
-  for (a, b) in pieces {
-    bar(a, b, -5.6, palette.mauve, h: 0.9)
+  // kinds: "d" decode, "p" whole prefill, "c1".."c3" a prefill chunk, "w" stalled
+  // after a decode, "-" empty seat. A seat cell may carry a request letter.
+  let cell(x, y, w, kind, letter) = {
+    let y0 = y - sh / 2
+    let y1 = y + sh / 2
+    if kind == "d" or kind == "dw" {
+      rect((x + 0.04, y0), (x + u - 0.04, y1), radius: 0.05, fill: dcol.transparentize(65%), stroke: (paint: dcol, thickness: 1.2pt))
+      if kind == "dw" {
+        rect((x + u + 0.04, y0), (x + w - 0.04, y1), radius: 0.05, fill: none, stroke: (paint: palette.overlay0, thickness: 1pt, dash: "dashed"))
+      }
+    } else if kind == "p" {
+      rect((x + 0.04, y0), (x + w - 0.04, y1), radius: 0.05, fill: pcol.transparentize(55%), stroke: (paint: pcol, thickness: 1.6pt))
+    } else if kind.starts-with("c") {
+      rect((x + 0.04, y0), (x + w - 0.04, y1), radius: 0.05, fill: pcol.transparentize(70%), stroke: (paint: pcol, thickness: 1.4pt))
+      content((x + w / 2, y), t((if letter != none { letter + " " } else { "" }) + kind.slice(1) + "/3", size: 10pt, fill: pcol.darken(20%)))
+    } else if kind == "-" {
+      rect((x + 0.04, y0), (x + w - 0.04, y1), radius: 0.05, fill: none, stroke: (paint: palette.overlay0, thickness: 1pt, dash: "dashed"))
+    }
+    if letter != none and not kind.starts-with("c") {
+      content((x + 0.2, y), anchor: "west", t(letter, size: 10pt, fill: palette.text))
+    }
   }
-  for (a, b) in ((5.15, 5.4), (8.85, 9.1), (12.55, 12.8)) {
-    bar(a, b, -6.75, palette.blue)
-  }
-  bar(x0, 1.3, -6.75, palette.blue)
 
-  // ---- time
-  line((x0, -7.4), (x1, -7.4), mark: (end: "stealth"), stroke: (paint: palette.subtext0, thickness: 1.4pt))
-  content((x1 - 0.1, -7.55), anchor: "north-east", text(size: 16pt, fill: palette.subtext0, "time"))
+  // widths: one entry per step, in units of u
+  // seats: one list per seat, one (kind, letter) per step
+  let panel(y0, title, widths, seats) = {
+    content((0, y0 + 0.55), anchor: "south-west", t(title, size: 15pt))
+    for (r, seat) in seats.enumerate() {
+      let y = y0 - r * (sh + sg)
+      let x = 0
+      for (k, (kind, letter)) in seat.enumerate() {
+        let w = widths.at(k) * u
+        cell(x, y, w, kind, letter)
+        x += w
+      }
+    }
+  }
+
+  let D = ("d", none)
+  let E = ("-", none)
+  let DW = ("dw", none)
+
+  // ---- static
+  panel(
+    0,
+    [整批处理：先完事的座位空等到最慢那条结束],
+    (1,) * 10,
+    (
+      (("d", "A"), D, D, D) + (E,) * 6,
+      (("d", "B"),) + (D,) * 9,
+      (("d", "C"),) + (D,) * 6 + (E,) * 3,
+      (("d", "D"),) + (D,) * 9,
+    ),
+  )
+
+  // ---- continuous
+  panel(
+    -3.6,
+    [连续批处理：空位马上补人，但新人的整段输入让这一步变长],
+    (1, 1, 1, 1, 3, 1, 1, 3, 1, 1),
+    (
+      (("d", "A"), D, D, D, ("p", "E"), D, D, DW, D, D),
+      (("d", "B"), D, D, D, DW, D, D, DW, D, D),
+      (("d", "C"), D, D, D, DW, D, D, ("p", "F"), D, D),
+      (("d", "D"), D, D, D, DW, D, D, DW, D, D),
+    ),
+  )
+
+  // ---- chunked
+  panel(
+    -7.2,
+    [分块预填充：整段输入切成三块，每步只带一块],
+    (1, 1, 1, 1, 1.5, 1.5, 1.5, 1.5, 1.5, 1.5),
+    (
+      (("d", "A"), D, D, D, ("c1", "E"), ("c2", "E"), ("c3", "E"), DW, DW, DW),
+      (("d", "B"), D, D, D, DW, DW, DW, DW, DW, DW),
+      (("d", "C"), D, D, D, DW, DW, DW, ("c1", "F"), ("c2", "F"), ("c3", "F")),
+      (("d", "D"), D, D, D, DW, DW, DW, DW, DW, DW),
+    ),
+  )
+
+  // time axis
+  let ay = -7.2 - 3 * (sh + sg) - 0.55
+  line((0, ay), (14 * u + 0.3, ay), mark: (end: "stealth"), stroke: (paint: palette.subtext0, thickness: 1.2pt))
+  content((14 * u + 0.45, ay), anchor: "west", t([时间], size: 13pt, fill: palette.subtext0))
+
+  // legend
+  let ly = ay - 0.8
+  let sw(x, fill, paint, dash, body) = {
+    rect((x, ly - 0.2), (x + 0.55, ly + 0.2), radius: 0.05, fill: fill, stroke: (paint: paint, thickness: 1.2pt, dash: dash))
+    content((x + 0.7, ly), anchor: "west", t(body, size: 12pt))
+  }
+  sw(0, dcol.transparentize(65%), dcol, none, [出一个词元])
+  sw(3.3, pcol.transparentize(55%), pcol, none, [新请求的整段输入])
+  sw(8.2, none, palette.overlay0, "dashed", [空着或干等])
 })
