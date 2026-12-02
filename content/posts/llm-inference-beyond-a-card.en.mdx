@@ -86,6 +86,14 @@ The other four: **tensor parallelism (TP)** cuts the width $h$, **pipeline paral
 
 Megatron-LM splits the MLP's first GEMM by columns, $A=[A_1,\dots,A_t]$, and each card computes its own $Y_i=\mathrm{GeLU}(XA_i)$. GeLU is element-wise, so each card can finish it locally without syncing first[^c-megatron-1909]. The second GEMM is split by rows; each card gets a partial sum $Y_iB_i$, and an all-reduce has to sum them before dropout[^c-megatron-1909].
 
+<Typst filePath="src/assets/images/llm-inference/tp-split.typ" i18n>
+  Tensor parallelism of the MLP across two GPUs, one GPU per row. Every GPU has the full input X.
+  The first weight A is cut by columns: each GPU takes one column, computes its own slice of Y, and
+  applies GeLU locally with no sync. The second weight B is cut by rows, so each GPU produces a
+  full-size partial sum. One all-reduce adds the two partial sums, and every GPU ends up with the
+  same Z.
+</Typst>
+
 Attention uses the same trick: the Q, K, V projections are split by columns, each card getting $1/t$ of the heads, and the output projection is split by rows. So each layer's forward pass has two all-reduces, one after the attention output projection and one after the MLP's second GEMM; training adds two more in the backward pass, which is the often-quoted four per layer. Inference runs forward only and pays two per layer[^c-megatron].
 
 Column split first and row split second is not arbitrary. The column split lets the non-linearity finish locally; the row split pushes the only step that needs a cross-card sum to the very end of the layer, so the two syncs fall in just two places instead of after every matrix multiplication. This arrangement is what makes TP work, and also why it has to sync so often: two syncs are two barriers, **and if any card is slow, the whole group waits.**
@@ -99,6 +107,13 @@ TP's feasible range stops at the server boundary. Megatron's conclusion is that 
 PP passes activations only at stage boundaries, $bsh$ elements per micro-batch per direction[^c-megatron]. Because it only moves the boundary, it needs an order of magnitude less bandwidth than TP and can run over IB; the GPipe authors verified this on P100 machines with no NVLink at all[^c-gpipe].
 
 The price is **bubbles**. Once the batch is split into $m$ micro-batches, some cards sit idle while the pipeline fills and drains. Megatron defines the bubble size as $(p-1)/m$, which as a share of total time is about $(p-1)/(m+p-1)$[^c-megatron]. At $p=8$ and $m=32$ these are 21.9% and 17.9% (derived by substitution, not measured); 17.9% in GPU-time means an average of 1.4 of the eight cards idling (derived, $8\times17.9\%$). There are only two ways to shrink the bubble: increase $m$, which needs a bigger batch, or decrease $p$, which needs bigger servers.
+
+<Typst filePath="src/assets/images/llm-inference/pp-bubble.typ" i18n>
+  A pipeline with four stages and six microbatches, forward only as in inference. Stage s handles
+  microbatch j in time slot s + j, so the work runs down a diagonal. The grey dashed cells in the
+  fill at the start and the drain at the end are the bubble: 3 of each stage's 9 slots are idle,
+  $(p-1)/(m+p-1)$.
+</Typst>
 
 PP is like a relay race: the first runner hands the baton to the second, and only when all eight have run is one batch done. What matches is that the split is by depth, things are passed only at hand-over points, and there are fill and drain gaps. The analogy breaks at the shape of the bubble: in a relay the gap is a fixed amount of time, with the first and last runners each running once; in PP the bubble is a share of steady-state computation, and the bigger the batch, the smaller the share. A relay has no such knob, and thinking with it leads to the false conclusion that bubbles cannot be optimised.
 
@@ -170,6 +185,14 @@ Sensitivity to shape reduces to one ratio. Communication is proportional to laye
 Decoding's accounting is completely different. Here $b$ is the number of concurrent requests and $s=1$. At batch 32, $bsh=2.6\times10^5$, and one all-reduce message of $bsh$ elements is 524 kB in BF16 (derived); two per layer, about 1.8 MB per card per layer (derived). The same layer during prefill has a 64 MiB message per all-reduce (derived), two orders of magnitude apart.
 
 When the message changes, the dominant term changes. Ring all-reduce time is $2(N-1)\left(\alpha + S/(NB)\right)$, where $\alpha$ is per-hop latency, $B$ per-link bandwidth and $S$ message bytes[^c-nccl-blog]. The first term does not depend on message size, only on the number of hops; the second is proportional to message size. With messages of hundreds of MB, the second term dominates and more bandwidth directly buys time; with 0.5 MB messages, transfer time drops to microseconds while the $2(N-1)$ round trips are still there, and the bottleneck shifts from "how long to move" to "how many hops to wait".
+
+<Typst filePath="src/assets/images/llm-inference/alpha-beta.typ" i18n>
+  Ring all-reduce time against message size, both axes on a log scale. On the left is a floor:
+  however small the message, the $2(N-1)$ round trips remain, so time is set by the hop count. Past
+  the knee, time rises linearly with bytes and is set by bandwidth. The red dot is decode's 524 kB
+  message from the text, on the floor; the blue dot is prefill's 64 MiB, on the slope. The knee's
+  position is illustrative, and the time axis carries no numbers.
+</Typst>
 
 A bigger batch can change this, at the cost of generation speed. Going from batch 32 to 512 grows the message from 524 kB to 8 MB (derived, linear in $bsh$); the transfer term goes up 16 times, the waiting term stays the same, and bandwidth takes back control. Decode's maximum batch is set by KV memory and the per-step latency budget together, and the bigger the batch, the longer each token waits. So TP synchronisation on the latency side is **an inherent cost of small-batch serving, not a configuration mistake**.
 
@@ -527,6 +550,14 @@ For a facility averaging 8 kW, taking in a 264 kW rack is not a matter of buying
 ### The power chain
 
 From the grid to the GPU there are six stages, and **every stage widens the failure domain**. The path is grid, transformer, medium-voltage distribution, UPS, floor-standing or busway PDU (power distribution unit), the rack's rPDU (rack power distribution unit), and the server PSU. NVIDIA's requirement for high-density deployments is 415 VAC, 32 A, three-phase, N+1, with each rack's two rPDUs fed from different upstream PDUs, plus facility-level UPS and diesel generators upstream[^c-dgx-dcd].
+
+<Typst filePath="src/assets/images/llm-inference/power-chain.typ" i18n>
+  The power chain from the grid to the GPU, in the order the text gives. After the UPS it splits
+  into two independent paths, A and B, each through a floor PDU and a rack rPDU, which join again at
+  the server's power supplies. Each of the three redundancy layers covers one kind of failure: the
+  generator covers grid outages, the A/B paths a failed feed, and the 4+2 server supplies a failed
+  power module.
+</Typst>
 
 The transformer steps medium voltage down to 415 V or 480 V; the medium-voltage stage exists for the same reason as high-voltage transmission: the same power at a tenth of the current makes busbars, breakers and cables cheaper. At the rack, the answer to "three-phase 415 V rather than single-phase 208 V" is **copper losses**. Doubling the voltage for the same power halves the current and cuts the line's $I^2R$ loss to a quarter; at unit power factor, 264 kW needs 1.27 kA at 208 V single-phase but only 367 A at 415 V three-phase (derived), and busbars and connectors simply cannot be built for the former. The other half of three-phase's advantage is power: for the same line current, three-phase delivers $\sqrt3$ times single-phase, so cables can be one size smaller. That is also why high-density facilities switch to busways: higher current capacity, and tap-off points can be added at any time.
 

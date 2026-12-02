@@ -828,6 +828,13 @@ once.
 
 The big model checks them one by one. This token, I accept, keep it. This one, I would have written differently; rewrite from here. Verification lines up all the candidates in one multiplication, so the parameters are read the same number of times while the number of tokens produced may be several times higher.
 
+<Typst filePath="src/assets/images/llm-inference/spec-decode.typ" i18n>
+  One round of speculative decoding. The small model drafts four tokens one after another from the
+  context (purple dashed boxes); the big model checks all four in a single forward pass. The first
+  two are accepted, the third is rejected and replaced by the big model's own "for", and the draft
+  after it is thrown away. The big model read its parameters once, and the round keeps three tokens.
+</Typst>
+
 It is like an intern drafting and an editor signing off. The intern writes a few sentences quickly at their own level. The editor reads them all at once, marks the problems sentence by sentence, and rewrites from the first one that fails. **The final text is the same as if the editor had written it**, because every word went through the editor's hands[^c-specdec].
 
 **The gain depends on how good the guesses are.** Good guesses keep several tokens per round; bad ones waste that verification read, plus the small model's effort.
