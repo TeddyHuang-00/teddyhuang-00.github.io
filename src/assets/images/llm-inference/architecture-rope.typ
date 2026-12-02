@@ -18,13 +18,16 @@
   )
   let bw = (
     calc.max(..left-labels.map(r => calc.max(
-      tw(r.at(0), size: 17pt),
-      tw(r.at(1), size: 17pt),
+      tw(r.at(0), size: fs.label),
+      tw(r.at(1), size: fs.label),
     )))
       + 0.5
   )
   let dot-gap = 0.62
-  let score-w = calc.max(..left-labels.map(r => tw([$= #r.at(2)$], size: 17pt)))
+  let score-w = calc.max(..left-labels.map(r => tw(
+    [$= #r.at(2)$],
+    size: fs.label,
+  )))
   let left-w = 2 * bw + dot-gap + 0.3 + score-w
   let lx = 0
   for (i, y) in rows.enumerate() {
@@ -38,12 +41,12 @@
         fill: (p.peach, p.blue).at(j).transparentize(86%),
         stroke: 1.1pt + (p.peach, p.blue).at(j),
       )
-      content((x0 + bw / 2, y), t(body, size: 17pt))
+      content((x0 + bw / 2, y), t(body, size: fs.label))
     }
-    content((lx + bw + dot-gap / 2, y), t([$dot$], size: 18pt))
+    content((lx + bw + dot-gap / 2, y), t([$dot$], size: fs.label))
     content(
       (lx + 2 * bw + dot-gap + 0.3, y),
-      t([$= #s$], size: 17pt, fill: if i == 1 { p.red } else { p.mauve }),
+      t([$= #s$], size: fs.label, fill: if i == 1 { p.red } else { p.mauve }),
       anchor: "west",
     )
   }
@@ -55,8 +58,8 @@
     ((15, 270deg), (12, 216deg)),
   )
   let tag-w = calc.max(
-    tw([$Q_15$ $270 degree$], size: 16pt),
-    tw([$K_12$ $216 degree$], size: 16pt),
+    tw([$Q_15$ $270 degree$], size: fs.label),
+    tw([$K_12$ $216 degree$], size: fs.label),
   )
   let right-w = 2 * r + 0.6 + tag-w
   let gap = 1.6
@@ -81,23 +84,31 @@
     let tx = xc + r + 0.6
     content(
       (tx, y + 0.56),
-      t([$Q_#qp$ $#calc.round(qa / 1deg) degree$], size: 16pt, fill: p.blue),
+      t(
+        [$Q_#qp$ $#calc.round(qa / 1deg) degree$],
+        size: fs.label,
+        fill: p.blue,
+      ),
       anchor: "west",
     )
     content(
       (tx, y - 0.02),
-      t([$K_#kp$ $#calc.round(ka / 1deg) degree$], size: 16pt, fill: p.peach),
+      t(
+        [$K_#kp$ $#calc.round(ka / 1deg) degree$],
+        size: fs.label,
+        fill: p.peach,
+      ),
       anchor: "west",
     )
     content(
       (tx, y - 0.56),
-      t([$Delta = 54 degree$], size: 16pt, fill: p.mauve),
+      t([$Delta = 54 degree$], size: fs.label, fill: p.mauve),
       anchor: "west",
     )
   }
 
   // ---- titles and shift arrows
-  let shift = tr[同时 $+10$][Both $+10$]
+  let shift = tr[同时 +10][Both +10]
   for (cx, title, ax) in (
     (
       lx + left-w / 2,
@@ -106,7 +117,7 @@
     ),
     (rx + right-w / 2, tr[旋转位置编码][Rotary position], xc),
   ) {
-    content((cx, 0.55), t(title, size: 18pt))
+    content((cx, 0.55), t(title, size: fs.title))
     line(
       (ax, rows.first() - (if ax == xc { r + 0.12 } else { box-h / 2 + 0.1 })),
       (ax, rows.last() + (if ax == xc { r + 0.12 } else { box-h / 2 + 0.1 })),
@@ -115,7 +126,7 @@
     )
     content(
       (ax + 0.22, (rows.first() + rows.last()) / 2),
-      t(shift, size: 14pt),
+      t(shift, size: fs.note),
       anchor: "west",
     )
   }

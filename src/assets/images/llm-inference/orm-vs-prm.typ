@@ -34,7 +34,7 @@
     content((x + w / 2, y), fit-label(
       body,
       w * 1cm,
-      size: 15pt,
+      size: fs.label,
       padding: 12pt,
     ))
   }
@@ -65,19 +65,19 @@
 
   content((score-x, 1.45), anchor: "west", t(
     tr[得分][Score],
-    size: 13pt,
+    size: fs.note,
     fill: p.subtext0,
   ))
 
   let row(y, name, sub, marks, score) = {
     content((0, y + 0.45), anchor: "west", t(
       name,
-      size: 17pt,
+      size: fs.title,
       weight: "bold",
     ))
     content((0, y - 0.58), anchor: "west", t(
       sub,
-      size: 13pt,
+      size: fs.note,
       fill: p.subtext0,
     ))
 
@@ -103,7 +103,7 @@
 
     content((score-x, y), anchor: "west", t(
       score,
-      size: 22pt,
+      size: fs.callout,
       weight: "bold",
     ))
   }

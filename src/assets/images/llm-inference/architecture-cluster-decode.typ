@@ -14,7 +14,7 @@
   let x1 = 11.0
   let ylabel = tr[每卡合计出字（千词元/秒）][Per-card output (1,000 tokens/s)]
   // tall enough for the rotated axis label
-  let yh = calc.max(6.4, tw(ylabel, size: 14pt) - 0.4)
+  let yh = calc.max(6.4, tw(ylabel, size: fs.note) - 0.4)
   let xmax = 375.0
   let ymax = 30.0
   let px(v) = v / xmax * x1
@@ -25,12 +25,12 @@
   line((0, 0), (0, yh + 0.4), mark: (end: "stealth"), stroke: axis)
   content((x1 / 2, -0.95), anchor: "north", t(
     tr[单用户出字速度（词元/秒）][Per-user speed (tokens/s)],
-    size: 14pt,
+    size: fs.note,
     fill: palette.subtext0,
   ))
   content((-1.2, yh / 2), anchor: "south", angle: 90deg, t(
     ylabel,
-    size: 14pt,
+    size: fs.note,
     fill: palette.subtext0,
   ))
   for v in range(0, 351, step: 50) {
@@ -40,7 +40,7 @@
     ))
     content((px(v), -0.25), anchor: "north", t(
       str(v),
-      size: 13pt,
+      size: fs.tick,
       fill: palette.subtext0,
     ))
   }
@@ -51,7 +51,7 @@
     ))
     content((-0.25, py(v)), anchor: "east", t(
       str(v),
-      size: 13pt,
+      size: fs.tick,
       fill: palette.subtext0,
     ))
     if v > 0 {
@@ -105,7 +105,7 @@
       anchor: "south-west",
       t(
         name,
-        size: 14pt,
+        size: fs.note,
         fill: col,
         weight: "bold",
       ),
@@ -118,7 +118,7 @@
     ))
     content((px(mx) - 0.35, py(my) - 0.1), anchor: "north-east", t(
       [#mx · #str(my)k],
-      size: 13pt,
+      size: fs.tick,
       fill: col,
     ))
   }

@@ -57,13 +57,13 @@
 
   content((width + 0.6, 1.55), anchor: "west", t(
     tr[每个参数实际占几位][Real bits per weight],
-    size: 13pt,
+    size: fs.note,
     fill: palette.subtext0,
   ))
 
   for (r, (name, g, bits, note)) in rows.enumerate() {
     let y = -r * pitch
-    content((x0, y + 1.55), anchor: "west", t(name, size: 15pt))
+    content((x0, y + 1.55), anchor: "west", t(name, size: fs.label))
 
     // the weights
     for i in range(n) {
@@ -104,12 +104,12 @@
 
     content((width + 0.6, y + 0.75), anchor: "west", t(
       bits,
-      size: 18pt,
+      size: fs.callout,
       fill: palette.peach.darken(10%),
     ))
     content((width + 0.6, y + 0.2), anchor: "north-west", t(
       note,
-      size: 12pt,
+      size: fs.tick,
       fill: palette.subtext0,
     ))
   }
@@ -124,19 +124,19 @@
   )
   content((x0 + 0.4, ly), anchor: "west", t(
     tr[一根 = 一个权重，高度 = 大小][bar = one weight, height = its magnitude],
-    size: 13pt,
+    size: fs.note,
   ))
   // the second item goes on the same line if it fits under the chart, else below
   let l1w = (
     0.4
       + tw(
         tr[一根 = 一个权重，高度 = 大小][bar = one weight, height = its magnitude],
-        size: 13pt,
+        size: fs.note,
       )
   )
   let l2text = tr[一块 = 一个 16 位刻度，管它上面那一组][square = one 16-bit scale, shared by the group above it]
   let l2x = x0 + calc.max(9.0, l1w + 0.8)
-  let l2 = if l2x + 0.55 + tw(l2text, size: 13pt) <= width + 0.2 {
+  let l2 = if l2x + 0.55 + tw(l2text, size: fs.note) <= width + 0.2 {
     (l2x, ly)
   } else { (x0, ly - 1.0) }
   rect(
@@ -145,5 +145,5 @@
     fill: palette.peach,
     stroke: none,
   )
-  content((l2.at(0) + 0.55, l2.at(1)), anchor: "west", t(l2text, size: 13pt))
+  content((l2.at(0) + 0.55, l2.at(1)), anchor: "west", t(l2text, size: fs.note))
 })

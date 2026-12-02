@@ -51,16 +51,16 @@
     panels.insert(2, (
       [MQA],
       tr[所有头共用一套][one set for all heads],
-      tr[每词元 $16$ KiB][16 KiB per token],
+      tr[每词元 16 KiB][16 KiB per token],
       tr[Llama 3 8B 若全部共享][Llama 3 8B, if fully shared],
       "all-shared",
     ))
   }
   // panels sit far enough apart that their widest label never touches the next
   let widest = calc.max(..panels.map(((n, s, b, m, k)) => calc.max(
-    tw(s, size: 13pt),
-    tw(b, size: 17pt),
-    tw(m, size: 12pt),
+    tw(s, size: fs.note),
+    tw(b, size: fs.label),
+    tw(m, size: fs.tick),
   )))
   let pitch = calc.max(pw, widest) + 1.2
 
@@ -120,20 +120,20 @@
       }
       kv(ox, ox + pw, ky - 0.3, ky + 0.3)
     }
-    content((ox + pw / 2, qy + 1.25), anchor: "south", t(name, size: 20pt))
+    content((ox + pw / 2, qy + 1.25), anchor: "south", t(name, size: fs.title))
     content((ox + pw / 2, qy + 0.5), anchor: "south", t(
       sub,
-      size: 13pt,
+      size: fs.note,
       fill: palette.subtext0,
     ))
     content((ox + pw / 2, ky - kh / 2 - 0.3), anchor: "north", t(
       bytes,
-      size: 17pt,
+      size: fs.label,
       fill: palette.peach.darken(10%),
     ))
     content((ox + pw / 2, ky - kh / 2 - 1.0), anchor: "north", t(
       model,
-      size: 12pt,
+      size: fs.tick,
       fill: palette.subtext0,
     ))
   }
@@ -147,12 +147,12 @@
   // row legend on the left
   content((-0.35, qy), anchor: "east", t(
     tr[头][Heads],
-    size: 14pt,
+    size: fs.note,
     fill: palette.blue,
   ))
   content((-0.35, ky), anchor: "east", t(
     tr[存下的\ $K$ 和 $V$][Stored\ $K$ and $V$],
-    size: 14pt,
+    size: fs.note,
     fill: palette.peach.darken(10%),
   ))
 })

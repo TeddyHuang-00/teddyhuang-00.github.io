@@ -18,7 +18,10 @@
 
   // Size every block from the wider of its two labels, so zh and en lay out
   // the same and neither overflows.
-  let w2(zh, en, size: 16pt) = calc.max(tw(zh, size: size), tw(en, size: size))
+  let w2(zh, en, size: fs.label) = calc.max(tw(zh, size: size), tw(
+    en,
+    size: size,
+  ))
   let wire = (paint: p.overlay1, thickness: 1.4pt, cap: "round", join: "round")
 
   // ---- the frozen weights: nothing flows back into this block
@@ -45,12 +48,12 @@
     fill: p.blue.transparentize(12%),
     stroke: none,
   )
-  content((wx, -0.64), t(tr[权重][Weights], size: 16pt))
+  content((wx, -0.64), t(tr[权重][Weights], size: fs.label))
   // the second half of the claim, said once, in words
   content(
     (wx, -1.52),
     anchor: "north",
-    t(tr[冻结][Frozen], size: 12pt, fill: p.subtext0),
+    t(tr[冻结][Frozen], size: fs.note, fill: p.subtext0),
   )
 
   // ---- five sampled answers out of the same weights
@@ -71,7 +74,7 @@
   content(
     (cx0 + cw / 2, 5.1),
     anchor: "south",
-    t(tr[采样][Sample], size: 14pt, fill: p.blue),
+    t(tr[采样][Sample], size: fs.note, fill: p.blue),
   )
   for (i, y) in ys.enumerate() {
     let col = if hit.at(i) { p.green } else { p.overlay1 }
@@ -90,7 +93,9 @@
     )
     content(
       (cx0 + cw / 2, y),
-      t(vals.at(i), size: 15pt, fill: if hit.at(i) { p.green } else { p.text }),
+      t(vals.at(i), size: fs.label, fill: if hit.at(i) { p.green } else {
+        p.text
+      }),
     )
   }
 
@@ -121,7 +126,7 @@
   content(
     (vx + vw / 2, vh + 0.25),
     anchor: "south",
-    t(tr[投票][Vote], size: 16pt),
+    t(tr[投票][Vote], size: fs.label),
   )
   let bars = (
     (2.0, p.green, "42"),
@@ -140,7 +145,7 @@
     content(
       (vx + 0.22 + len + 0.16, by),
       anchor: "west",
-      t(val, size: 12pt, fill: if i == 0 { p.green } else { p.subtext0 }),
+      t(val, size: fs.note, fill: if i == 0 { p.green } else { p.subtext0 }),
     )
   }
 
@@ -157,6 +162,6 @@
     fill: p.green.transparentize(86%),
     stroke: 1.8pt + p.green,
   )
-  content((ax + aw / 2, 0.48), t(tr[答案][Answer], size: 16pt))
-  content((ax + aw / 2, -0.52), t("42", size: 20pt, fill: p.green))
+  content((ax + aw / 2, 0.48), t(tr[答案][Answer], size: fs.label))
+  content((ax + aw / 2, -0.52), t("42", size: fs.callout, fill: p.green))
 })

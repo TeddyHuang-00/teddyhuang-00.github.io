@@ -19,8 +19,8 @@
   ))
 
   let lanes = (palette.blue, palette.peach)
-  let lsz = 14pt
-  let hsz = 15pt
+  let lsz = fs.label
+  let hsz = fs.label
 
   // block sizes: X is bs×h, A is h×4h (cut into t=2 columns), B is 4h×h
   // (cut into 2 rows). A and B are drawn whole, with this GPU's slice filled.
@@ -52,7 +52,11 @@
     fill: none,
     stroke: (paint: palette.overlay0, thickness: 1.2pt, dash: "dashed"),
   )
-  let op(x, y, s) = content((x, y), t(s, size: 20pt, fill: palette.subtext0))
+  let op(x, y, s) = content((x, y), t(
+    s,
+    size: fs.callout,
+    fill: palette.subtext0,
+  ))
 
   let names = (tr[卡 1][GPU 1], tr[卡 2][GPU 2])
   let nw = calc.max(..names.map(n => tw(n, size: hsz))) + 0.5
@@ -72,7 +76,7 @@
   let widths = (xw, 2 * aw, aw, gw, aw, xw, xw)
   let slots = range(7).map(k => calc.max(widths.at(k), if heads.at(k) == none {
     0
-  } else { tw(heads.at(k), size: 13pt) + 0.2 }))
+  } else { tw(heads.at(k), size: fs.note) + 0.2 }))
   let sx = lay-out-row(slots, gap: gap, start: nw)
   let ix = range(7).map(k => sx.at(k) + (slots.at(k) - widths.at(k)) / 2)
   // operator between item k and k+1, centred in the gap
@@ -125,7 +129,7 @@
     if heads.at(k) != none {
       content((sx.at(k) + slots.at(k) / 2, hy), anchor: "south", t(
         heads.at(k),
-        size: 13pt,
+        size: fs.note,
         fill: palette.subtext0,
       ))
     }
@@ -163,7 +167,7 @@
   mat(x-out, ym, xw, xh, palette.green, [$Z$])
   content((x-out + xw / 2, ym + xh / 2 + 0.3), anchor: "south", t(
     tr[每张卡都拿到][on every GPU],
-    size: 13pt,
+    size: fs.note,
     fill: palette.subtext0,
   ))
 })

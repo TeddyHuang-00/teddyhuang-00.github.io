@@ -24,26 +24,26 @@
   // and its value keep clear space instead of crowding the axis end.
   let axis-max = 110
   let label-w = calc.max(
-    ..devices.map(d => tw(d.first(), size: 15pt)),
-    ..devices.map(d => tw([#d.at(1) GB · #fmt(d.at(2)) TB/s], size: 12pt)),
+    ..devices.map(d => tw(d.first(), size: fs.label)),
+    ..devices.map(d => tw([#d.at(1) GB · #fmt(d.at(2)) TB/s], size: fs.note)),
   )
   let left = -(label-w + label-gap.cm())
   let row = (bar-h + group-gap).cm()
   for (i, (name, cap, bw, color)) in devices.enumerate() {
     let y = -row * i
     let ms = cap / bw
-    content((left, y + 0.225), anchor: "west", t(name, size: 15pt))
+    content((left, y + 0.225), anchor: "west", t(name, size: fs.label))
     content(
       (left, y - 0.225),
       anchor: "west",
-      t([#cap GB · #fmt(bw) TB/s], size: 12pt, fill: p.subtext0),
+      t([#cap GB · #fmt(bw) TB/s], size: fs.note, fill: p.subtext0),
     )
     let end = bar-width(ms, max-ms)
     content((0, y), anchor: "west", plot-bar(end, color))
     content(
       (end.cm() + 0.19, y),
       anchor: "west",
-      t([#fixed(ms, 1) ms], size: 15pt),
+      t([#fixed(ms, 1) ms], size: fs.label),
     )
   }
   let axis = -row * 3 - 0.9
@@ -52,13 +52,13 @@
   for value in (0, 20, 40, 60, 80, 100) {
     let x = value / axis-max * span
     line((x, axis), (x, axis - 0.10), stroke: 0.7pt + p.overlay0)
-    content((x, axis - 0.36), t([$#value$], size: 12pt, fill: p.subtext0))
+    content((x, axis - 0.36), t([#value], size: fs.tick, fill: p.subtext0))
   }
   content(
     (span / 2, axis - 0.95),
     t(
       tr[读完整张卡的显存一遍 · 毫秒][One full read of the card’s memory · ms],
-      size: 12pt,
+      size: fs.tick,
       fill: p.subtext0,
     ),
   )

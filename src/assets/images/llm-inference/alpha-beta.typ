@@ -29,7 +29,7 @@
   let ymin = -0.7
   let ymax = 2.6
   let sy(v) = (v - ymin) / (ymax - ymin) * hgt
-  let lsz = 14pt
+  let lsz = fs.label
 
   // axes
   line(
@@ -61,7 +61,7 @@
     ))
     content((sx(s), -0.25), anchor: "north", t(
       lab,
-      size: 13pt,
+      size: fs.note,
       fill: palette.subtext0,
     ))
   }
@@ -109,7 +109,7 @@
     circle(p, radius: 0.13, fill: col, stroke: none)
     content((p.at(0) + dx, p.at(1) + dy), anchor: anchor, t(
       body,
-      size: 13pt,
+      size: fs.note,
       fill: col,
     ))
   }

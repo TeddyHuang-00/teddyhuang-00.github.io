@@ -18,7 +18,7 @@
     thickness: 2pt,
   ))
 
-  let lsz = 15pt
+  let lsz = fs.label
   let names = (
     tr[交换机 A][Switch A],
     tr[交换机 B][Switch B],
@@ -88,7 +88,7 @@
   // the loop of waits
   content((side / 2, side / 2), t(
     tr[死锁][deadlock],
-    size: 20pt,
+    size: fs.callout,
     fill: palette.red,
   ))
 
@@ -99,8 +99,13 @@
     (palette.red, "dashed", tr[pause 帧][pause frame]),
     (palette.red, none, tr[缓冲区已满][buffer full]),
   )
-  let lx = legend-xs(items.map(i => i.at(2)), size: 14pt, swatch: 0.8, gap: 0.9)
-  let total = lx.last() + 0.8 + tw(items.last().at(2), size: 14pt)
+  let lx = legend-xs(
+    items.map(i => i.at(2)),
+    size: fs.note,
+    swatch: 0.8,
+    gap: 0.9,
+  )
+  let total = lx.last() + 0.8 + tw(items.last().at(2), size: fs.note)
   let shift = (side - total) / 2
   for (k, (col, dash, body)) in items.enumerate() {
     let x = lx.at(k) + shift
@@ -118,6 +123,6 @@
         stroke: none,
       )
     }
-    content((x + 0.75, ly), anchor: "west", t(body, size: 14pt))
+    content((x + 0.75, ly), anchor: "west", t(body, size: fs.note))
   }
 })

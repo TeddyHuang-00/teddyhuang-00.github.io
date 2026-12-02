@@ -29,7 +29,7 @@
   let grid(x0, y0, state, title) = {
     content((x0 + 2 * c, y0 + 0.35), anchor: "south", t(
       align(center, title),
-      size: 13pt,
+      size: fs.label,
     ))
     for r in range(4) {
       for k in range(4) {
@@ -58,8 +58,8 @@
   )
   // each grid sits centred in a slot as wide as its title; the gaps between
   // slots are wide enough for the arrow labels
-  let slots = titles.map(x => calc.max(4 * c, tw(x, size: 13pt)))
-  let gaps = arrows.map(((a, b)) => calc.max(2.4, tw(a, size: 12pt) + 0.9))
+  let slots = titles.map(x => calc.max(4 * c, tw(x, size: fs.label)))
+  let gaps = arrows.map(((a, b)) => calc.max(2.4, tw(a, size: fs.note) + 0.9))
   let sx = (1.4,)
   for i in range(2) { sx.push(sx.at(i) + slots.at(i) + gaps.at(i)) }
   let gx = range(3).map(i => sx.at(i) + (slots.at(i) - 4 * c) / 2)
@@ -68,20 +68,20 @@
   for r in range(4) {
     content((gx.at(0) - 0.2, gy - (r + 0.5) * c), anchor: "east", t(
       tr[卡 #r][GPU #r],
-      size: 12pt,
+      size: fs.note,
       fill: palette.subtext0,
     ))
   }
   for k in range(4) {
     content((gx.at(0) + (k + 0.5) * c, gy - 4 * c - 0.15), anchor: "north", t(
       ("a", "b", "c", "d").at(k),
-      size: 12pt,
+      size: fs.note,
       fill: palette.subtext0,
     ))
   }
   content((gx.at(0) + 2 * c, gy - 4 * c - 0.65), anchor: "north", t(
     tr[块][chunk],
-    size: 12pt,
+    size: fs.note,
     fill: palette.subtext0,
   ))
 
@@ -114,12 +114,12 @@
     )
     content(((a + b) / 2, y + 0.15), anchor: "south", t(
       top,
-      size: 12pt,
+      size: fs.note,
       fill: palette.blue,
     ))
     content(((a + b) / 2, y - 0.15), anchor: "north", t(
       bottom,
-      size: 12pt,
+      size: fs.note,
       fill: palette.subtext0,
     ))
   }
@@ -134,7 +134,7 @@
     tr[已经交出去，不再需要][passed on, no longer needed],
   )
   let rx = (
-    0.8 + calc.max(..legend.map(l => tw(l, size: 12pt))) + 1.0 + 1.35 + 0.4
+    0.8 + calc.max(..legend.map(l => tw(l, size: fs.note))) + 1.0 + 1.35 + 0.4
   )
   let ry = -5.4
   let rr = 1.35
@@ -165,7 +165,7 @@
       paint: palette.text,
       thickness: 1.6pt,
     ))
-    content((x, y), t(str(i), size: 12pt))
+    content((x, y), t(str(i), size: fs.note))
   }
 
   // legend
@@ -174,7 +174,7 @@
       paint: palette.overlay1,
       thickness: 0.8pt,
     ))
-    content((0.8, y), anchor: "west", t(body, size: 12pt))
+    content((0.8, y), anchor: "west", t(body, size: fs.note))
   }
   item(ry + 0.8, part, legend.at(0))
   item(ry, full, legend.at(1))

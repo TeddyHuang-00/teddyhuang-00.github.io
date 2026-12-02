@@ -60,12 +60,12 @@
   )
   content((-0.12, ph + 0.42), anchor: "south-west", t(
     tr[分数][Score],
-    size: 13pt,
+    size: fs.note,
     fill: p.subtext0,
   ))
   content((pw / 2, -0.3), anchor: "north", align(center, t(
     tr[离初始模型的距离 √KL][Distance from the\ initial model, √KL],
-    size: 13pt,
+    size: fs.note,
     fill: p.subtext0,
   )))
 
@@ -86,7 +86,7 @@
   circle((px(peak), truth(peak)), radius: 0.08, fill: p.red, stroke: none)
   content((pw + 0.06, ph + 0.42), anchor: "south-east", t(
     tr[过优化][Over-optimized],
-    size: 13pt,
+    size: fs.note,
     fill: p.red,
   ))
 
@@ -97,7 +97,7 @@
       (pw + 1.15, y),
       stroke: (paint: col, thickness: 2.4pt),
     )
-    content((pw + 1.3, y), anchor: "west", t(body, size: 13pt))
+    content((pw + 1.3, y), anchor: "west", t(body, size: fs.note))
   }
   legend(3.4, p.mauve, tr[代理奖励][Proxy reward])
   legend(2.75, p.green, tr[基准奖励模型][Gold reward model])

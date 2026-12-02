@@ -18,13 +18,13 @@
   ))
 
   let bh = 0.8
-  let lsz = 15pt
+  let lsz = fs.label
   let toks = if lang == "zh" {
     ([很], [好], [，], [适], [合], [出], [门])
   } else { ([is], [nice], [,], [good], [for], [a], [walk]) }
   let qlabel = tr[排队][queue]
   let plabel = tr[预填充][prefill]
-  let sw = calc.max(1.0, ..toks.map(k => tw(k, size: 17pt) + 0.35))
+  let sw = calc.max(1.0, ..toks.map(k => tw(k, size: fs.label) + 0.35))
   // segment widths come from their labels; decode steps fit the widest token
   let qw = tw(qlabel, size: lsz) + 0.6
   // prefill is drawn long on purpose: it is the long wait
@@ -61,7 +61,7 @@
       paint: palette.green,
       thickness: 1.6pt,
     ))
-    content((tx, bh + 0.85), t(toks.at(i), size: 17pt, fill: palette.green))
+    content((tx, bh + 0.85), t(toks.at(i), size: fs.label, fill: palette.green))
   }
 
   // time axis
@@ -73,7 +73,7 @@
   )
   content((end + 0.9, -0.35), anchor: "west", t(
     tr[时间][time],
-    size: 13pt,
+    size: fs.note,
     fill: palette.subtext0,
   ))
   line((0, -0.2), (0, -0.5), stroke: (
@@ -82,7 +82,7 @@
   ))
   content((0, -0.65), anchor: "north", t(
     tr[按下回车][press Enter],
-    size: 13pt,
+    size: fs.note,
     fill: palette.subtext0,
   ))
   content(((qw + pw + end) / 2, -0.65), anchor: "north", t(

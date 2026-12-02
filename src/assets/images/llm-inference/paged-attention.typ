@@ -32,30 +32,30 @@
   let rows = (0, -1.5, -3.0)
 
   // ---- table: starts right after the widest conversation name
-  let tx = calc.max(..convs.map(c => tw(c.at(0), size: 16pt))) + 0.4
+  let tx = calc.max(..convs.map(c => tw(c.at(0), size: fs.label))) + 0.4
   let cw = 2.0
   let ch = 1.0
   let thead = tr[目录：\ 每页放在几号格][Block table:\ where each page lives]
   content((tx, 1.3), anchor: "south-west", t(
     thead,
-    size: 14pt,
+    size: fs.note,
     fill: palette.subtext0,
   ))
   content((tx + cw / 2, 0.85), t(
     tr[第 1 页][page 1],
-    size: 12pt,
+    size: fs.tick,
     fill: palette.subtext0,
   ))
   content((tx + 1.5 * cw, 0.85), t(
     tr[第 2 页][page 2],
-    size: 12pt,
+    size: fs.tick,
     fill: palette.subtext0,
   ))
   for (i, (name, col, p1, p2)) in convs.enumerate() {
     let y = rows.at(i)
     content((tx - 0.3, y - 0.05), anchor: "east", t(
       name,
-      size: 16pt,
+      size: fs.label,
       fill: col.darken(10%),
     ))
     for (k, blk) in (p1, p2).enumerate() {
@@ -70,7 +70,7 @@
       )
       content((tx + (k + 0.5) * cw, y - 0.05), t(
         tr[#blk 号][\##blk],
-        size: 15pt,
+        size: fs.label,
       ))
     }
   }
@@ -78,7 +78,7 @@
   // ---- physical blocks: two rows of four, in GPU memory
   let phead = tr[显存里的格子\ 每格存 16 个词元][Blocks in GPU memory,\ 16 tokens each]
   // the pool starts after the table, or after the table header if that is longer
-  let bx = calc.max(tx + 2 * cw + 1.4, tx + tw(thead, size: 14pt) + 0.8)
+  let bx = calc.max(tx + 2 * cw + 1.4, tx + tw(thead, size: fs.note) + 0.8)
   let bw = 1.35
   let bh = 1.0
   let bgap = 0.3
@@ -99,7 +99,7 @@
   }
   content((bx, 0.5), anchor: "south-west", t(
     phead,
-    size: 14pt,
+    size: fs.note,
     fill: palette.subtext0,
   ))
   for (n, col) in owner {
@@ -119,21 +119,21 @@
         dash: if col == none { "dashed" } else { none },
       ),
     )
-    content((x + bw / 2, y), t([#n], size: 15pt, fill: if col == none {
+    content((x + bw / 2, y), t([#n], size: fs.label, fill: if col == none {
       palette.overlay1
     } else { palette.text }))
   }
   // label under the shared block
   let (sx, sy) = pos(3)
   content((sx + bw + 0.3, sy), anchor: "west", t(
-    tr[A、B 开头相同\ 共用这一格\ 引用计数 $= 2$][A and B share\ the same prefix\ refcount $= 2$],
-    size: 13pt,
+    tr[A、B 开头相同\ 共用这一格\ 引用计数 = 2][A and B share\ the same prefix\ refcount = 2],
+    size: fs.note,
     fill: shared,
   ))
   let (ex, ey) = pos(7)
   content((ex + bw + 0.3, ey), anchor: "west", t(
     tr[虚线 = 空格\ 用到再租][dashed = free,\ taken on demand],
-    size: 13pt,
+    size: fs.note,
     fill: palette.overlay1,
   ))
 })

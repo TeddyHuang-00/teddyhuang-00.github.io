@@ -130,7 +130,7 @@
 // keeps the two lines narrowest. Never more than two lines.
 #let title-lines(title, width) = {
   let s = plain(title).trim()
-  let fits(line) = measure(t(line, size: 15pt)).width <= width
+  let fits(line) = measure(t(line, size: fs.label)).width <= width
   if fits(s) { (s,) } else {
     let parts = s.split("·").map(part => part.trim())
     if parts.len() == 2 and fits(parts.at(0)) and fits(parts.at(1)) {
@@ -143,8 +143,8 @@
         let second = words.slice(i).join(" ")
         if fits(first) and fits(second) {
           let score = calc.max(
-            measure(t(first, size: 15pt)).width,
-            measure(t(second, size: 15pt)).width,
+            measure(t(first, size: fs.label)).width,
+            measure(t(second, size: fs.label)).width,
           )
           if best == none or score < best.at(0) {
             best = (score, (first, second))
@@ -182,7 +182,7 @@
         columns: (w, auto),
         column-gutter: value-gap,
         align: left + horizon,
-        plot-bar(w, color, hatch: est, open: open), t(label, size: 15pt),
+        plot-bar(w, color, hatch: est, open: open), t(label, size: fs.label),
       )),
     )
   }
@@ -200,7 +200,7 @@
       height: if lines.len() == 1 { bar-h } else { auto },
       align(left + horizon, stack(
         spacing: 2pt,
-        ..lines.map(line => t(line, size: 15pt)),
+        ..lines.map(line => t(line, size: fs.label)),
       )),
     ),
     stack(
@@ -251,7 +251,7 @@
   let label-w = calc.min(
     max-label-w,
     specs
-      .map(((title, _cap, _values)) => measure(t(title, size: 15pt)).width)
+      .map(((title, _cap, _values)) => measure(t(title, size: fs.label)).width)
       .fold(0pt, calc.max),
   )
 
@@ -259,7 +259,7 @@
     columns: (auto, auto),
     column-gutter: 5pt,
     align: left + horizon,
-    swatch, t(label, size: 12pt, fill: p.subtext0),
+    swatch, t(label, size: fs.note, fill: p.subtext0),
   )
 
   block(width: fig-w, {
@@ -274,7 +274,7 @@
         .map(((name, color)) => box[#box(
             baseline: 1.5pt,
             plot-bar(11pt, color, height: 11pt),
-          )#h(5pt)#t(name, size: 12pt, fill: p.subtext0)]),
+          )#h(5pt)#t(name, size: fs.note, fill: p.subtext0)]),
     )
     v(6pt)
     // Style legend, all three items on one row.

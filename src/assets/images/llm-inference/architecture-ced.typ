@@ -5,9 +5,12 @@
 
 #context cetz.canvas({
   import cetz.draw: *
-  let w = calc.max(4.65, tw(tr[因果编码器][Causal encoder], size: 18pt) + 0.62)
+  let w = calc.max(
+    4.65,
+    tw(tr[因果编码器][Causal encoder], size: fs.title) + 0.62,
+  )
   let global-kv = tr[全局 KV][Global KV]
-  let gap = calc.max(3.75, 2 * tw(global-kv, size: 13pt) + 0.75)
+  let gap = calc.max(3.75, 2 * tw(global-kv, size: fs.note) + 0.75)
   let left = w / 2 + 0.6
   let right = left + w + gap
   let edge = w / 2
@@ -25,7 +28,7 @@
       stroke: 1pt + color,
       fill: color.transparentize(89%),
     )
-    content((x, y), fit-label(name, 2 * half * 1cm, size: 15pt))
+    content((x, y), fit-label(name, 2 * half * 1cm, size: fs.label))
   }
   let tokens(x, y, count, col) = {
     for i in range(count) {
@@ -41,14 +44,14 @@
   }
   let output-y = -3.57
   let tower(x, title, phase, input, count, color) = {
-    content((x, 4.90), t(title, size: 18pt))
-    content((x, 4.28), t(phase, size: 14pt, fill: p.subtext0))
+    content((x, 4.90), t(title, size: fs.title))
+    content((x, 4.28), t(phase, size: fs.note, fill: p.subtext0))
     tokens(x, 3.58, count, color)
-    content((x, 3.02), fit-label(input, (w + 0.5) * 1cm, size: 15pt))
+    content((x, 3.02), fit-label(input, (w + 0.5) * 1cm, size: fs.label))
     send((x, 2.76), (x, 2.29))
     content(
       (x + edge, -2.78),
-      t([$times 20$], size: 14pt, fill: p.subtext0),
+      t([×20], size: fs.note, fill: p.subtext0),
       anchor: "east",
     )
     let update(norm, block, title, tint) = {
@@ -98,7 +101,7 @@
   )
 
   let hidden = tr[隐藏表示 $H$][Hidden states $H$]
-  let half-hidden = 0.5 * (tw(hidden, size: 15pt) + 0.45)
+  let half-hidden = 0.5 * (tw(hidden, size: fs.label) + 0.45)
   cell(left, output-y, hidden, p.blue, half: half-hidden)
   cell(right, output-y, tr[词表打分与输出][Score and emit], p.green)
 
@@ -117,7 +120,7 @@
     (mid - 0.18, 0.37),
     t(
       global-kv,
-      size: 13pt,
+      size: fs.note,
       fill: p.blue,
     ),
     anchor: "east",
@@ -129,7 +132,7 @@
   send((local - 0.41, split-y), (right + edge + 0.08, split-y), paint: p.peach)
   content((local + 0.12, 2.18), t(
     tr[本层近期][Layer-local],
-    size: 13pt,
+    size: fs.note,
     fill: p.peach,
   ))
   // Warm-up and subsequent decoding fill each layer's own window.

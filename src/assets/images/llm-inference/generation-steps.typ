@@ -21,7 +21,7 @@
     ([The], [weather], [today])
   }
   let outs = if lang == "zh" { ([很], [好], [，]) } else { ([is], [nice], [.]) }
-  let csz = 18pt
+  let csz = fs.label
   let pad = 0.32
   let gap = 0.12
   let ch = 0.95
@@ -31,9 +31,9 @@
   let cw(tok) = calc.max(0.95, tw(tok, size: csz) + 2 * pad)
   let steps = outs.len()
   let labels = range(steps).map(i => tr[第 #(i + 1) 步][Step #(i + 1)])
-  let lw = calc.max(..labels.map(l => tw(l, size: 15pt))) + 0.5
+  let lw = calc.max(..labels.map(l => tw(l, size: fs.label))) + 0.5
   let mlabel = tr[模型][Model]
-  let mw = tw(mlabel, size: 16pt) + 0.6
+  let mw = tw(mlabel, size: fs.label) + 0.6
 
   let cell(x, y, tok, col, alpha) = {
     let w = cw(tok)
@@ -58,7 +58,7 @@
     let y = -k * row
     content((0, y), anchor: "west", t(
       labels.at(k),
-      size: 15pt,
+      size: fs.label,
       fill: palette.subtext0,
     ))
     let x = lw
@@ -88,7 +88,7 @@
       fill: palette.blue.transparentize(84%),
       stroke: (paint: palette.blue, thickness: 1.8pt),
     )
-    content((mx + mw / 2, y), t(mlabel, size: 16pt))
+    content((mx + mw / 2, y), t(mlabel, size: fs.label))
     let ox = mx + mw + 0.8
     line((mx + mw + 0.1, y), (ox - 0.1, y), mark: (end: "stealth"))
     cell(ox, y, outs.at(k), palette.green, 70%)

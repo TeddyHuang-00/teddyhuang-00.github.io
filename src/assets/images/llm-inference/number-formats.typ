@@ -38,24 +38,24 @@
   // column headers
   content((-0.4, 1.25), anchor: "east", t(
     tr[格式][Format],
-    size: 13pt,
+    size: fs.note,
     fill: palette.subtext0,
   ))
   content((x0, 1.25), anchor: "west", t(
     tr[每段几位（方框宽度按位数画）][Bits per field (width to scale)],
-    size: 13pt,
+    size: fs.note,
     fill: palette.subtext0,
   ))
   content((16 * u + 0.5, 1.25), anchor: "west", t(
     tr[能表示的最大值][Largest value],
-    size: 13pt,
+    size: fs.note,
     fill: palette.subtext0,
   ))
 
   for (i, row) in rows.enumerate() {
     let y = -i * pitch
     let (name, s, e, m, maxv) = row
-    content((-0.4, y), anchor: "east", t(name, size: 16pt))
+    content((-0.4, y), anchor: "east", t(name, size: fs.label))
 
     let seg(b0, b1, col) = {
       rect(
@@ -64,7 +64,7 @@
         fill: col.transparentize(72%),
         stroke: (paint: col, thickness: 1.8pt),
       )
-      content((x0 + (b0 + b1) / 2 * u, y), t(str(b1 - b0), size: 14pt))
+      content((x0 + (b0 + b1) / 2 * u, y), t(str(b1 - b0), size: fs.tick))
     }
 
     if s == 0 {
@@ -74,7 +74,7 @@
       seg(s, s + e, ce)
       seg(s + e, s + e + m, cm)
     }
-    content((16 * u + 0.5, y), anchor: "west", t(maxv, size: 16pt))
+    content((16 * u + 0.5, y), anchor: "west", t(maxv, size: fs.label))
   }
 
   // legend
@@ -86,7 +86,7 @@
       fill: col.transparentize(72%),
       stroke: (paint: col, thickness: 1.6pt),
     )
-    content((x + 0.6, ly), anchor: "west", t(body, size: 13pt))
+    content((x + 0.6, ly), anchor: "west", t(body, size: fs.note))
   }
   let items = (
     (cs, tr[符号][Sign]),
@@ -94,6 +94,6 @@
     (cm, tr[尾数][Mantissa]),
     (ci, tr[整数][Integer]),
   )
-  let lx = legend-xs(items.map(i => i.at(1)), size: 13pt)
+  let lx = legend-xs(items.map(i => i.at(1)), size: fs.note)
   for (k, (col, body)) in items.enumerate() { item(lx.at(k), col, body) }
 })

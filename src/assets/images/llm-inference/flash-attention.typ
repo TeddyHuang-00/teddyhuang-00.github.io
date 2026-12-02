@@ -28,9 +28,13 @@
     tr[整张表写回显存][Whole table to HBM],
     tr[一次一块，算完即弃][One tile at a time,\ then thrown away],
   )
-  let pw = calc.max(gw + 0.6, ..notes.map(x => tw(x, size: 14pt)), ..names.map(
-    x => tw(x, size: 16pt),
-  ))
+  let pw = calc.max(
+    gw + 0.6,
+    ..notes.map(x => tw(x, size: fs.note)),
+    ..names.map(
+      x => tw(x, size: fs.label),
+    ),
+  )
   let x0s = (0, pw + 1.6)
 
   // the tile FlashAttention is on: rows 4-5, columns 2-3
@@ -40,15 +44,15 @@
   for (k, x0) in x0s.enumerate() {
     let left = x0 + (pw - gw) / 2
     let top = 0
-    content((x0 + pw / 2, top + 1.05), t(names.at(k), size: 16pt))
+    content((x0 + pw / 2, top + 1.05), t(names.at(k), size: fs.label))
     content((left - 0.25, top - gw / 2), anchor: "east", t(
       [$Q$],
-      size: 13pt,
+      size: fs.note,
       fill: palette.subtext0,
     ))
     content((left + gw / 2, top + 0.3), t(
       [$K$],
-      size: 13pt,
+      size: fs.note,
       fill: palette.subtext0,
     ))
     for i in range(n) {
@@ -75,7 +79,7 @@
       }
     }
     // memory box under the grid
-    let mw = tw(mems.at(k), size: 13pt) + 0.6
+    let mw = tw(mems.at(k), size: fs.note) + 0.6
     let my = top - gw - 1.1
     let mcol = if k == 0 { palette.red } else { palette.green }
     rect(
@@ -85,7 +89,7 @@
       fill: mcol.transparentize(85%),
       stroke: (paint: mcol, thickness: 1.6pt),
     )
-    content((x0 + pw / 2, my), t(mems.at(k), size: 13pt))
+    content((x0 + pw / 2, my), t(mems.at(k), size: fs.note))
     if k == 0 {
       line(
         (x0 + pw / 2 - 0.25, top - gw - 0.1),
@@ -112,7 +116,7 @@
     }
     content((x0 + pw / 2, my - 0.5), anchor: "north", align(center, t(
       notes.at(k),
-      size: 14pt,
+      size: fs.note,
       fill: mcol,
     )))
   }

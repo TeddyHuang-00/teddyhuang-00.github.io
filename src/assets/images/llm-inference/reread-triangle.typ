@@ -21,15 +21,15 @@
   let n = 8
   let c = 0.55
   let g = 0.06
-  let lsz = 15pt
+  let lsz = fs.label
   let tri = n * (n + 1) / 2
 
   let panel(x0, title, sub, cached) = {
     let cx = x0 + n * (c + g) / 2
-    content((cx, 0.85), anchor: "south", t(title, size: 17pt))
+    content((cx, 0.85), anchor: "south", t(title, size: fs.title))
     content((cx, 0.3), anchor: "south", t(
       sub,
-      size: 13pt,
+      size: fs.note,
       fill: palette.subtext0,
     ))
     for r in range(n) {
@@ -61,7 +61,11 @@
   let pw = n * (c + g)
   // the second panel starts far enough right that the centred titles never touch
   let half(i) = (
-    calc.max(pw, tw(labels.at(i), size: 17pt), tw(subs.at(i), size: 13pt)) / 2
+    calc.max(pw, tw(labels.at(i), size: fs.title), tw(
+      subs.at(i),
+      size: fs.note,
+    ))
+      / 2
   )
   let x1 = pw / 2 + half(0) + half(1) + 1.0 - pw / 2
   panel(0, labels.at(0), subs.at(0), false)
@@ -77,7 +81,7 @@
   )
   content((-0.55, bottom / 2), anchor: "east", t(
     tr[第几步][step],
-    size: 13pt,
+    size: fs.note,
     fill: palette.subtext0,
   ))
 
@@ -88,13 +92,13 @@
     (palette.blue, 70%, tr[从笔记里读的][read from the notes]),
   )
   let total = (
-    legend-xs(items.map(((_, _, l)) => l), size: 14pt).last()
+    legend-xs(items.map(((_, _, l)) => l), size: fs.note).last()
       + 0.6
-      + tw(items.last().at(2), size: 14pt)
+      + tw(items.last().at(2), size: fs.note)
   )
   let xs = legend-xs(
     items.map(((_, _, l)) => l),
-    size: 14pt,
+    size: fs.note,
     start: (x1 + pw - total) / 2,
   )
   for (i, (col, a, l)) in items.enumerate() {
@@ -105,6 +109,6 @@
       fill: col.transparentize(a),
       stroke: none,
     )
-    content((xs.at(i) + 0.6, ly - 0.22), anchor: "west", t(l, size: 14pt))
+    content((xs.at(i) + 0.6, ly - 0.22), anchor: "west", t(l, size: fs.note))
   }
 })

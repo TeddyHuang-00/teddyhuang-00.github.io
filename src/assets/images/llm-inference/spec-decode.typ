@@ -27,11 +27,11 @@
   }
   let fix = if lang == "zh" { [出门] } else { [for] }
   let ok = 2 // drafts accepted before the first rejection
-  let csz = 18pt
+  let csz = fs.label
   let ch = 0.95
   let gap = 0.14
   let row = 2.0
-  let lsz = 15pt
+  let lsz = fs.label
 
   // one width per draft slot: fits the draft token and, for the rejected slot, its fix
   let cw(tok) = calc.max(1.0, tw(tok, size: csz) + 0.6)
@@ -118,7 +118,7 @@
     let (mark, col) = if i < ok { (sym.checkmark, palette.green) } else if (
       i == ok
     ) { (sym.crossmark, palette.red) } else { ([–], palette.overlay0) }
-    content((m, y2), t(mark, size: 18pt, fill: col))
+    content((m, y2), t(mark, size: fs.label, fill: col))
   }
 
   // ---- row 3: what survives the round

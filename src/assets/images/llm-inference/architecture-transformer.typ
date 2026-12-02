@@ -16,7 +16,7 @@
       fill: color.transparentize(87%),
       stroke: 1.2pt + color,
     )
-    let size = 16pt * calc.min(1, 4.05 / tw(name, size: 16pt))
+    let size = fs.label * calc.min(1, 4.05 / tw(name, size: fs.label))
     content((x, y), t(name, size: size))
   }
   let token(y, body) = {
@@ -29,7 +29,7 @@
         fill: p.green.transparentize(84%),
         stroke: 1pt + p.green,
       )
-      content((a, y), fit-label(word, 1.64cm, size: 14pt, padding: 5pt))
+      content((a, y), fit-label(word, 1.64cm, size: fs.label, padding: 5pt))
     }
   }
   let sublayer(y, title, color) = {
@@ -59,17 +59,17 @@
   ))
   content(
     (0.55, 2.96),
-    t(tr[解码层][Layer], size: 16pt),
+    t(tr[解码层][Layer], size: fs.label),
     anchor: "west",
   )
-  content((10.85, 2.96), t([$times L$], size: 16pt), anchor: "east")
+  content((10.85, 2.96), t([$times L$], size: fs.label), anchor: "east")
   sublayer(0.2, tr[因果自注意力][Causal attention], p.blue)
   line((x, -1.02), (x, -1.3), stroke: wire)
   sublayer(-3.3, tr[前馈网络][Feed-forward], p.peach)
 
   line((5.61, 0.2), (6.48, 0.2), stroke: 1pt + p.blue)
   for (i, symbol) in ([$Q$], [$K$], [$V$]).enumerate() {
-    content((7 + i * 0.56, 1.04), t(symbol, size: 16pt, fill: p.blue))
+    content((7 + i * 0.56, 1.04), t(symbol, size: fs.label, fill: p.blue))
   }
   for row in range(3) {
     for col in range(3) {
@@ -103,5 +103,9 @@
   module(-6.52, tr[词表打分][Vocab scores], p.green)
   flow((x, -6.88), (x, -7.27))
   token(-7.64, (tr[为][is],))
-  content((5.1, -7.64), t(tr[下一词元][Next token], size: 15pt), anchor: "west")
+  content(
+    (5.1, -7.64),
+    t(tr[下一词元][Next token], size: fs.label),
+    anchor: "west",
+  )
 })

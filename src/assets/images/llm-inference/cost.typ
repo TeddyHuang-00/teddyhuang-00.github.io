@@ -33,12 +33,12 @@
   )
   content((x0 - 0.2, gh + 0.55), anchor: "south-west", t(
     tr[每百万词元成本（美元）][\$ per million tokens],
-    size: 13pt,
+    size: fs.note,
     fill: palette.subtext0,
   ))
   content((x0 + gw / 2, -0.85), anchor: "north", t(
     tr[整组输出吞吐（token/s）][Group output throughput (token/s)],
-    size: 13pt,
+    size: fs.note,
     fill: palette.subtext0,
   ))
 
@@ -52,7 +52,7 @@
     circle((px(tp), py(c)), radius: 0.12, fill: palette.blue, stroke: none)
     content((px(tp) + 0.2, py(c) + 0.15), anchor: "south-west", t(
       str(c),
-      size: 13pt,
+      size: fs.note,
     ))
     line((px(tp), 0), (px(tp), -0.15), stroke: (
       paint: palette.subtext0,
@@ -60,13 +60,13 @@
     ))
     content((px(tp), -0.25), anchor: "north", t(
       str(tp),
-      size: 12pt,
+      size: fs.tick,
       fill: palette.subtext0,
     ))
   }
   content((px(2600), py(16)), anchor: "west", t(
     tr[吞吐翻倍，\ 成本减半][Double the throughput,\ halve the cost],
-    size: 13pt,
+    size: fs.note,
     fill: palette.blue,
   ))
 })

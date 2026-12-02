@@ -25,20 +25,20 @@
         radius: 3pt,
         stroke: 0.7pt + color,
         fill: color.transparentize(84%),
-        align(center + horizon, fit-label(value, 59pt, size: 15pt)),
+        align(center + horizon, fit-label(value, 59pt, size: fs.label)),
       )
     }),
 )
-#let row(label, marks) = (t(label, size: 13pt), marks)
+#let row(label, marks) = (t(label, size: fs.note), marks)
 #let panel(title, rows) = context block(
   below: 24pt,
   stack(
     dir: ttb,
     spacing: 4pt,
-    t(title, size: 17pt),
+    t(title, size: fs.title),
     grid(
       columns: (
-        measure(t(tr[填空与修订][Fill & edit], size: 13pt)).width + 2pt,
+        measure(t(tr[填空与修订][Fill & edit], size: fs.note)).width + 2pt,
         auto,
       ), row-gutter: 5pt, column-gutter: 12pt, align: left + horizon,
       ..rows.flatten(),
@@ -48,8 +48,8 @@
 #panel(
   tr[自回归][Autoregression],
   (
-    row(tr[第 $1$ 步][Step $1$], blocks((words.at(0), mask, mask, mask))),
-    row(tr[第 $2$ 步][Step $2$], blocks((
+    row(tr[第 1 步][Step 1], blocks((words.at(0), mask, mask, mask))),
+    row(tr[第 2 步][Step 2], blocks((
       words.at(0),
       words.at(1),
       mask,

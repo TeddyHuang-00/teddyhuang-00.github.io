@@ -17,8 +17,8 @@
     thickness: 2pt,
   ))
 
-  let sz = 15pt
-  let hsz = 13pt
+  let sz = fs.label
+  let hsz = fs.note
   let rows = (
     (
       tr[中间结果来回搬][Intermediates round-trip],

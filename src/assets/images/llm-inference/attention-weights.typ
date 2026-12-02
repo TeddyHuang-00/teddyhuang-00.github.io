@@ -46,7 +46,7 @@
     )
   }
   let n = toks.len()
-  let csz = 17pt
+  let csz = fs.label
   let ch = 0.9
   let gap = 0.18
   let widths = toks.map(((k, _)) => calc.max(0.9, tw(k, size: csz) + 0.5))
@@ -99,7 +99,7 @@
     )
     content((mids.at(i), base - h - 0.12), anchor: "north", t(
       [#p%],
-      size: 12pt,
+      size: fs.tick,
       fill: palette.subtext0,
     ))
   }

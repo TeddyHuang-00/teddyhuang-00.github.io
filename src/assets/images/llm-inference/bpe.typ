@@ -53,12 +53,12 @@
           thickness: if on { 2.4pt } else { 1.4pt },
         ),
       )
-      content((x + w / 2, y), t(c, size: 20pt))
+      content((x + w / 2, y), t(c, size: fs.label))
       x += w + g
     }
     content((5 * u + 4 * g + 0.6, y), anchor: "west", t(
       label,
-      size: 15pt,
+      size: fs.note,
       fill: if hot == none { palette.subtext0 } else {
         palette.peach.darken(15%)
       },

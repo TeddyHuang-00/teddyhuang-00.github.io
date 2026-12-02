@@ -41,12 +41,12 @@
   )
   content(((x0 + x1) / 2, -0.95), anchor: "north", t(
     tr[上下文长度（词元）][Context length (tokens)],
-    size: 14pt,
+    size: fs.note,
     fill: palette.subtext0,
   ))
   content((x0 - 1.4, yh / 2), anchor: "south", angle: 90deg, t(
     tr[KV 缓存大小（GiB）][KV cache size (GiB)],
-    size: 14pt,
+    size: fs.note,
     fill: palette.subtext0,
   ))
 
@@ -57,7 +57,7 @@
     ))
     content((px(tk), -0.25), anchor: "north", t(
       lab,
-      size: 13pt,
+      size: fs.note,
       fill: palette.subtext0,
     ))
   }
@@ -68,7 +68,7 @@
     ))
     content((x0 - 0.25, py(g)), anchor: "east", t(
       str(g),
-      size: 13pt,
+      size: fs.note,
       fill: palette.subtext0,
     ))
   }
@@ -82,7 +82,7 @@
     ))
     content((x0 + 0.15, py(g) + 0.12), anchor: "south-west", t(
       body,
-      size: 13pt,
+      size: fs.note,
       fill: palette.yellow.darken(15%),
     ))
   }
@@ -108,7 +108,7 @@
   let lab(y, gy, col, name, per, gib) = {
     content((x1 + 0.5, y), anchor: "west", t(
       [#name #gib\ #per],
-      size: 13pt,
+      size: fs.note,
       fill: col,
     ))
   }

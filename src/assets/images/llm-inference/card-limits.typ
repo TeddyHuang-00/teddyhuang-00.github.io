@@ -17,9 +17,9 @@
     thickness: 2pt,
   ))
 
-  let hsz = 18pt
-  let nsz = 14pt
-  let csz = 15pt
+  let hsz = fs.title
+  let nsz = fs.note
+  let csz = fs.label
   let gap = 0.6
   let chip-pad = 0.4
   let chip-g = 0.22

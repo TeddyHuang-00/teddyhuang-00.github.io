@@ -38,8 +38,8 @@
   let notes = (tr[28 条链路][28 links], tr[8 条链路][8 links])
   let pw = calc.max(
     2 * r + sz,
-    ..names.map(x => tw(x, size: 16pt)),
-    ..notes.map(x => tw(x, size: 14pt)),
+    ..names.map(x => tw(x, size: fs.label)),
+    ..notes.map(x => tw(x, size: fs.note)),
   )
   let cxs = (0, pw + 2.0)
 
@@ -59,7 +59,7 @@
   for i in range(n) {
     line(pos(cxs.at(1), i), c, stroke: (paint: palette.blue, thickness: 3pt))
   }
-  let hw = tw([NVSwitch], size: 11pt) / 2 + 0.25
+  let hw = tw([NVSwitch], size: fs.note) / 2 + 0.25
   rect(
     (cxs.at(1) - hw, -0.38),
     (cxs.at(1) + hw, 0.38),
@@ -67,12 +67,13 @@
     fill: palette.blue.lighten(70%),
     stroke: (paint: palette.blue, thickness: 1.8pt),
   )
-  content(c, t([NVSwitch], size: 11pt, fill: palette.blue.darken(20%)))
+  content(c, t([NVSwitch], size: fs.note, fill: palette.blue.darken(20%)))
   for i in range(n) { gpu(pos(cxs.at(1), i)) }
 
   for k in range(2) {
-    content((cxs.at(k), -r - 0.85), t(names.at(k), size: 16pt))
-    content((cxs.at(k), -r - 1.55), t(notes.at(k), size: 14pt, fill: if k == 0 {
+    content((cxs.at(k), -r - 0.85), t(names.at(k), size: fs.label))
+    content((cxs.at(k), -r - 1.55), t(notes.at(k), size: fs.note, fill: if k
+      == 0 {
       palette.red
     } else { palette.blue }))
   }

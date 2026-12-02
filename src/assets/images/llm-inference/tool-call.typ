@@ -17,8 +17,8 @@
   let blue = palette.blue
   let orange = palette.peach
   let red = palette.red
-  let size = 15pt
-  let small = 12pt
+  let size = fs.label
+  let small = fs.note
   let code(body) = t(raw(body), size: small, fill: palette.subtext1)
 
   let call = tr(
@@ -72,7 +72,7 @@
   )
   content(((xv + xe + bw-r) / 2, y + bh + 1.12), t(
     tr[运行时][Runtime],
-    size: 14pt,
+    size: fs.note,
     fill: orange,
   ))
   node(xm, bw-m, tr[模型][Model], blue)
@@ -111,7 +111,7 @@
   // the four failure points
   let mark(p, n, body, anchor) = {
     circle(p, radius: 0.28, fill: red, stroke: none)
-    content(p, t(str(n), size: 12pt, fill: palette.base, weight: "bold"))
+    content(p, t(str(n), size: fs.note, fill: palette.base, weight: "bold"))
     let off = if anchor == "west" { (0.4, 0) } else if anchor == "east" {
       (-0.4, 0)
     } else if anchor == "south" { (0, 0.4) } else { (0, -0.4) }

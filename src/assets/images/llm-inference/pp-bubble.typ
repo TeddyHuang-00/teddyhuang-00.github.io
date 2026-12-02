@@ -24,7 +24,7 @@
   let c = 1.0 // cell width
   let h = 0.8 // cell height
   let g = 0.08
-  let lsz = 15pt
+  let lsz = fs.label
   let hues = (
     palette.blue,
     palette.peach,
@@ -56,7 +56,7 @@
           fill: col.transparentize(65%),
           stroke: (paint: col, thickness: 1.4pt),
         )
-        content((x + c / 2, y), t([#(j + 1)], size: 15pt))
+        content((x + c / 2, y), t([#(j + 1)], size: fs.label))
       } else {
         rect(
           (x, y - h / 2),
@@ -80,7 +80,7 @@
     ))
     content(((a + b) / 2, top + 0.35), anchor: "south", t(
       body,
-      size: 14pt,
+      size: fs.note,
       fill: palette.subtext0,
     ))
   }
@@ -98,7 +98,7 @@
   )
   content((right + 0.55, ay), anchor: "west", t(
     tr[时间][time],
-    size: 13pt,
+    size: fs.note,
     fill: palette.subtext0,
   ))
 })

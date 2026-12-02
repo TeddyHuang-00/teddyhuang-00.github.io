@@ -3,7 +3,7 @@
 #show: fig
 #let p = get-theme-palette()
 
-#let text-label(body, size: 15pt) = t(body, size: size)
+#let text-label(body, size: fs.label) = t(body, size: size)
 #let tile(body, w: 24pt, color: p.blue, filled: false) = box(
   width: w,
   height: 26pt,
@@ -12,7 +12,7 @@
   fill: if filled { color.transparentize(73%) } else {
     color.transparentize(95%)
   },
-  align(center + horizon, fit-label(body, w, size: 15pt, padding: 4pt)),
+  align(center + horizon, fit-label(body, w, size: fs.label, padding: 4pt)),
 )
 #let row(values, picked: (), w: 24pt) = grid(
   columns: (w,) * values.len(), column-gutter: 3pt,
@@ -43,7 +43,7 @@
 #let panel(title, rows) = context stack(
   dir: ttb,
   spacing: 6pt,
-  text-label(title, size: 19pt),
+  text-label(title, size: fs.title),
   grid(columns: (
       calc.max(..(
         tr[组 B 细读][Group B reads],

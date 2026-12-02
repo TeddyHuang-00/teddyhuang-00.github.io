@@ -17,7 +17,7 @@
     thickness: 2pt,
   ))
 
-  let lsz = 14pt
+  let lsz = fs.note
   let mem-label = tr[访存受限\ 斜线 = 带宽\ 3.35 TB/s][Memory bound\ slope = bandwidth\ 3.35 TB/s]
   let dec-label = tr[出字（解码）\ 3.35 TFLOPS][Decode\ 3.35 TFLOPS]
   let (wm, hm) = (tw(mem-label, size: lsz), th(mem-label, size: lsz))
@@ -57,12 +57,12 @@
   )
   content((xmax / 2, -1.0), anchor: "north", t(
     tr[每搬一个字节配几次运算（FLOP/Byte）][Operations per byte moved (FLOP/Byte)],
-    size: 14pt,
+    size: fs.note,
     fill: palette.subtext0,
   ))
   content((-0.5, ymax / 2), anchor: "south", angle: 90deg, t(
     tr[每秒运算（TFLOPS）][Operations per second (TFLOPS)],
-    size: 14pt,
+    size: fs.note,
     fill: palette.subtext0,
   ))
 
@@ -85,7 +85,7 @@
   )
   content((xmax, ry + 0.25), anchor: "south-east", t(
     tr[计算受限\ 平顶 = 算力 989 TFLOPS][Compute bound\ roof = 989 TFLOPS],
-    size: 14pt,
+    size: fs.note,
     fill: palette.blue,
   ))
 
@@ -95,11 +95,15 @@
     thickness: 1.2pt,
     dash: "dashed",
   ))
-  content((rx, -0.2), anchor: "north", t([295], size: 15pt, fill: palette.blue))
+  content((rx, -0.2), anchor: "north", t(
+    [295],
+    size: fs.note,
+    fill: palette.blue,
+  ))
   circle((rx, ry), radius: 0.13, fill: palette.blue, stroke: none)
   content((rx + 0.2, ry - 0.25), anchor: "north-west", t(
     tr[屋脊点][Ridge point],
-    size: 14pt,
+    size: fs.note,
     fill: palette.blue,
   ))
 
@@ -111,7 +115,7 @@
     thickness: 1.2pt,
     dash: "dashed",
   ))
-  content((dx, -0.2), anchor: "north", t([1], size: 15pt, fill: palette.red))
+  content((dx, -0.2), anchor: "north", t([1], size: fs.note, fill: palette.red))
   circle((dx, dy), radius: 0.17, fill: palette.red, stroke: none)
   content((dx + 0.35, dy - 0.15), anchor: "north-west", t(
     dec-label,
@@ -127,8 +131,8 @@
     stroke: (paint: palette.red, thickness: 1.6pt),
   )
   content((dx + 0.25, ry - 0.6), anchor: "north-west", t(
-    tr[离算力上限\ 差约 300 倍][$approx 300 times$ below\ the roof],
-    size: 14pt,
+    tr[离算力上限\ 差约 300 倍][≈ 300× below\ the roof],
+    size: fs.note,
     fill: palette.red,
   ))
 })

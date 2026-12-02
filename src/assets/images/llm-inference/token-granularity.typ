@@ -19,8 +19,8 @@
     thickness: 2pt,
   ))
 
-  let csz = 17pt
-  let lsz = 15pt
+  let csz = fs.label
+  let lsz = fs.label
   let ch = 0.85
   let row = 1.4
   let lw = 0.62 // one letter
@@ -91,14 +91,14 @@
       )
       content((x0 + (s + e) / 2, y), t(
         tok,
-        size: if bad { 14pt } else { csz },
+        size: if bad { fs.label } else { csz },
         fill: if bad { palette.red } else { auto },
       ))
     }
     // how many tokens this cut takes, in one column on the right
     content((right + 0.5, y), anchor: "west", t(
       tr[#cuts.len() 个][#cuts.len() tokens],
-      size: 14pt,
+      size: fs.note,
       fill: palette.blue,
     ))
   }

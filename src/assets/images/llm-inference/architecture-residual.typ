@@ -52,7 +52,7 @@
       fill: p.surface0.transparentize(40%),
       stroke: 1pt + p.overlay1,
     )
-    content((x + f-w / 2, y), t([$F_#k$], size: 16pt))
+    content((x + f-w / 2, y), t([$F_#k$], size: fs.label))
   }
   let arrow(a, b, color: p.overlay1, width: 1.1pt) = line(
     a,
@@ -102,9 +102,9 @@
     (rows.r2, tr[$F_2$ 之后][After $F_2$]),
     (rows.r3, tr[$F_3$ 读到][$F_3$ reads]),
   )
-  let label-w = calc.max(..labels.map(((_, b)) => tw(b, size: 15pt)))
+  let label-w = calc.max(..labels.map(((_, b)) => tw(b, size: fs.label)))
   for (y, body) in labels {
-    content((label-w, y), t(body, size: 15pt), anchor: "east")
+    content((label-w, y), t(body, size: fs.label), anchor: "east")
   }
 
   let titles = (
@@ -114,12 +114,12 @@
   )
   let col-w = calc.max(
     bar-w + f-gap + f-w,
-    ..titles.map(b => tw(b, size: 18pt)),
+    ..titles.map(b => tw(b, size: fs.title)),
   )
   let col-gap = 1.1
   let xs = range(3).map(i => label-w + 0.7 + i * (col-w + col-gap))
   for (x, title) in xs.zip(titles) {
-    content((x + col-w / 2, 0), t(title, size: 18pt))
+    content((x + col-w / 2, 0), t(title, size: fs.title))
   }
 
   // ---- residual: one running sum
@@ -222,11 +222,11 @@
   let total = xs.at(2) + col-w
   let lx = legend-xs(
     keys.map(k => k.first()),
-    size: 14pt,
+    size: fs.note,
     swatch: 0.6,
     gap: 0.9,
   )
-  let legend-w = lx.last() + 0.6 + tw(keys.last().first(), size: 14pt)
+  let legend-w = lx.last() + 0.6 + tw(keys.last().first(), size: fs.note)
   let x0 = (total - legend-w) / 2
   for ((body, c), x) in keys.zip(lx) {
     rect(
@@ -235,6 +235,6 @@
       fill: c.transparentize(30%),
       stroke: 0.8pt + p.overlay2,
     )
-    content((x0 + x + 0.6, -8.74), t(body, size: 14pt), anchor: "west")
+    content((x0 + x + 0.6, -8.74), t(body, size: fs.note), anchor: "west")
   }
 })

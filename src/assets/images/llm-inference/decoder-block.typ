@@ -32,7 +32,7 @@
   )
   // all three boxes share the width of the longest label
   let bw = calc.max(9.6, ..labels.map(((a, b)) => (
-    calc.max(tw(a, size: 20pt), tw(b, size: 14pt)) + 1.0
+    calc.max(tw(a, size: fs.label), tw(b, size: fs.note)) + 1.0
   )))
   let bh = 2.1
   let x = 0
@@ -45,8 +45,12 @@
       fill: col.transparentize(84%),
       stroke: (paint: col, thickness: 2.2pt),
     )
-    content((x + bw / 2, y + 0.35), t(label, size: 20pt))
-    content((x + bw / 2, y - 0.45), t(sub, size: 14pt, fill: palette.subtext0))
+    content((x + bw / 2, y + 0.35), t(label, size: fs.label))
+    content((x + bw / 2, y - 0.45), t(
+      sub,
+      size: fs.note,
+      fill: palette.subtext0,
+    ))
   }
   let down(y0, y1) = line((x + bw / 2, y0), (x + bw / 2, y1), mark: (
     end: "stealth",
@@ -61,7 +65,7 @@
   // input
   content((x + bw / 2, ft + 1.35), t(
     tr[当前位置的一串数（4096 个）][The vector at this position (4096 numbers)],
-    size: 15pt,
+    size: fs.note,
     fill: palette.subtext0,
   ))
   down(ft + 0.95, ft + 0.1)
@@ -76,7 +80,7 @@
   )
   content((x - 0.3, ft + 0.3), anchor: "south-west", t(
     tr[一层][One layer],
-    size: 15pt,
+    size: fs.note,
     fill: palette.green,
   ))
 
@@ -95,13 +99,13 @@
     stroke: (paint: palette.green, thickness: 2.2pt),
   )
   content((lx + 2.25, (y1 + y2) / 2 + 0.4), anchor: "west", t(
-    [$times 32$],
-    size: 24pt,
+    [×32],
+    size: fs.callout,
     fill: palette.green,
   ))
   content((lx + 2.25, (y1 + y2) / 2 - 0.55), anchor: "west", t(
     tr[每层各有\ 一套参数][each layer has\ its own weights],
-    size: 14pt,
+    size: fs.note,
     fill: palette.green,
   ))
 

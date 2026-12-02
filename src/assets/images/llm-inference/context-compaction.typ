@@ -52,7 +52,7 @@
   )
   content(
     (full_cx, top - 0.575),
-    t(tr[关键约束][Constraint], size: 11.5pt, fill: p.red),
+    t(tr[关键约束][Constraint], size: fs.note, fill: p.red),
   )
   for i in range(10) {
     let y = top - 1.35 - i * 0.56
@@ -68,7 +68,7 @@
   content(
     (full_cx, top + 0.22),
     anchor: "south",
-    t(tr[完整上下文][Full context], size: 15pt),
+    t(tr[完整上下文][Full context], size: fs.label),
   )
 
   // two lossy routes, each with its own summary
@@ -90,22 +90,22 @@
   )
   content((card_cx, top_card_y - 0.55), t(
     tr[压缩][Compaction],
-    size: 15pt,
+    size: fs.label,
     weight: "bold",
   ))
   content((card_cx, top_card_y - 1.15), t(
     tr[摘要][Summary],
-    size: 13pt,
+    size: fs.note,
     fill: p.mauve,
   ))
   content((card_cx, bot_card_y - 0.55), t(
     tr[子代理][Subagent],
-    size: 15pt,
+    size: fs.label,
     weight: "bold",
   ))
   content((card_cx, bot_card_y - 1.15), t(
     tr[摘要][Summary],
-    size: 13pt,
+    size: fs.note,
     fill: p.mauve,
   ))
   for i in range(3) {
@@ -137,7 +137,7 @@
     fill: p.red.transparentize(95%),
     stroke: (paint: p.red, thickness: 1.4pt, dash: "dashed"),
   )
-  content((new_cx, top - 0.575), t(tr[丢失][Lost], size: 12pt, fill: p.red))
+  content((new_cx, top - 0.575), t(tr[丢失][Lost], size: fs.note, fill: p.red))
   for i in range(3) {
     let y = top - 1.4 - i * 0.34
     rect(
@@ -159,7 +159,7 @@
   content(
     (new_cx, top + 0.22),
     anchor: "south",
-    t(tr[新窗口][New window], size: 15pt),
+    t(tr[新窗口][New window], size: fs.label),
   )
 
   // full -> both digests -> the fresh window. Straight lanes, no crossings.

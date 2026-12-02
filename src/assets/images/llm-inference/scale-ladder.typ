@@ -18,8 +18,8 @@
     thickness: 2pt,
   ))
 
-  let sz = 15pt
-  let hsz = 13pt
+  let sz = fs.label
+  let hsz = fs.note
   let rows = (
     (
       [—],
@@ -92,7 +92,7 @@
   for (k, (yr, scale, wall, fix)) in rows.enumerate() {
     let y = -k * pitch
     // years
-    content((cx(0), y), t(yr, size: 13pt, fill: palette.subtext0))
+    content((cx(0), y), t(yr, size: fs.note, fill: palette.subtext0))
     // scale
     rect(
       (xs.at(1), y - bh / 2),

@@ -50,13 +50,13 @@
   columns: (auto, auto, auto, auto, auto, auto, auto),
   gutter: 4pt,
   align: center + horizon,
-  t(tr[噪声][Noise], size: 14pt),
+  t(tr[噪声][Noise], size: fs.label),
   [],
-  t(tr[去噪中][Denoising], size: 14pt),
+  t(tr[去噪中][Denoising], size: fs.label),
   [],
-  t(tr[潜在表示][Latent], size: 14pt),
+  t(tr[潜在表示][Latent], size: fs.label),
   [],
-  t(tr[像素][Pixels], size: 14pt),
+  t(tr[像素][Pixels], size: fs.label),
 
   fields.at(0), t[→], fields.at(1), t[…], fields.at(2), t[→], stamp,
 )

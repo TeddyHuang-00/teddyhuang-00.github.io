@@ -35,7 +35,7 @@
 
   // role tags, one above each segment
   for (a, b, name, n) in spans {
-    let w = calc.max(b - a, tw(name, size: 15pt) + 0.5)
+    let w = calc.max(b - a, tw(name, size: fs.label) + 0.5)
     let cx = (a + b) / 2
     rect(
       (cx - w / 2, tag-bot),
@@ -46,7 +46,7 @@
     )
     content(
       (cx, (tag-bot + tag-top) / 2),
-      fit-label(name, w * 1cm, size: 15pt, padding: 8pt),
+      fit-label(name, w * 1cm, size: fs.label, padding: 8pt),
     )
   }
 
@@ -97,7 +97,7 @@
   }
   let mid = (band-bot + band-top) / 2
   let mask-lab = tr[掩码][Masked]
-  let mlw = tw(mask-lab, size: 13pt) + 0.45
+  let mlw = tw(mask-lab, size: fs.note) + 0.45
   rect(
     ((pa + pb) / 2 - mlw / 2, mid - 0.24),
     ((pa + pb) / 2 + mlw / 2, mid + 0.24),
@@ -107,7 +107,7 @@
   )
   content(
     ((pa + pb) / 2, mid),
-    fit-label(mask-lab, mlw * 1cm, size: 13pt, padding: 6pt),
+    fit-label(mask-lab, mlw * 1cm, size: fs.note, padding: 6pt),
   )
 
   // response label band: the only place the loss is computed
@@ -124,7 +124,7 @@
     fit-label(
       tr[计入损失][Loss here],
       (rb - ra) * 1cm,
-      size: 13pt,
+      size: fs.note,
       padding: 10pt,
     ),
   )
@@ -144,7 +144,7 @@
       fit-label(
         label,
         (b - a) * 1cm,
-        size: 14pt,
+        size: fs.note,
         padding: 8pt,
         fill: p.subtext0,
       ),

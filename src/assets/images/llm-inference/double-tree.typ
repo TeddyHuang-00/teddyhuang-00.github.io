@@ -25,7 +25,7 @@
   let r = 0.42
   let dx = 1.05
   let dy = 1.35
-  let lsz = 15pt
+  let lsz = fs.label
 
   // depth of every node from the edge list; x from an in-order walk
   let layout(edges, root) = {
@@ -73,7 +73,7 @@
     let w = (order.len() - 1) * dx
     content((x0 + w / 2, r + 0.45), anchor: "south", t(
       title,
-      size: 17pt,
+      size: fs.title,
       fill: col.darken(10%),
     ))
   }
@@ -85,8 +85,8 @@
   // legend
   let ly = -3 * dy - 0.9
   let items = (tr[内部节点][internal node], tr[叶子][leaf])
-  let lx = legend-xs(items, size: 14pt, swatch: 0.6, gap: 1.0)
-  let total = lx.last() + 0.6 + tw(items.last(), size: 14pt)
+  let lx = legend-xs(items, size: fs.note, swatch: 0.6, gap: 1.0)
+  let total = lx.last() + 0.6 + tw(items.last(), size: fs.note)
   let shift-x = (2 * w1 + 1.6 - total) / 2
   for (k, body) in items.enumerate() {
     let x = lx.at(k) + shift-x
@@ -98,6 +98,6 @@
       },
       stroke: (paint: palette.overlay1, thickness: 1.6pt),
     )
-    content((x + 0.65, ly), anchor: "west", t(body, size: 14pt))
+    content((x + 0.65, ly), anchor: "west", t(body, size: fs.note))
   }
 })

@@ -3,7 +3,7 @@
 #show: fig
 #let p = get-theme-palette()
 
-#let label(body) = t(body, size: 15pt)
+#let label(body) = t(body, size: fs.label)
 #let chip(body, color) = box(
   inset: 4pt,
   radius: 3pt,
@@ -11,7 +11,7 @@
   stroke: 0.7pt + color,
   label(body),
 )
-#let down = align(center, t([↓], size: 15pt))
+#let down = align(center, t([↓], size: fs.label))
 #let signature = (
   "100 111 1001",
   "100 010 1101",
@@ -117,8 +117,8 @@
   align: center + horizon,
   icon, label(name),
 )
-#let title(body) = t(body, size: 19pt)
-#let right-arrow = t([→], size: 15pt)
+#let title(body) = t(body, size: fs.title)
+#let right-arrow = t([→], size: fs.label)
 #let panel(body) = block(width: 250pt, align(center, stack(
   dir: ttb,
   spacing: 8pt,
@@ -141,7 +141,7 @@
     pixels,
     down,
     label(tr[展开与投影][Flatten & project]),
-    align(center, t([\[1, 0, 0, …\]\ → \[0.3, −0.7, …\]], size: 15pt)),
+    align(center, t([\[1, 0, 0, …\]\ → \[0.3, −0.7, …\]], size: fs.label)),
     down,
     label(tr[视觉嵌入][Visual embeddings]),
     stack(dir: ltr, spacing: 4pt, chip(tr[左上块][Top left], p.blue), chip(

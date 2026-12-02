@@ -132,9 +132,9 @@
 
   // columns follow the widest row label, so long names push everything right
   let ix = (
-    calc.max(..rows.map(r => calc.max(tw(r.at(0), size: 16pt), tw(
+    calc.max(..rows.map(r => calc.max(tw(r.at(0), size: fs.label), tw(
       r.at(1),
-      size: 13pt,
+      size: fs.note,
     ))))
       + 0.7
   )
@@ -142,25 +142,25 @@
   let tx = mx + mw + 0.8
   content((ix + 0.6, 1.25), anchor: "south", t(
     tr[输入][Input],
-    size: 13pt,
+    size: fs.note,
     fill: palette.subtext0,
   ))
   content((mx + mw / 2, 1.25), anchor: "south", t(
     tr[模型][Model],
-    size: 13pt,
+    size: fs.note,
     fill: palette.subtext0,
   ))
   content((tx, 1.25), anchor: "south-west", t(
     tr[每一步要搬什么][What moves each step],
-    size: 13pt,
+    size: fs.note,
     fill: palette.subtext0,
   ))
   for (i, (name, what, kind, held, pick, traffic)) in rows.enumerate() {
     let y = -i * pitch
-    content((0, y + 0.25), anchor: "west", t(name, size: 16pt))
+    content((0, y + 0.25), anchor: "west", t(name, size: fs.label))
     content((0, y - 0.4), anchor: "west", t(
       what,
-      size: 13pt,
+      size: fs.note,
       fill: palette.subtext0,
     ))
     if kind == "batch" { batch(ix, y, held) } else { seq(ix, y, held) }
@@ -173,7 +173,7 @@
         pick,
       )
     }
-    content((tx, y), anchor: "west", t(traffic, size: 13pt))
+    content((tx, y), anchor: "west", t(traffic, size: fs.note))
   }
 
   // legend
@@ -184,7 +184,7 @@
   ))
   content((0.7, ly), anchor: "west", t(
     tr[一张卡负责的部分][held by one GPU],
-    size: 13pt,
+    size: fs.note,
   ))
   rect((5.6, ly - 0.2), (6.1, ly + 0.2), fill: other, stroke: (
     paint: edge,
@@ -192,7 +192,7 @@
   ))
   content((6.3, ly), anchor: "west", t(
     tr[其他卡负责的部分][held by other GPUs],
-    size: 13pt,
+    size: fs.note,
   ))
-  let full = tx + calc.max(..rows.map(r => tw(r.at(5), size: 13pt)))
+  let full = tx + calc.max(..rows.map(r => tw(r.at(5), size: fs.note)))
 })

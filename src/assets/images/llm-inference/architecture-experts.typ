@@ -14,12 +14,12 @@
   )
   content((0, 0.55), anchor: "west", t(
     tr[激活占比][Active share],
-    size: 16pt,
+    size: fs.note,
   ))
   for (i, (label, active, total)) in models.enumerate() {
     let y = -0.83 * i
     let fraction = active / total
-    content((-0.2, y), anchor: "east", t(label, size: 15pt))
+    content((-0.2, y), anchor: "east", t(label, size: fs.label))
     rect(
       (0, y - 0.18),
       (4.5, y + 0.18),
@@ -28,8 +28,8 @@
     )
     rect((0, y - 0.18), (4.5 * fraction, y + 0.18), stroke: none, fill: p.blue)
     content((4.7, y), anchor: "west", t(
-      [$#active slash #total$ B],
-      size: 14pt,
+      [#active/#total B],
+      size: fs.note,
     ))
   }
 })

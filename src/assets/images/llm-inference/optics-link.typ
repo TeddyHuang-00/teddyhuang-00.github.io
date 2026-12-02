@@ -19,7 +19,7 @@
   ))
 
   let h = 2.2
-  let bsz = 14pt
+  let bsz = fs.label
   // a box is as wide as its label (2 cm at least)
   let bwidth(body) = calc.max(1.9, tw(body, size: bsz) + 0.5)
   let box(x, w, col, body, fill: 82%) = {
@@ -37,19 +37,19 @@
   let elec = tr[电][electrical]
   let tx-box = tr[激光\ 调制][laser +\ modulator]
   let rx-box = tr[光电\ 探测][photo-\ detector]
-  let module = tr[光模块 约 16 W][module $approx 16$ W]
+  let module = tr[光模块 约 16 W][module ≈ 16 W]
   let fiber = tr[光纤 500 m][500 m of fiber]
-  let fiber-note = tr[每米约 5 ns，\ 几乎不耗电][$approx 5$ ns per meter,\ almost no power]
+  let fiber-note = tr[每米约 5 ns，\ 几乎不耗电][≈ 5 ns per meter,\ almost no power]
 
   let wc = bwidth(chip)
   let wd = bwidth([DSP])
   let wt = bwidth(tx-box)
   let wr = bwidth(rx-box)
-  let lane = calc.max(1.1, tw(elec, size: 12pt) + 0.3) // electrical lanes, wide enough for their label
+  let lane = calc.max(1.1, tw(elec, size: fs.note) + 0.3) // electrical lanes, wide enough for their label
   let fl = calc.max(
     4.4,
-    tw(fiber, size: 14pt) + 0.8,
-    tw(fiber-note, size: 12pt) + 0.8,
+    tw(fiber, size: fs.label) + 0.8,
+    tw(fiber-note, size: fs.note) + 0.8,
   )
   let mpad = 0.15 // module outline around its two boxes
   let mw = wd + 0.25 + wt // module contents, left side
@@ -61,7 +61,7 @@
     }
     content(((x0 + x1) / 2, h / 2 + 0.1), anchor: "south", t(
       elec,
-      size: 12pt,
+      size: fs.note,
       fill: palette.blue,
     ))
   }
@@ -75,7 +75,7 @@
     )
     content((x + w / 2, -h / 2 - 0.45), anchor: "north", t(
       module,
-      size: 13pt,
+      size: fs.note,
       fill: palette.peach.darken(15%),
     ))
   }
@@ -100,12 +100,12 @@
   }
   content(((f0 + f1) / 2, 0.75), anchor: "south", t(
     fiber,
-    size: 14pt,
+    size: fs.label,
     fill: palette.sapphire,
   ))
   content(((f0 + f1) / 2, -0.7), anchor: "north", t(
     fiber-note,
-    size: 12pt,
+    size: fs.note,
     fill: palette.subtext0,
   ))
 
@@ -121,7 +121,7 @@
 
   // headline numbers
   content(((f0 + f1) / 2, h / 2 + 1.5), anchor: "south", t(
-    tr[800G DR8：8 路 100G，每传 1 bit 约 20 pJ][800G DR8: 8 lanes of 100G, $approx 20$ pJ per bit],
-    size: 14pt,
+    tr[800G DR8：8 路 100G，每传 1 bit 约 20 pJ][800G DR8: 8 lanes of 100G, ≈ 20 pJ per bit],
+    size: fs.label,
   ))
 })

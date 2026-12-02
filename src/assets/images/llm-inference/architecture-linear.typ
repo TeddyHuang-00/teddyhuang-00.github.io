@@ -28,7 +28,10 @@
   for i in range(3) {
     let x = 0.20 + 3.65 * i
     let fill = ink.at(i)
-    content((x + 1.125, 4.37), t([$k_(#(i + 1)) v_(#(i + 1))^top$], size: 17pt))
+    content((x + 1.125, 4.37), t(
+      [$k_(#(i + 1)) v_(#(i + 1))^top$],
+      size: fs.label,
+    ))
     let update = range(9).map(j => if j == i * 3 + i
       or j == i * 3 + calc.rem(i + 1, 3) {
       fill.transparentize(50%)
@@ -43,12 +46,12 @@
       ink.at(calc.floor(j / 3)).transparentize(50%)
     } else { p.overlay0.transparentize(95%) })
     matrix(x, 0.81, state)
-    content((x + 1.125, -1.91), t([$S_(#(i + 1))$], size: 19pt))
+    content((x + 1.125, -1.91), t([$S_(#(i + 1))$], size: fs.label))
     if i < 2 {
       arrow((x + 2.32, -0.31), (x + 3.52, -0.31))
     }
   }
   arrow((9.84, -0.31), (10.62, -0.31))
-  content((10.72, -0.31), t([$q_3^top S_3$], size: 17pt), anchor: "west")
-  content((5.05, -2.80), t([$S_t = S_(t-1) + k_t v_t^top$], size: 19pt))
+  content((10.72, -0.31), t([$q_3^top S_3$], size: fs.label), anchor: "west")
+  content((5.05, -2.80), t([$S_t = S_(t-1) + k_t v_t^top$], size: fs.label))
 })

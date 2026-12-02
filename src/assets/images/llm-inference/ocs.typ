@@ -71,14 +71,14 @@
     }
   }
   content((ox + s / 2 + off.at(0) / 2, oy - 0.3), anchor: "north", t(
-    tr[$4 times 4 times 4 = 64$ 颗芯片][$4 times 4 times 4 = 64$ chips],
-    size: 14pt,
+    tr[4 × 4 × 4 = 64 颗芯片][4 × 4 × 4 = 64 chips],
+    size: fs.label,
   ))
 
   // ---------- links from the left and right faces ----------
   let ocs-x = ox + s / 2 + off.at(0) / 2
   let ocs-y = oy + s + off.at(1) + 2.0
-  let ow = calc.max(7.2, tw(tr[16 台 OCS][16 OCSes], size: 14pt) + 0.8)
+  let ow = calc.max(7.2, tw(tr[16 台 OCS][16 OCSes], size: fs.label) + 0.8)
   let oh = 1.1
   let fib = (paint: palette.sapphire, thickness: 1.2pt)
   let bundle = (paint: palette.sapphire, thickness: 4pt)
@@ -98,7 +98,7 @@
   )
   content((lvx - 0.2, (lb.at(1) + ocs-y) / 2), anchor: "east", t(
     tr[16 条][16 links],
-    size: 13pt,
+    size: fs.note,
     fill: palette.sapphire,
   ))
   // right face: same
@@ -117,7 +117,7 @@
   )
   content((rvx + 0.2, (rb.at(1) + ocs-y) / 2), anchor: "west", t(
     tr[16 条][16 links],
-    size: 13pt,
+    size: fs.note,
     fill: palette.sapphire,
   ))
 
@@ -147,5 +147,5 @@
     fill: palette.mauve.transparentize(78%),
     stroke: (paint: palette.mauve, thickness: 2pt),
   )
-  content((ocs-x, ocs-y), t(tr[16 台 OCS][16 OCSes], size: 14pt))
+  content((ocs-x, ocs-y), t(tr[16 台 OCS][16 OCSes], size: fs.label))
 })

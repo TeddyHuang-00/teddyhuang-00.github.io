@@ -25,7 +25,7 @@
     (
       tr[DGX B200 整机][DGX B200 server],
       14.3,
-      tr[约 14.3 kW][$approx 14.3$ kW],
+      tr[约 14.3 kW][≈ 14.3 kW],
     ),
     (
       tr[GB200 NVL72 机柜][GB200 NVL72 rack],
@@ -34,7 +34,7 @@
     ),
   )
   // the axis starts right after the longest row name
-  let x0 = calc.max(..rows.map(r => tw(r.at(0), size: 14pt))) + 0.5
+  let x0 = calc.max(..rows.map(r => tw(r.at(0), size: fs.label))) + 0.5
   let px(kw) = x0 + calc.log(kw, base: 10) * dec
   let xend = px(1000)
   let pitch = 1.0
@@ -61,18 +61,18 @@
   ))
   content(((x0 + px(30)) / 2, ytop + 0.75), anchor: "south", t(
     tr[风冷够用][Air is enough],
-    size: 14pt,
+    size: fs.label,
     fill: palette.green.darken(10%),
   ))
   content((px(30) + 0.2, ytop + 0.75), anchor: "south-west", t(
     tr[20–30 kW 以上要换液冷][Above 20–30 kW: liquid],
-    size: 14pt,
+    size: fs.label,
     fill: palette.blue,
   ))
 
   for (i, (name, kw, lab)) in rows.enumerate() {
     let y = ytop - i * pitch
-    content((x0 - 0.25, y), anchor: "east", t(name, size: 14pt))
+    content((x0 - 0.25, y), anchor: "east", t(name, size: fs.label))
     let col = if kw > 30 { palette.blue } else { palette.overlay1 }
     rect(
       (x0, y - 0.25),
@@ -81,11 +81,14 @@
       stroke: none,
     )
     // value inside the bar when it fits, otherwise just past its end
-    if kw > 30 or tw(lab, size: 13pt) > px(kw) - x0 - 0.3 {
-      content((px(kw) + 0.2, y), anchor: "west", t(lab, size: 13pt, fill: if kw
-        > 30 { palette.blue } else { palette.text }))
+    if kw > 30 or tw(lab, size: fs.note) > px(kw) - x0 - 0.3 {
+      content((px(kw) + 0.2, y), anchor: "west", t(
+        lab,
+        size: fs.note,
+        fill: if kw > 30 { palette.blue } else { palette.text },
+      ))
     } else {
-      content((px(kw) - 0.15, y), anchor: "east", t(lab, size: 13pt))
+      content((px(kw) - 0.15, y), anchor: "east", t(lab, size: fs.note))
     }
   }
 
@@ -109,13 +112,13 @@
     ))
     content((px(kw), ay - 0.25), anchor: "north", t(
       lab,
-      size: 12pt,
+      size: fs.tick,
       fill: palette.subtext0,
     ))
   }
   content(((x0 + xend) / 2, ay - 0.85), anchor: "north", t(
-    tr[功率（对数刻度，每一格差 10 倍）][Power (log scale, $10 times$ per step)],
-    size: 12pt,
+    tr[功率（对数刻度，每一格差 10 倍）][Power (log scale, 10× per step)],
+    size: fs.tick,
     fill: palette.subtext0,
   ))
 })

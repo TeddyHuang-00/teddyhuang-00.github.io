@@ -17,8 +17,8 @@
     (tr[题 A][Question A], (1, 0, 0, 1, 0, 0, 1, 0)),
     (tr[题 B][Question B], (1, 1, 1, 1, 1, 1, 1, 1)),
   )
-  let lab-size = 14pt
-  let num = 13pt
+  let lab-size = fs.label
+  let num = fs.note
   let cw = tw([−0.38], size: num) + 0.45
   let ch = 0.95
   let gap = 0.15

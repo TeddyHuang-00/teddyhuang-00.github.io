@@ -15,8 +15,8 @@
   let trained = palette.blue
   let frozen = palette.overlay1
   let gone = palette.red
-  let size = 15pt
-  let small = 12pt
+  let size = fs.label
+  let small = fs.note
 
   let cols = (
     (tr[策略][Policy], tr[训练][trained], trained),

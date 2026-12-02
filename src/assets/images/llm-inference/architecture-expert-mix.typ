@@ -12,8 +12,8 @@
 // the grid sizes and measured text.
 #context cetz.canvas({
   import cetz.draw: *
-  let title = 20pt
-  let sub = 16pt
+  let title = fs.title
+  let sub = fs.note
   let gap = 0.085
   let label(x, y, body, size: sub, fill: auto) = content(
     (x, y),

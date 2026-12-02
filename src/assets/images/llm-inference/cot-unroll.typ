@@ -13,7 +13,7 @@
   let arrow(a, b) = line(a, b, stroke: wire, mark: (end: "stealth"))
   let bh = 1.2
 
-  let box(x, w, y, body, col, size: 15pt) = {
+  let box(x, w, y, body, col, size: fs.label) = {
     rect(
       (x, y - bh / 2),
       (x + w, y + bh / 2),
@@ -32,7 +32,7 @@
   content(
     (7.85, top + 0.42),
     anchor: "south",
-    t(tr[1 次前向][1 pass], size: 14pt, fill: p.subtext0),
+    t(tr[1 次前向][1 pass], size: fs.note, fill: p.subtext0),
   )
 
   // ---- bottom row: the same endpoints, four serial forwards in between
@@ -66,7 +66,7 @@
   content(
     (7.85, 2.10),
     anchor: "north",
-    t(tr[4 次前向][4 passes], size: 14pt, fill: p.subtext0),
+    t(tr[4 次前向][4 passes], size: fs.note, fill: p.subtext0),
   )
 
   // ---- one base under both rows: same weights, same depth
@@ -90,6 +90,6 @@
   content(
     (7.18, 0.72),
     anchor: "west",
-    t(tr[同一模型、同一层数][Same model], size: 13pt, fill: p.subtext0),
+    t(tr[同一模型、同一层数][Same model], size: fs.note, fill: p.subtext0),
   )
 })

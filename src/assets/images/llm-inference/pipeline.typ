@@ -20,8 +20,8 @@
   let h = 1.9
   let gap = 1.2
   let pad = 0.5
-  let tsz = 20pt
-  let ssz = 13pt
+  let tsz = fs.label
+  let ssz = fs.note
 
   let boxes = (
     (tr[文字][Text], tr[今天天气]["The weather"], palette.peach),
@@ -70,7 +70,7 @@
     anchor: "north",
     t(
       tr[接到末尾，再算一圈：每圈多一个词元][Append it and go round again: one more token per loop],
-      size: 15pt,
+      size: fs.note,
       fill: palette.green,
     ),
   )

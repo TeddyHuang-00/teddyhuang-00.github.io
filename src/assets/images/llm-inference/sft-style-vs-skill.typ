@@ -25,7 +25,7 @@
   // panel titles, centred on the bars
   let panel(y, title) = content((bw / 2, y), anchor: "south", t(
     title,
-    size: 15pt,
+    size: fs.title,
   ))
 
   // two panels with the same layout: one bar per training set on 0..100%
@@ -42,7 +42,7 @@
       )
       content((v / 100 * bw + 0.2, y + bh / 2), anchor: "west", t(
         [#v%],
-        size: 13pt,
+        size: fs.note,
         fill: col,
       ))
     }
@@ -51,7 +51,7 @@
       line((v / 100 * bw, y0 - 0.15), (v / 100 * bw, y0 - 0.3), stroke: axis)
       content((v / 100 * bw, y0 - 0.4), anchor: "north", t(
         [#v%],
-        size: 13pt,
+        size: fs.note,
         fill: palette.subtext0,
       ))
     }
@@ -64,12 +64,12 @@
 
   // legend: the two training sets, centred under the figure
   let labels = rows.map(r => r.at(0))
-  let xs = legend-xs(labels, size: 13pt)
-  let total = xs.last() + 0.6 + tw(labels.last(), size: 13pt)
+  let xs = legend-xs(labels, size: fs.note)
+  let total = xs.last() + 0.6 + tw(labels.last(), size: fs.note)
   let off = (bw - total) / 2
   for (i, (name, col)) in rows.enumerate() {
     let lx = off + xs.at(i)
     rect((lx, -1.55), (lx + 0.45, -1.15), fill: col, stroke: none)
-    content((lx + 0.6, -1.35), anchor: "west", t(name, size: 13pt))
+    content((lx + 0.6, -1.35), anchor: "west", t(name, size: fs.note))
   }
 })

@@ -8,6 +8,17 @@
 
 #let font = "Maple Mono NF"
 
+// Type scale shared by every figure in the series. Pick the size by what the
+// text does, never by what fits:
+//   title    panel or column headings inside a figure
+//   label    text in boxes and nodes, row/column headers, formulas
+//   note     legends, annotations, sub-labels, axis titles, value callouts
+//   tick     axis tick values and small indices
+//   callout  the one number or word a figure points at, operator glyphs
+// Figures should fit the 736px column (552pt incl. margins) so these sizes
+// show as written; wider ones are scaled down with their text.
+#let fs = (title: 18pt, label: 15pt, note: 13pt, tick: 12pt, callout: 20pt)
+
 // Text metrics for centring labels in boxes:
 // - Maple Mono gives CJK glyphs a 1.2em advance with the ink centred in it,
 //   but Typst's automatic CJK-Latin spacing trims 0.2em off a trailing CJK
@@ -23,12 +34,12 @@
 )
 
 #let fig = body => {
-  set text(font: font, size: 18pt, ..text-metrics)
+  set text(font: font, size: fs.label, ..text-metrics)
   body
 }
 
 // Text in the figure font; `t(body)` keeps call sites short.
-#let t(body, size: 18pt, fill: auto, weight: "regular") = {
+#let t(body, size: fs.label, fill: auto, weight: "regular") = {
   let palette = get-theme-palette()
   text(
     font: font,
@@ -45,12 +56,12 @@
 // All of them need `context` (wrap the canvas in `#context cetz.canvas(...)`).
 
 // Width / height of a label in canvas units (cm).
-#let tw(body, size: 18pt) = measure(t(body, size: size)).width.cm()
-#let th(body, size: 18pt) = measure(t(body, size: size)).height.cm()
+#let tw(body, size: fs.label) = measure(t(body, size: size)).width.cm()
+#let th(body, size: fs.label) = measure(t(body, size: size)).height.cm()
 
 // A label wrapped to at most `w` cm. Short labels keep their natural width,
 // long ones (usually the English version) break at spaces.
-#let wrap(body, w, size: 14pt, fill: auto, align: left) = {
+#let wrap(body, w, size: fs.note, fill: auto, align: left) = {
   let natural = tw(body, size: size)
   let width = calc.min(natural, w) * 1cm + 0.5pt
   block(width: width, std.align(align, t(body, size: size, fill: fill)))
@@ -71,7 +82,7 @@
 // x positions for a one-line legend: each item is a swatch plus its label.
 #let legend-xs(
   labels,
-  size: 13pt,
+  size: fs.note,
   swatch: 0.6,
   gap: 0.8,
   start: 0,
@@ -81,11 +92,11 @@
   start: start,
 )
 
-// Centre a label in a constrained cell, reserving padding before fitting text.
-#let fit-label(body, width, size: 16pt, padding: 8pt, fill: auto) = context {
-  let natural = measure(t(body, size: size)).width
-  let scale = if natural == 0pt { 1 } else {
-    calc.min(1, (width - padding) / natural)
-  }
-  t(body, size: size * scale, fill: fill)
-}
+// A label for a constrained cell. It keeps the series type scale: cells are
+// sized to their text, so text is never shrunk to fit. `width` and `padding`
+// stay in the signature for the call sites.
+#let fit-label(body, width, size: fs.label, padding: 8pt, fill: auto) = t(
+  body,
+  size: size,
+  fill: fill,
+)

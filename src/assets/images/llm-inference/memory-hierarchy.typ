@@ -36,10 +36,14 @@
   let widths = ()
   for i in range(4) {
     let need = (
-      calc.max(tw(names.at(i), size: 18pt), tw(caps.at(i), size: 18pt), tw(
-        scopes.at(i),
-        size: 13pt,
-      ))
+      calc.max(
+        tw(names.at(i), size: fs.label),
+        tw(caps.at(i), size: fs.label),
+        tw(
+          scopes.at(i),
+          size: fs.note,
+        ),
+      )
         + 0.8
     )
     let prev = if i == 0 { 2.6 } else { widths.last() + 0.4 }
@@ -62,11 +66,15 @@
       fill: col.transparentize(86%),
       stroke: (paint: col, thickness: 2.2pt),
     )
-    content((x + w / 2, h - 0.6), t(names.at(i), size: 18pt))
-    content((x + w / 2, 1.2), t(caps.at(i), size: 18pt, fill: col.darken(10%)))
+    content((x + w / 2, h - 0.6), t(names.at(i), size: fs.label))
+    content((x + w / 2, 1.2), t(
+      caps.at(i),
+      size: fs.label,
+      fill: col.darken(10%),
+    ))
     content((x + w / 2, 0.5), t(
       scopes.at(i),
-      size: 13pt,
+      size: fs.note,
       fill: palette.subtext0,
     ))
     x += w + gap
@@ -77,7 +85,7 @@
   let hx = xs.at(3) + widths.at(3) / 2
   content((hx, h + 0.75), t(
     tr[参数只放得下这里][The weights live here],
-    size: 15pt,
+    size: fs.note,
     fill: palette.blue,
   ))
   line(
@@ -97,12 +105,12 @@
   )
   content((0.2, ay - 0.3), anchor: "north-west", t(
     tr[离计算单元近：快、小][Near the cores: fast, small],
-    size: 14pt,
+    size: fs.note,
     fill: palette.subtext0,
   ))
   content((right - 0.2, ay - 0.3), anchor: "north-east", t(
     tr[远：慢、大][Far: slow, large],
-    size: 14pt,
+    size: fs.note,
     fill: palette.subtext0,
   ))
 })

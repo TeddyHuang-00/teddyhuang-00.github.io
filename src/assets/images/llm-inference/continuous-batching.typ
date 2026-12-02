@@ -34,13 +34,13 @@
     tr[空着或干等][seat idle or stalled],
   )
   let legend-w = (
-    legend-xs(legend-labels, size: 12pt, swatch: 0.7).last()
+    legend-xs(legend-labels, size: fs.note, swatch: 0.7).last()
       + 0.7
-      + tw(legend-labels.last(), size: 12pt)
+      + tw(legend-labels.last(), size: fs.note)
   )
   let k = calc.max(
     1.0,
-    calc.max(legend-w, ..titles.map(x => tw(x, size: 15pt))) / (14 * 0.78),
+    calc.max(legend-w, ..titles.map(x => tw(x, size: fs.title))) / (14 * 0.78),
   )
   let u = 0.78 * k
   // rows grow less than columns, so the panels stay wide rather than tall
@@ -116,7 +116,10 @@
   // widths: one entry per step, in units of u
   // seats: one list per seat, one (kind, letter) per step
   let panel(y0, title, widths, seats) = {
-    content((0, y0 + sh / 2 + 0.25), anchor: "south-west", t(title, size: 15pt))
+    content((0, y0 + sh / 2 + 0.25), anchor: "south-west", t(
+      title,
+      size: fs.title,
+    ))
     for (r, seat) in seats.enumerate() {
       let y = y0 - r * (sh + sg)
       let x = 0
@@ -181,7 +184,7 @@
   )
   content((14 * u + 0.45, ay), anchor: "west", t(
     tr[时间][time],
-    size: 13pt,
+    size: fs.note,
     fill: palette.subtext0,
   ))
 
@@ -195,7 +198,7 @@
       fill: fill,
       stroke: (paint: paint, thickness: 1.2pt, dash: dash),
     )
-    content((x + 0.7, ly), anchor: "west", t(body, size: 12pt))
+    content((x + 0.7, ly), anchor: "west", t(body, size: fs.note))
   }
   let items = (
     (dcol.transparentize(65%), dcol, none, tr[出一个词元][one output token]),
@@ -207,6 +210,6 @@
     ),
     (none, palette.overlay0, "dashed", tr[空着或干等][seat idle or stalled]),
   )
-  let lx = legend-xs(items.map(i => i.at(3)), size: 12pt, swatch: 0.7)
+  let lx = legend-xs(items.map(i => i.at(3)), size: fs.note, swatch: 0.7)
   for (k, it) in items.enumerate() { sw(lx.at(k), ..it) }
 })

@@ -11,7 +11,7 @@
   import cetz.draw: *
   let wire = (paint: p.overlay1, thickness: 1.4pt, cap: "round", join: "round")
   let flow(a, b) = line(a, b, stroke: wire, mark: (end: "stealth"))
-  let label-size = 15pt
+  let label-size = fs.label
 
   let stages = (
     (tr[原始网页][Raw web], "raw"),
@@ -188,7 +188,7 @@
     fill: p.blue.transparentize(55%),
     stroke: 1.1pt + p.blue,
   )
-  content((px0 + 0.275, (ry0 + ry1) / 2), t([?], size: 15pt, fill: p.blue))
+  content((px0 + 0.275, (ry0 + ry1) / 2), t([?], size: fs.label, fill: p.blue))
 
   // the question, stated once
   content(
@@ -196,7 +196,7 @@
     fit-label(
       tr[猜下一词][Predict next token],
       (mx1 - mx0 - 0.6) * 1cm,
-      size: 18pt,
+      size: fs.label,
       padding: 12pt,
     ),
   )
@@ -226,7 +226,7 @@
     stroke: 0.9pt + p.overlay0,
   )
   let nl = tr[无标签][No labels]
-  let nlw = tw(nl, size: 13pt) + 0.5
+  let nlw = tw(nl, size: fs.note) + 0.5
   rect(
     (tag-x + 0.48, tag-y - 0.26),
     (tag-x + 0.48 + nlw, tag-y + 0.26),
@@ -236,7 +236,7 @@
   )
   content(
     (tag-x + 0.48 + nlw / 2, tag-y),
-    fit-label(nl, nlw * 1cm, size: 13pt, padding: 6pt, fill: p.blue),
+    fit-label(nl, nlw * 1cm, size: fs.note, padding: 6pt, fill: p.blue),
   )
 
   // weights panel
@@ -256,7 +256,7 @@
     fit-label(
       tr[权重][Weights],
       (wx1 - wx0 - 0.4) * 1cm,
-      size: 14pt,
+      size: fs.note,
       padding: 6pt,
     ),
   )
@@ -291,7 +291,7 @@
   )
 
   let chip(label, cx, cy, fill) = {
-    let w = tw(label, size: 13pt) + 0.5
+    let w = tw(label, size: fs.note) + 0.5
     rect(
       (cx - w / 2, cy - 0.25),
       (cx + w / 2, cy + 0.25),
@@ -301,7 +301,7 @@
     )
     content(
       (cx, cy),
-      fit-label(label, w * 1cm, size: 13pt, padding: 6pt, fill: fill),
+      fit-label(label, w * 1cm, size: fs.note, padding: 6pt, fill: fill),
     )
   }
   chip(tr[更新][Update], 11.3, 1.88, p.blue)

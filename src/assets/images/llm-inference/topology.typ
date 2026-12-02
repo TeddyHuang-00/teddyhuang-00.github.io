@@ -17,8 +17,8 @@
     thickness: 2pt,
   ))
 
-  let sz = 1.0
-  let pitch = 1.3
+  let sz = calc.max(1.0, tw([GPU], size: fs.note) + 0.3)
+  let pitch = sz + 0.3
   let top = 6.6
   let sw = 4.6 // switch line
 
@@ -32,7 +32,7 @@
   )
   content((-0.4, top + 0.65), anchor: "south-west", t(
     tr[一台 8 卡机（NVLink 域）][One 8-GPU server (NVLink domain)],
-    size: 14pt,
+    size: fs.label,
     fill: palette.subtext0,
   ))
 
@@ -45,7 +45,7 @@
       stroke: (paint: palette.text, thickness: 1.8pt),
       radius: 0.08,
     )
-    content((x + sz / 2, top - sz / 2), t([GPU], size: 10pt))
+    content((x + sz / 2, top - sz / 2), t([GPU], size: fs.note))
     line((x + sz / 2, top - sz), (x + sz / 2, sw), stroke: (
       paint: palette.blue,
       thickness: 3pt,
@@ -60,20 +60,21 @@
   )
   content((0, sw - 0.55), anchor: "north-west", t(
     tr[NVSwitch：每卡 900 GB/s][NVSwitch: 900 GB/s per GPU],
-    size: 14pt,
+    size: fs.label,
     fill: palette.blue,
   ))
 
   // the way out
   let nx = 7 * pitch + sz / 2
+  let nw = tw(tr[网卡][NIC], size: fs.note) / 2 + 0.25
   rect(
-    (nx - 0.6, 3.25),
-    (nx + 0.6, 3.85),
+    (nx - nw, 3.25),
+    (nx + nw, 3.85),
     radius: 0.08,
     fill: palette.mauve.transparentize(80%),
     stroke: (paint: palette.mauve, thickness: 1.6pt),
   )
-  content((nx, 3.55), t(tr[网卡][NIC], size: 12pt))
+  content((nx, 3.55), t(tr[网卡][NIC], size: fs.note))
   line((nx, sw - 0.35), (nx, 3.85), stroke: (
     paint: palette.mauve,
     thickness: 2pt,
@@ -87,12 +88,12 @@
   )
   content((fr + 1.5, 3.7), anchor: "south", t(
     [50 GB/s],
-    size: 14pt,
+    size: fs.label,
     fill: palette.mauve,
   ))
   content((fr + 3.15, 3.55), anchor: "west", t(
     tr[跨机网络][network],
-    size: 14pt,
+    size: fs.label,
     fill: palette.mauve,
   ))
 
@@ -101,7 +102,7 @@
   let k = 9.0 / 1800 // cm per GB/s
   content((0, ly + 0.2), anchor: "south-west", t(
     tr[每张卡能用的带宽（条长按真实比例）][Bandwidth per GPU (bars to scale)],
-    size: 14pt,
+    size: fs.label,
     fill: palette.subtext0,
   ))
   let bars = (
@@ -110,10 +111,10 @@
     ([NVLink 4], 900, palette.blue),
     ([NVLink 5], 1800, palette.blue),
   )
-  let lx = calc.max(..bars.map(b => tw(b.at(0), size: 13pt))) + 0.4
+  let lx = calc.max(..bars.map(b => tw(b.at(0), size: fs.note))) + 0.4
   for (i, (name, v, col)) in bars.enumerate() {
     let y = ly - 0.4 - i * 0.75
-    content((lx - 0.25, y), anchor: "east", t(name, size: 13pt))
+    content((lx - 0.25, y), anchor: "east", t(name, size: fs.note))
     rect(
       (lx, y - 0.24),
       (lx + calc.max(v * k, 0.06), y + 0.24),
@@ -122,7 +123,7 @@
     )
     content((lx + v * k + 0.2, y), anchor: "west", t(
       [#v GB/s],
-      size: 13pt,
+      size: fs.note,
       fill: col.darken(10%),
     ))
   }

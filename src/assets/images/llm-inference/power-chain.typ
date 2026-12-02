@@ -19,7 +19,7 @@
     thickness: 2pt,
   ))
 
-  let lsz = 15pt
+  let lsz = fs.label
   let bh = 1.0
   let gap = 0.75
   let lanes = 1.0 // half the distance between the A and B rows
@@ -71,7 +71,7 @@
   // the generator is itself the first redundancy layer, so its label sits beside it
   content((ux + uw / 2 + gw / 2 + 0.3, -2 * lanes - 0.4), anchor: "west", t(
     tr[防市电中断][for grid outages],
-    size: 14pt,
+    size: fs.note,
     fill: palette.green.darken(10%),
   ))
 
@@ -127,7 +127,7 @@
     ))
     content(((a + b) / 2, by - 0.15), anchor: "north", t(
       body,
-      size: 14pt,
+      size: fs.note,
       fill: col,
     ))
   }

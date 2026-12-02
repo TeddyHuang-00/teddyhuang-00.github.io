@@ -16,9 +16,9 @@
 
   let cjk = "Maple Mono NF"
   let mono = "Maple Mono NF"
-  let tsz = 21pt
-  let nsz = 18pt
-  let lsz = 15pt
+  let tsz = fs.label
+  let nsz = fs.label
+  let lsz = fs.note
   let pad = 0.34
   let gap = 0.46
   let bh = 1.15

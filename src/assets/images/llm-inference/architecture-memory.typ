@@ -3,7 +3,7 @@
 #show: fig
 #let p = get-theme-palette()
 
-#let label(body) = t(body, size: 15pt)
+#let label(body) = t(body, size: fs.label)
 #let slot(body, color: p.overlay0, filled: false) = box(
   width: 23pt,
   height: 25pt,
@@ -41,7 +41,7 @@
   label(tr[位置][Position]),
   grid(
     columns: (auto,) * 12, column-gutter: 2pt,
-    ..range(1, 13).map(i => box(width: 23pt, align(center, label([$#i$])))),
+    ..range(1, 13).map(i => box(width: 23pt, align(center, label([#i])))),
   ),
 
   label(tr[全注意力][Full attention]), slots(range(1, 13), range(1, 13)),

@@ -32,7 +32,7 @@
     content(
       (bx((u0 + u1) / 2), ytop + 0.18),
       anchor: "south",
-      t(name, size: 13pt, fill: ink),
+      t(name, size: fs.note, fill: ink),
     )
   }
 
@@ -47,7 +47,7 @@
     line((x0 - 0.14, y), (x0, y), stroke: 1.2pt + p.subtext0)
     content((x0 - 0.24, y), anchor: "east", t(
       lab,
-      size: 12pt,
+      size: fs.note,
       fill: p.subtext0,
     ))
   }
@@ -55,12 +55,12 @@
     (x0 - 0.9, ytop / 2),
     anchor: "south",
     angle: 90deg,
-    t(tr[成功率][Success rate], size: 12pt, fill: p.subtext0),
+    t(tr[成功率][Success rate], size: fs.note, fill: p.subtext0),
   )
   content(
     (x1 + 0.3, -0.32),
     anchor: "north-east",
-    t(tr[难度][Difficulty], size: 12pt, fill: p.subtext0),
+    t(tr[难度][Difficulty], size: fs.note, fill: p.subtext0),
   )
 
   // success rate against difficulty
@@ -94,7 +94,7 @@
     anchor: "west",
     t(
       tr[学习信号 p(1−p)][Learning signal p(1−p)],
-      size: 12pt,
+      size: fs.note,
       fill: p.subtext0,
     ),
   )
@@ -111,6 +111,6 @@
   content(
     (sx - 0.35, sy - 0.02),
     anchor: "south-east",
-    t(tr[采样点][Sample here], size: 12.5pt, fill: p.blue),
+    t(tr[采样点][Sample here], size: fs.note, fill: p.blue),
   )
 })

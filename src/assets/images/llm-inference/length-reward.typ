@@ -39,13 +39,13 @@
     line((0, py(v)), (-0.15, py(v)), stroke: axis)
     content((-0.25, py(v)), anchor: "east", t(
       [#v%],
-      size: 13pt,
+      size: fs.note,
       fill: palette.subtext0,
     ))
   }
   content((-1.75, h / 2), anchor: "south", angle: 90deg, t(
     tr[对 SFT 模型的胜率][Win rate against SFT],
-    size: 14pt,
+    size: fs.note,
     fill: palette.subtext0,
   ))
 
@@ -57,7 +57,7 @@
   ))
   content((w + 0.15, py(50)), anchor: "west", t(
     tr[与 SFT 打平][Same as SFT],
-    size: 13pt,
+    size: fs.note,
     fill: palette.overlay2,
   ))
 
@@ -68,11 +68,11 @@
       rect((x + 0.06, 0), (x + bw - 0.06, py(v)), fill: col, stroke: none)
       content((x + bw / 2, py(v) + 0.12), anchor: "south", t(
         [#v],
-        size: 13pt,
+        size: fs.note,
         fill: col,
       ))
     }
-    content((gx + bw, -0.25), anchor: "north", t(name, size: 14pt))
+    content((gx + bw, -0.25), anchor: "north", t(name, size: fs.note))
   }
 
   // legend, centred under the bars
@@ -80,12 +80,12 @@
     tr[PPO + 奖励模型][PPO + reward model],
     tr[PPO + 只数长度][PPO + length only],
   )
-  let xs = legend-xs(labels, size: 13pt)
-  let total = xs.last() + 0.6 + tw(labels.last(), size: 13pt)
+  let xs = legend-xs(labels, size: fs.note)
+  let total = xs.last() + 0.6 + tw(labels.last(), size: fs.note)
   let off = (w - total) / 2
   for (i, col) in (ppo, len).enumerate() {
     let lx = off + xs.at(i)
     rect((lx, -1.65), (lx + 0.45, -1.25), fill: col, stroke: none)
-    content((lx + 0.6, -1.45), anchor: "west", t(labels.at(i), size: 13pt))
+    content((lx + 0.6, -1.45), anchor: "west", t(labels.at(i), size: fs.note))
   }
 })

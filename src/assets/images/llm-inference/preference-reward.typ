@@ -17,7 +17,7 @@
     stroke: width + paint,
     mark: (end: "stealth", fill: paint),
   )
-  let card(x0, y0, x1, y1, body, tint, size: 14pt) = {
+  let card(x0, y0, x1, y1, body, tint, size: fs.label) = {
     rect(
       (x0, y0),
       (x1, y1),
@@ -53,7 +53,7 @@
   )
   content(
     (5.9, 8.55),
-    t(tr[人选][Human pick], size: 13pt, fill: p.green),
+    t(tr[人选][Human pick], size: fs.note, fill: p.green),
     anchor: "south",
   )
 
@@ -71,11 +71,11 @@
   arrow((11.4, 4.0), (13.2, 2.1), paint: p.mauve, width: 1.3pt)
   for (y, name) in ((7.3, tr[A][A]), (2.1, tr[B][B])) {
     circle((13.2, y), radius: 0.12, fill: p.mauve, stroke: none)
-    content((13.4, y), t(name, size: 14pt, fill: p.mauve), anchor: "west")
+    content((13.4, y), t(name, size: fs.label, fill: p.mauve), anchor: "west")
   }
   content(
     (13.2, 8.7),
-    t(tr[分数][Score], size: 14pt, fill: p.subtext0),
+    t(tr[分数][Score], size: fs.note, fill: p.subtext0),
     anchor: "south",
   )
 
@@ -85,7 +85,7 @@
   line((13.9, 7.3), (14.05, 7.3), stroke: 1pt + p.mauve)
   content(
     (14.22, 4.7),
-    t(tr[差值][Gap], size: 14pt, fill: p.mauve),
+    t(tr[差值][Gap], size: fs.note, fill: p.mauve),
     anchor: "west",
   )
 })

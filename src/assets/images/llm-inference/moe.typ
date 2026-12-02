@@ -33,7 +33,7 @@
     tr[加权合并][Weighted sum],
   )
   // the three boxes share one width, wide enough for the longest label
-  let boxw = calc.max(6.8, ..boxes.map(b => tw(b, size: 15pt) + 0.8))
+  let boxw = calc.max(6.8, ..boxes.map(b => tw(b, size: fs.label) + 0.8))
   let box(x, y, w, h, col, label) = {
     rect(
       (x - w / 2, y - h / 2),
@@ -42,7 +42,7 @@
       fill: col.transparentize(82%),
       stroke: (paint: col, thickness: 2pt),
     )
-    content((x, y), t(label, size: 15pt))
+    content((x, y), t(label, size: fs.label))
   }
 
   // token -> router
@@ -70,13 +70,13 @@
         thickness: if on { 2.6pt } else { 1.2pt },
       ),
     )
-    content((ex(i), bh / 2), t(str(i + 1), size: 14pt, fill: if on {
+    content((ex(i), bh / 2), t(str(i + 1), size: fs.note, fill: if on {
       palette.text
     } else { palette.overlay1 }))
   }
   content((ex(7) + bw / 2 + 0.2, bh / 2), anchor: "west", t(
     tr[专家][experts],
-    size: 14pt,
+    size: fs.note,
     fill: palette.subtext0,
   ))
 
@@ -100,7 +100,7 @@
   // ---- bytes per step against requests per step
   // the chart starts after whatever is furthest right on the left half
   let left-edge = calc.max(
-    ex(7) + bw / 2 + 0.2 + tw(tr[专家][experts], size: 14pt),
+    ex(7) + bw / 2 + 0.2 + tw(tr[专家][experts], size: fs.note),
     cx + boxw / 2,
   )
   let gx = left-edge + 1.6
@@ -113,9 +113,9 @@
   let start-label = tr[1 条请求：22.5 GB][1 request:\ 22.5 GB]
   let knee1 = tr[拐点一：\ 8 个专家\ 全被点到][Knee 1:\ all 8 experts\ are hit]
   let knee2 = tr[拐点二：\ 算力占满][Knee 2:\ compute\ saturates]
-  let s1 = calc.max(3.6, tw(start-label, size: 13pt) + 0.7)
-  let s2 = calc.max(3.4, tw(knee1, size: 12pt) + 0.5)
-  let s3 = calc.max(1.4, tw(knee2, size: 12pt) + 0.3)
+  let s1 = calc.max(3.6, tw(start-label, size: fs.note) + 0.7)
+  let s2 = calc.max(3.4, tw(knee1, size: fs.note) + 0.5)
+  let s3 = calc.max(1.4, tw(knee2, size: fs.note) + 0.3)
   let k1 = gx + s1 // all experts hit
   let k2 = k1 + s2 // compute saturates
   let gw = s1 + s2 + s3
@@ -134,12 +134,12 @@
   )
   content((gx - 0.3, gy + gh / 2), anchor: "south", angle: 90deg, t(
     tr[每步要搬的权重][Weight bytes read per step],
-    size: 13pt,
+    size: fs.note,
     fill: palette.subtext0,
   ))
   content((gx + gw / 2, gy - 0.3), anchor: "north", t(
     tr[一步里同时处理的请求数][Requests in one step],
-    size: 13pt,
+    size: fs.note,
     fill: palette.subtext0,
   ))
 
@@ -162,12 +162,12 @@
 
   content((x0 + 0.25, yv(22.5) - 0.05), anchor: "north-west", t(
     start-label,
-    size: 13pt,
+    size: fs.note,
     fill: palette.peach.darken(15%),
   ))
   content((k1 + 0.15, yv(90) + 0.2), anchor: "south-west", t(
     tr[90 GB 封顶][capped at 90 GB],
-    size: 13pt,
+    size: fs.note,
     fill: palette.peach.darken(15%),
   ))
 
@@ -179,7 +179,7 @@
   ))
   content((k1 + 0.15, yv(45)), anchor: "west", t(
     knee1,
-    size: 12pt,
+    size: fs.note,
     fill: palette.subtext0,
   ))
 
@@ -191,7 +191,7 @@
   ))
   content((k2 + 0.15, yv(45)), anchor: "west", t(
     knee2,
-    size: 12pt,
+    size: fs.note,
     fill: palette.red,
   ))
 })

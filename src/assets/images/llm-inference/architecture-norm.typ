@@ -3,7 +3,7 @@
 #show: fig
 #let p = get-theme-palette()
 
-#let label(body, size: 11pt) = t(body, size: size)
+#let label(body, size: fs.note) = t(body, size: size)
 #let tensor(by-feature) = context cetz.canvas({
   import cetz.draw: *
   let n = 3
@@ -42,18 +42,18 @@
       )
     }
   }
-  content((-1.12, 0.25), label([$B$], size: 13pt))
-  content((1.12, 0.25), label([$D$], size: 13pt))
-  content((1.95, 1.92), label([$T$], size: 13pt))
+  content((-1.12, 0.25), label([$B$], size: fs.note))
+  content((1.12, 0.25), label([$D$], size: fs.note))
+  content((1.95, 1.92), label([$T$], size: fs.note))
 })
 
 #let norm-panel(name, data, formula) = stack(
   dir: ttb,
-  align(center + horizon, box(height: 21pt, label(name, size: 16pt))),
+  align(center + horizon, box(height: 21pt, label(name, size: fs.label))),
   v(3pt),
   align(center, data),
   v(4pt),
-  align(center + horizon, box(height: 33pt, label(formula, size: 16pt))),
+  align(center + horizon, box(height: 33pt, label(formula, size: fs.label))),
 )
 #grid(
   columns: (auto,) * 3,
@@ -83,7 +83,7 @@
   line((0, 0), (3.1, 0), stroke: 0.8pt + p.overlay0)
   for (v, tick) in ticks {
     line((at(v), -0.06), (at(v), 0.06), stroke: 0.7pt + p.overlay0)
-    content((at(v), -0.23), label(tick, size: 11pt))
+    content((at(v), -0.23), label(tick, size: fs.tick))
   }
   line((at(reference), -0.05), (at(reference), 0.27), stroke: (
     paint: p.mauve,
@@ -93,8 +93,8 @@
     circle((at(v), 0), radius: 0.067, fill: color, stroke: none)
   }
 })
-#let input-ticks = ((0, [$0$]), (2, [$2$]), (4, [$4$]), (6, [$6$]))
-#let output-ticks = ((-1, [$-1$]), (0, [$0$]), (1, [$1$]))
+#let input-ticks = ((0, [0]), (2, [2]), (4, [4]), (6, [6]))
+#let output-ticks = ((-1, [−1]), (0, [0]), (1, [1]))
 #let inputs = ((1, 3), (2, 6), (3, 5))
 #let input-row = inputs.map(a => plot(
   a,
