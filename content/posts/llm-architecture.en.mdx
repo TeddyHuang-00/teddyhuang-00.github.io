@@ -46,9 +46,9 @@ Each section below swaps out one of these parts, starting with attention.
 
 ## Which earlier words should “fee” read from?
 
-Part 1 took attention apart in three steps. Each position takes its **query vector** and computes a **dot product** with the **key vector** of every earlier position, normalizes the scores into weights, and uses those weights to collect the **value vectors**. **Keys decide how much to take from each place; values are what actually gets taken.**
+Part 1 took attention apart in three steps. Each position takes its **query vector** and computes a **dot product** (multiply the numbers pairwise and add them up; the more two lists point the same way, the larger the result) with the **key vector** of every earlier position, normalizes the scores into weights, and uses those weights to collect the **value vectors**. **Keys decide how much to take from each place; values are what actually gets taken.**
 
-One detail to add: queries, keys and values are computed separately for each attention head, and each head has its own **projections**. Say the model has just read “fee”. Its query is dotted with the key of every visible position, divided by $\sqrt{d_k}$ (the dimension of each key), and passed through softmax to get weights that add up to $1$. The top half of the figure below shows which keys each query may see: itself and everything before it, never anything after. The bottom half works through the row for “fee”, with each value reduced to a single number so the arithmetic is easy to follow.
+One detail to add: queries, keys and values are computed separately for each attention head, and each head has its own **projections**: each multiplies by its own weight table, looking at the same numbers from a different angle. Say the model has just read “fee”. Its query is dotted with the key of every visible position, divided by $\sqrt{d_k}$ (the dimension of each key), and passed through softmax to get weights that add up to $1$. The top half of the figure below shows which keys each query may see: itself and everything before it, never anything after. The bottom half works through the row for “fee”, with each value reduced to a single number so the arithmetic is easy to follow.
 
 <Typst filePath="src/assets/images/llm-inference/architecture-attention.typ" i18n>
   In the top half each row is one query, and short dashes mark positions hidden by the mask. The row
@@ -86,7 +86,7 @@ The left half of the figure shows the older method for comparison: after the shi
 
 RoPE gets distance into the score, but it does not automatically handle lengths never seen in training; long windows usually also need **position scaling** and training on long sequences. **Attention with linear biases (ALiBi)** makes a different trade: it subtracts from each score an amount that grows with distance, at a different rate for each head. That extrapolates more easily past the training length and gives the model a prior that nearby words matter more[^alibi].
 
-RoPE also needs reworking when it meets MLA. MLA caches only one small compressed vector per token, and folds the projection that would expand it back into full keys and values into the query ahead of time; we will meet this design again later. But RoPE turns each old position by its own angle, and that step sits exactly between the compressed vector and the projection, so the projection can no longer be folded in. DeepSeek-V2 splits off a small separate piece of key that carries the rotation and caches it alongside the compressed vector, so decoding can still work directly on the compressed cache[^v2]. Storing that small extra piece saves expanding the old records at every step.
+RoPE also needs reworking when it meets MLA. As Part 1 explained, MLA stores only a small compressed summary per token, with a neat trick: the step that expands the summary back into full keys is folded into the query computation ahead of time, so old records never have to be unpacked one by one. But RoPE turns each old position by its own angle, and that turn sits exactly between the summary and the expansion, so the two steps can no longer be merged. DeepSeek-V2 splits off a small separate piece of key that carries the rotation and stores it alongside the summary, so decoding can still work directly on the compressed records[^v2]. Storing that small extra piece saves expanding the old records at every step.
 
 Once order is part of the score, one more quantity directly sways how large the score is: how long the vectors themselves are.
 
@@ -115,11 +115,11 @@ What separates the methods is which numbers they use for their statistics. **Bat
 
 Work it through with the vectors in the bottom half of the figure. Scale $(1,3)$ up to $(2,6)$ and both normalizations give the same result as before: uniform scaling is erased. They part ways on a uniform shift. Add $2$ to $(1,3)$ to get $(3,5)$. Layer normalization subtracts the mean first, turning both into $(-1,1)$, and both have a **standard deviation** of $1$, so the results are identical. RMSNorm only divides, by $\sqrt{5}$ and $\sqrt{17}$ respectively; both vectors stay positive, and the results differ. **Layer normalization erases a shift shared by the whole row; RMSNorm keeps it, in exchange for one fewer step.**
 
-Applied to queries and keys, the question becomes whether two especially long hands produce an especially high score. The original QK-Norm first shrinks each to unit length, then sets the scale of the dot product with a learned coefficient; many models implement **query-key normalization** with RMSNorm instead, so check the model’s code[^v4].
+Applied to queries and keys, normalization guards against something else: if two hands are especially long, the score is especially large, and attention bets almost everything on a few positions. The original QK-Norm first shrinks each to unit length, then multiplies by a learned coefficient to set the scale of the scores; many models implement **query-key normalization** with RMSNorm instead, so check the model’s code[^v4].
 
 ### A gate on the feed-forward network
 
-After attention, each position goes through the feed-forward network (FFN) on its own. The original Transformer’s FFN widens the vector, passes it through an **activation function**, then narrows it again. **SwiGLU** splits the first step into two paths: one goes through the smooth SiLU function and is multiplied element by element into the other, so the input itself decides how much of each feature gets through, and a third weight matrix brings the result back to the original width. This **gating** adds a weight matrix if the middle width stays the same, so in comparisons with an equal parameter budget the gated version’s middle is usually made a little narrower[^transformer][^glu].
+After attention, each position goes through the feed-forward network (FFN) on its own. The original Transformer’s FFN widens the vector, passes it through an **activation function**, then narrows it again. **SwiGLU** splits the first step into two paths: one goes through the smooth SiLU function (pushing negatives towards zero and letting positives through) and is multiplied element by element into the other, so the input itself decides how much of each feature gets through, and a third weight matrix brings the result back to the original width. This **gating** adds a weight matrix if the middle width stays the same, so in comparisons with an equal parameter budget the gated version’s middle is usually made a little narrower[^transformer][^glu].
 
 The FFN only works on the position in front of it. Connecting that position to an addendum far away is still attention’s job. But if the contract were ten times longer, would every layer still have to keep keys and values for every position?
 
@@ -127,12 +127,13 @@ The FFN only works on the position in front of it. Connecting that position to a
 
 As a document grows, a layer of **full attention** pays two bills. The first is storage: after 12 tokens the layer holds 12 key-value records, and after 1,200 it holds 1,200. The second is reading: each new query scores every visible position. Count the triangle in the attention figure above: at length $n$ the first query scores once, the second twice, and so on, for $1 + 2 + \cdots + n = n(n+1)/2$ pairs. **Double the input and storage doubles, while the number of pairs roughly quadruples.**
 
-Early changes started by moving less data. In 2019 **multi-query attention (MQA)** had all query heads share one set of $K$ and $V$; in 2023 **grouped-query attention (GQA)** shared them by group[^mqa][^gqa]. FlashAttention in 2022 avoided writing the huge score table back to memory[^flash-attn], and in 2024 DeepSeek-V2’s MLA shrank the record each token leaves behind. Part 1 covered all of these. The figure below uses Part 1’s drawing; this time look only at how many orange cells there are, because that sets how many key-value records each position leaves, and so how long the cache can stretch.
+Early changes started by moving less data. In 2019 **multi-query attention (MQA)** had all query heads share one set of $K$ and $V$; in 2023 **grouped-query attention (GQA)** shared them by group[^mqa][^gqa]. FlashAttention in 2022 avoided writing the huge score table back to memory[^flash-attn], and in 2024 DeepSeek-V2’s MLA shrank the record each token leaves behind. Part 1 covered all of these. The figure below uses Part 1’s drawing; this time look only at how much orange area there is, because that shows how much key-value data each position leaves, and so how long the cache can stretch.
 
 <Typst filePath="src/assets/images/llm-inference/architecture-heads.typ" i18n>
   Blue cells are query heads; orange cells are the records they share or use. The four designs keep
   a set per head, share by group, share one set across all heads, and store only one compressed
-  summary. The fewer orange cells, the fewer records the same context needs.
+  summary. Orange area is drawn in proportion to the bytes stored per token: the smaller it is, the
+  less memory the same context takes.
 </Typst>
 
 The records got smaller, but every position still takes one. The remaining designs in this section change which positions are kept and which are read. The figure below lays them out on the same twelve positions, one per row. A **sliding window** keeps only the last few records; “start + window” also keeps the first position; **sparse indexing** stores everything but reads only a few records each time; a **recurrent layer** folds the history into a state of fixed size. The subsections that follow take the rows in turn.
@@ -150,7 +151,7 @@ A sliding window is the easiest to picture: keep only the last few pages on the 
 
 In 2023 **StreamingLLM** tried simply throwing old pages away, and found it still had to keep seats for the first few positions. They often absorb a large share of attention even when the first token itself is of no use. The paper calls this an **attention sink**. Keeping the sink at the start plus a recent window, the “start + window” row above, lets an already trained model read a much longer stream stably. Whatever was dropped between the start and the window, though, can no longer be looked up from the cache[^sinks].
 
-Two later designs stop relying on a real token to act as the sink. One adds a **learnable sink** term to the denominator of the scores[^msa], leaving room to “take a little less this time”. The other adds a gate after the attention output that adjusts it according to the query. The gated attention paper found this eases attention piling up on a few positions[^gated].
+Two later designs stop relying on a real token to act as the sink. One adds a **learnable sink** term to the softmax denominator, an empty seat that belongs to no token where attention can park some of its weight[^msa]. This leaves room to “take a little less this time”. The other adds a gate after the attention output that adjusts it according to the query. The gated attention paper found this eases attention piling up on a few positions[^gated].
 
 ### Check the index, then open the record
 
@@ -225,9 +226,10 @@ On top of its 512 weighted experts, LongCat-Flash has 256 zero experts; of this 
 The more and finer the experts, the wider the gap between the total parameter count and the parameters each token actually uses. DeepSeek-V4-Pro uses about 49B parameters per token. That is a smaller share of its total than DeepSeek-V3’s, but more in absolute terms than V3’s 37B[^v4]. **For storage, look at the total; for compute, look at the active count.** These figures come from each vendor’s report, and active parameters do not translate directly into how many bytes each step moves from memory.
 
 <Typst filePath="src/assets/images/llm-inference/architecture-experts.typ" i18n>
-  Two bars per model: the light bar is total parameters, the dark bar the parameters active per
-  token. The gap between them is how sparse the model is. Read the light bar for storage and the
-  dark bar for compute per step.
+  One bar per model: the whole bar is the total parameter count, and the dark segment is the share
+  each token actually uses, with the numbers (active/total) on the right. The shorter the dark
+  segment, the sparser the model. Read the total for storage and the active count for compute per
+  step.
 </Typst>
 
 With each token passing through only a small share of experts, the size of the feed-forward computation is under control. That raises another question: is doing this computation once enough to bring the main clause and the exception together?
@@ -254,7 +256,7 @@ The left column is an ordinary residual connection: every result is added into t
 
 **Both designs give later layers a way back to earlier results**, at the cost of storing, moving and mixing more intermediate data.
 
-**Conditional memory** gives the model somewhere else to look. Engram computes an index from a local **n-gram** of tokens, fetches a vector from a trained parameter table, and lets the current context decide how much of it to use. Like the weights, the table is shared by all requests, whereas the KV notes are written afresh for each request. A lookup can replace some matrix multiplication, but the table’s size, its **random access** and the data movement all count toward the cost[^engram].
+**Conditional memory** gives the model somewhere else to look. Engram takes a few neighbouring tokens, an **n-gram**, turns them into an index, fetches a vector from a trained parameter table, and lets the current context decide how much of it to use. Like the weights, the table is shared by all requests, whereas the KV notes are written afresh for each request. A lookup can replace some matrix multiplication, but the table’s size, its **random access** (reads scattered across memory) and the data movement all count toward the cost[^engram].
 
 ### Run the same workshop for two shifts
 
@@ -293,7 +295,7 @@ The **Diffusion Transformer (DiT)** often mentioned for images is a different th
   real latent has several channels; the figure draws only one shade scale.
 </Typst>
 
-Masked diffusion in text models works on **discrete tokens** instead, asking which token number goes in each blank. The Transformer is the network computing each step; diffusion defines the process from noisy input to finished output. The two can be combined, and either can be swapped for another network or another denoising method.
+Masked diffusion in text models works on **discrete tokens** instead, asking which token number goes in each blank. In other words, the Transformer is the network that does the computing at each step, while diffusion is the process of turning noise into a finished result step by step. The two can be combined, and either can be swapped for another network or another denoising method.
 
 Text can be written cell by cell or revised a block at a time, but so far the input has always been text. To answer a question about a photo of the contract, the model first has to turn the photo into vectors inside its layers.
 
@@ -322,9 +324,9 @@ Every design above ends up as reads, writes and multiply-adds on some chip, and 
 
 ### How each number is stored and computed
 
-A **floating-point number** uses an exponent to cover large values within the same width, leaving a finer grid for small ones. An **integer** grid is evenly spaced, usually with a shared scale that maps the real values onto its steps. **Block scaling** gives a small group of numbers its own ruler, shrinking the range the group has to cover. FP8 and INT8 both use eight bits per number, but with different encodings and different instructions.
+A **floating-point number** uses an exponent to cover large values within the same width, leaving a finer grid for small ones. An **integer** grid is evenly spaced, usually with a shared scale that maps the real values onto its steps. **Block scaling** is Part 1’s “one ruler per small group”, shrinking the range the group has to cover. FP8 and INT8 both use eight bits per number, but with different encodings and different instructions.
 
-MXFP4 and NVFP4 both store each number in four-bit floating point; they differ in the format of the scale and the size of each group, as the figure below shows. NVFP4’s smaller groups follow local ranges more closely, at a cost of only a quarter of a bit per value. **Being able to load a checkpoint’s weights is not the same as running them with the chip’s native four-bit multiply**: that also depends on the file layout, the scale representation and the **compute kernel**. A chip that supports one layout does not automatically read the other, and **weight-only quantization** (W4A16) may still expand four-bit weights to sixteen bits before multiplying[^ocp][^nvfp4].
+MXFP4 and NVFP4 both store each number in four-bit floating point; they differ in the format of the scale and the size of each group, as the figure below shows. NVFP4’s smaller groups follow local ranges more closely, at a cost of only a quarter of a bit per value. **Being able to load a checkpoint’s weights (a trained model saved to files) is not the same as running them with the chip’s native four-bit multiply**: that also depends on the file layout, the scale representation and the **compute kernel**. A chip that supports one layout does not automatically read the other, and **weight-only quantization** (W4A16) may still expand four-bit weights to sixteen bits before multiplying[^ocp][^nvfp4].
 
 <Typst filePath="src/assets/images/llm-inference/architecture-precision.typ" i18n>
   Both rows hold the same 32 four-bit values. OCP’s MXFP4 gives them one shared E8M0 scale. NVIDIA’s
@@ -365,7 +367,7 @@ At decode time bandwidth matters most, but it has to be read together with capac
 
 When decoding a small chat batch, a card full of weights and cache has to read most of its memory at every step, so the time in the figure above is a rough floor on each step. Rubin takes about $15$ ms, so a single request tops out near $67$ tokens per second; Atlas 350 takes $80$ ms, for about $12$. **A bigger card is not necessarily a faster one**: MI455X has half again as much memory as Rubin but only a fifth more bandwidth, so reading it all takes longer.
 
-There are two ways around this floor. One is batching, reading the weights once to serve many people at a time, which is the sum the **roofline** model does. Using Part 1’s method with MI455X’s BF16 matrix peak and HBM bandwidth, the ridge point is about $5000 / 23.3 \approx 215$ floating-point operations per byte; a dense sixteen-bit matrix multiply for a single token does one multiply-add per two bytes of weight, about 1 operation per byte, and only when many requests share the weights can each read do more rows of work. The other is making each weight take fewer bytes: four-bit weights take about a quarter of BF16’s read time, provided the kernels (CANN on Ascend, for example) run that format natively. The same card’s FP8 and INT8 peaks are far apart, so even at eight bits, a deployment has to know which compute path the model’s **activations** and weights take; small-batch matrix multiplies may not come near the hardware peak either[^mi455].
+There are two ways around this floor. One is batching, reading the weights once to serve many people at a time, which is the sum the **roofline** model does. Using Part 1’s method with MI455X’s BF16 matrix peak and HBM bandwidth, the ridge point is about $5000 / 23.3 \approx 215$ floating-point operations per byte; a dense sixteen-bit matrix multiply for a single token does one multiply-add per two bytes of weight, about 1 operation per byte, and only when many requests share the weights can each read do more rows of work. The other is making each weight take fewer bytes: four-bit weights take about a quarter of BF16’s read time, provided the compute kernels (on Ascend, those in its CANN software stack) run that format natively. The same card’s FP8 and INT8 peaks are far apart, so even at eight bits, a deployment has to know which compute path the model’s **activations** and weights take; small-batch matrix multiplies may not come near the hardware peak either[^mi455].
 
 Each design from the earlier sections has its own difficulty on a chip. At long context, DSA and MSA score an index, pick the top entries and read scattered blocks, which needs **vector operations** and **irregular memory access**, and the chosen blocks have to suit how the device moves data; matrix units only speed up the scoring and weighting. A recurrent layer has a small cache, but each state update depends on the one before, and kernels that fuse well and use a **chunked scan** can save the traffic of writing intermediate results back and forth. A looped model passes through the same layers again, so watch the weight rereads and each pass’s cache; diffusion reprocesses the whole active block, so watch batched multiply efficiency and whether finished blocks can be reused. Vision input passes through an encoder first, and multimodal output needs its image or audio generation measured separately[^llada21][^uni].
 

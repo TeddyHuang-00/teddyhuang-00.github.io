@@ -14,7 +14,7 @@
   // ---- left: absolute position
   let left-labels = (
     ([$x_2 + p_2$], [$x_5 + p_5$], [$s$]),
-    ([$x_12 + p_12$], [$x_15 + p_15$], [$s' != s$]),
+    ([$x_12 + p_12$], [$x_15 + p_15$], [$s'$ #tr[可能][may] $!= s$]),
   )
   let bw = (
     calc.max(..left-labels.map(r => calc.max(

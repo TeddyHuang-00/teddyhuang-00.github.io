@@ -286,7 +286,7 @@
       legend-item(plot-bar(16pt, p.subtext0, hatch: true), legend.at(1)),
       legend-item(
         box(width: 16pt, height: 1.4pt, fill: p.overlay1),
-        [— = #tr[来源未给][not given]],
+        tr[短横：来源未给][Dash: not given],
       ),
     )
     // A figure that uses open bars adds its own third legend entry.

@@ -36,7 +36,7 @@
   ([Rubin], [MI455X], [TPU 8i], [Atlas 350]),
   (
     tr[实色：公开规格][Solid: published],
-    tr[斜纹：估计][Hatched: estimate],
+    tr[斜纹：设计值或折算][Hatched: design or derived],
   ),
   specs,
 )
