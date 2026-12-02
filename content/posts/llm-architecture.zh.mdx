@@ -11,7 +11,18 @@ draft: false
 description: 顺着一份租房合同走过 Transformer 的各个部件：位置编码、归一化、长上下文的几种记法、专家路由、循环层、扩散生成和多模态，看每个设计改变了模型要存下什么、每出一个词元要读什么，最后看它们落到不同芯片上先卡在哪里。
 ---
 
-import { Aside, Ruby, Typst } from "@/components/content/components";
+import { Aside, Ruby, Series, Typst } from "@/components/content/components";
+
+<Series
+  title="大模型系列：从推理到训练"
+  posts={[
+    "llm-inference-on-one-gpu",
+    "llm-inference-across-gpus",
+    "llm-architecture",
+    "llm-training-to-agents",
+  ]}
+  current="llm-architecture"
+/>
 
 你把一份三十页的租房合同发给聊天助手，问它：「提前退租要付多少钱？」正文写的是两个月房租，可后面的补充条款又说，住满一年只需付一个月。助手得把这两处放在一起读，才能告诉你哪条适用于你。你再追问一句「补充条款在第几页？」，这回它只需要回到原文里找到位置。
 

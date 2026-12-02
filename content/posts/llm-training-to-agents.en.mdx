@@ -11,7 +11,18 @@ draft: false
 description: "How a model that only continues text becomes an agent that reads files and edits spreadsheets: pre-training, supervised fine-tuning, preferences and rewards, chain of thought and verifiable rewards, then tool calls, the harness, reinforcement learning in sandboxes, and what all of it costs."
 ---
 
-import { Aside, Typst } from "@/components/content/components";
+import { Aside, Series, Typst } from "@/components/content/components";
+
+<Series
+  title="LLM series: from inference to training"
+  posts={[
+    "llm-inference-on-one-gpu",
+    "llm-inference-across-gpus",
+    "llm-architecture",
+    "llm-training-to-agents",
+  ]}
+  current="llm-training-to-agents"
+/>
 
 You ask an assistant to compare the early-termination fees in two rental contracts. It reads quickly, finds the clause in each version, works out the difference and explains its reasoning clearly. Then, at the last step, when the result should go into your comparison spreadsheet, it stops. It does not know where the spreadsheet lives, and it will not risk overwriting the old file.
 

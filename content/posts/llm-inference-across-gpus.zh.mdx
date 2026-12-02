@@ -11,7 +11,18 @@ draft: false
 description: 一张卡装不下模型之后，算力中心是怎么一步步长大的：每扩大一次规模，就撞上一堵新墙，再造出一样新东西翻过去。从 NVLink、RDMA、Clos、超节点、光互联，一直走到机柜供电与每 token 成本。
 ---
 
-import { Aside, Badge, Ruby, Typst } from "@/components/content/components";
+import { Aside, Badge, Ruby, Series, Typst } from "@/components/content/components";
+
+<Series
+  title="大模型系列：从推理到训练"
+  posts={[
+    "llm-inference-on-one-gpu",
+    "llm-inference-across-gpus",
+    "llm-architecture",
+    "llm-training-to-agents",
+  ]}
+  current="llm-inference-across-gpus"
+/>
 
 ## 从上一篇的结尾说起
 

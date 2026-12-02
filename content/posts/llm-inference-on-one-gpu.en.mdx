@@ -11,7 +11,18 @@ draft: false
 description: From the moment you press Enter to the moment the answer trickles onto your screen, what is the machine computing at each step, and which physical limit is holding it back?
 ---
 
-import { Aside, Typst } from "@/components/content/components";
+import { Aside, Series, Typst } from "@/components/content/components";
+
+<Series
+  title="LLM series: from inference to training"
+  posts={[
+    "llm-inference-on-one-gpu",
+    "llm-inference-across-gpus",
+    "llm-architecture",
+    "llm-training-to-agents",
+  ]}
+  current="llm-inference-on-one-gpu"
+/>
 
 ## After you press Enter
 

@@ -11,7 +11,18 @@ draft: false
 description: 一个只会续写的模型，怎样变成能读文件、改表格的代理：预训练、监督微调、偏好与奖励、思维链和可验证奖励，再到工具调用、运行框架、沙箱里的强化学习，以及这一切花多少钱。
 ---
 
-import { Aside, Ruby, Typst } from "@/components/content/components";
+import { Aside, Ruby, Series, Typst } from "@/components/content/components";
+
+<Series
+  title="大模型系列：从推理到训练"
+  posts={[
+    "llm-inference-on-one-gpu",
+    "llm-inference-across-gpus",
+    "llm-architecture",
+    "llm-training-to-agents",
+  ]}
+  current="llm-training-to-agents"
+/>
 
 你让助手把两份租房合同的退租费用比一比。它读得很快，两版的条款都找到了，差额算得清清楚楚，理由也写得明明白白。可到了最后一步，把结果填进你那张对比表时，它停住了：它不知道表格放在哪，也不敢替你覆盖旧文件。
 

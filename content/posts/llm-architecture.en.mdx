@@ -11,7 +11,18 @@ draft: false
 description: "A walk through the parts of a Transformer, following one rental contract: positional encoding, normalization, the ways to remember long context, expert routing, looped layers, diffusion and multimodal models. Each design changes what the model has to keep and what it has to reread for every token, and each lands on different chips with a different first bottleneck."
 ---
 
-import { Aside, Typst } from "@/components/content/components";
+import { Aside, Series, Typst } from "@/components/content/components";
+
+<Series
+  title="LLM series: from inference to training"
+  posts={[
+    "llm-inference-on-one-gpu",
+    "llm-inference-across-gpus",
+    "llm-architecture",
+    "llm-training-to-agents",
+  ]}
+  current="llm-architecture"
+/>
 
 You send a chat assistant a thirty-page rental agreement and ask, “How much does it cost to break the lease early?” The main text says two months’ rent, but an addendum further back says one month if you have lived there for a year. The assistant has to read the two passages together before it can tell you which applies. Then you ask, “What page is the addendum on?” This time it only has to find its way back to the original text.
 

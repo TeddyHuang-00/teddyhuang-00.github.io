@@ -1,0 +1,63 @@
+---
+// Overview of a post series, placed at the top of each post in it.
+// Titles and links come from the collection, so renaming a post or changing
+// its title needs no edit here. The current post is shown without a link.
+import { getCollection } from "astro:content";
+import { getRelativeLocaleUrl } from "astro:i18n";
+
+import { getLangFromUrl } from "@/i18n/utils";
+import { getPath } from "@/utils/getPath";
+
+type Props = {
+  /** Series name shown as the summary line */
+  title: string;
+  /** Slugs (translation ids) of the posts, in reading order */
+  posts: string[];
+  /** Slug of the post this nav is placed in */
+  current: string;
+};
+
+const { title, posts, current } = Astro.props;
+const locale = getLangFromUrl(Astro.url);
+
+const entries = await getCollection("blog", ({ data }) => data.locale === locale);
+const items = posts.map((slug) => {
+  const entry = entries.find(
+    (e) => getPath(e.data.translationId, e.filePath, false) === `/${slug}`
+  );
+  if (!entry) {
+    throw new Error(`Series "${title}": no ${locale} post with slug "${slug}"`);
+  }
+  return {
+    slug,
+    title: entry.data.title,
+    href: getRelativeLocaleUrl(locale, getPath(entry.data.translationId, entry.filePath)),
+  };
+});
+if (!posts.includes(current)) {
+  throw new Error(`Series "${title}": current post "${current}" is not in the list`);
+}
+const position = posts.indexOf(current) + 1;
+---
+
+<details
+  data-pagefind-ignore
+  class="series my-4 rounded-md border-l-4 border-blue-500 bg-blue-500/10 px-4 py-3"
+>
+  <summary class="cursor-pointer font-bold text-blue-600 dark:text-blue-400">
+    {title} · {position}/{posts.length}
+  </summary>
+  <ol class="mt-2 mb-0">
+    {items.map(({ slug, title: postTitle, href }) =>
+      slug === current ? (
+        <li aria-current="page">
+          <b>{postTitle}</b>
+        </li>
+      ) : (
+        <li>
+          <a href={href}>{postTitle}</a>
+        </li>
+      )
+    )}
+  </ol>
+</details>

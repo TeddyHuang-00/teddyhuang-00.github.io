@@ -11,7 +11,18 @@ draft: false
 description: 从你按下回车，到屏幕上一个字一个字地冒出回答，中间那台机器每一步在算什么，又被哪一个物理量卡住。
 ---
 
-import { Aside, Badge, Ruby, Typst } from "@/components/content/components";
+import { Aside, Badge, Ruby, Series, Typst } from "@/components/content/components";
+
+<Series
+  title="大模型系列：从推理到训练"
+  posts={[
+    "llm-inference-on-one-gpu",
+    "llm-inference-across-gpus",
+    "llm-architecture",
+    "llm-training-to-agents",
+  ]}
+  current="llm-inference-on-one-gpu"
+/>
 
 ## 你按下回车之后
 

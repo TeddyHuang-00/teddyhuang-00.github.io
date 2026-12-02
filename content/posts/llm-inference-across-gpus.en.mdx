@@ -11,7 +11,18 @@ draft: false
 description: Once a model no longer fits on one GPU, how did AI datacenters grow, step by step? Each time the scale went up it hit a new wall, and someone built something new to get over it. From NVLink, RDMA, Clos, superpods and optics, all the way to rack power and the cost per token.
 ---
 
-import { Aside, Typst } from "@/components/content/components";
+import { Aside, Series, Typst } from "@/components/content/components";
+
+<Series
+  title="LLM series: from inference to training"
+  posts={[
+    "llm-inference-on-one-gpu",
+    "llm-inference-across-gpus",
+    "llm-architecture",
+    "llm-training-to-agents",
+  ]}
+  current="llm-inference-across-gpus"
+/>
 
 ## Picking up where the last post stopped
 
