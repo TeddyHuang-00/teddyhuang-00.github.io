@@ -31,11 +31,13 @@
         width: mosaic-size,
         height: mosaic-size,
         inset: (calc.floor(p * 5) + 1) * 1pt,
-        box(width: 100%, height: 100%, radius: 2pt, fill: color.hsl(
+        // Convert to rgb: typst-ts 0.8 writes hsl fills as `hsl(… 27)` with no
+        // `%` on the lightness, which SVG renderers reject (the image goes black)
+        box(width: 100%, height: 100%, radius: 2pt, fill: rgb(color.hsl(
           (calc.floor(h * 120) + 165) * 1deg,
           100%,
           calc.floor(l * 50) * 1% + 10%,
-        )),
+        ))),
       )
     })
 )

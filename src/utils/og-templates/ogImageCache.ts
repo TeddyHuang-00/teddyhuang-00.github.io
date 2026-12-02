@@ -9,7 +9,8 @@ import postTemplate from "./post.typ?raw";
 import siteTemplate from "./site.typ?raw";
 
 const CACHE_DIR = ".cache/og-images";
-const CACHE_VERSION = "v1.1";
+// v1.2: colours are emitted as rgb (typst-ts 0.8 writes invalid hsl, rendered black)
+const CACHE_VERSION = "v1.2";
 
 const FontConfigSchema = z.looseObject({
   version: z.string().optional(),
@@ -104,9 +105,13 @@ export const getPostOgCacheKey = (post: CollectionEntry<"blog">, useFont: boolea
 };
 
 /**
- * Get cached OG image if it exists and is valid
+ * Get cached OG image if it exists
+ *
+ * Returns a standalone copy: for small files Node's `readFileSync` hands back a
+ * view into a shared 64 KiB pool, and sending its `.buffer` would ship the
+ * whole pool (a corrupt PNG) instead of the image.
  */
-export const getCachedOgImage = (cacheKey: string): Buffer | null => {
+export const getCachedOgImage = (cacheKey: string): Uint8Array<ArrayBuffer> | null => {
   try {
     const cacheFilePath = join(CACHE_DIR, `${cacheKey}.png`);
 
@@ -114,8 +119,7 @@ export const getCachedOgImage = (cacheKey: string): Buffer | null => {
       return null;
     }
 
-    console.log(`Using cache: ${cacheKey}`);
-    return readFileSync(cacheFilePath);
+    return new Uint8Array(readFileSync(cacheFilePath));
   } catch (error) {
     console.warn(`Failed to read cache: ${cacheKey}`, error);
     return null;
@@ -123,40 +127,46 @@ export const getCachedOgImage = (cacheKey: string): Buffer | null => {
 };
 
 /**
- * Cache OG image buffer with content-based key
+ * Cache OG image bytes with content-based key
  */
-export const setCachedOgImage = (cacheKey: string, imageBuffer: Buffer): void => {
+export const setCachedOgImage = (cacheKey: string, image: Uint8Array): void => {
   try {
     ensureCacheDir();
     const cacheFilePath = join(CACHE_DIR, `${cacheKey}.png`);
-    writeFileSync(cacheFilePath, new Uint8Array(imageBuffer));
+    writeFileSync(cacheFilePath, image);
     console.log(`Cached image: ${cacheKey}`);
   } catch (error) {
     console.error(`Failed to cache image: ${cacheKey}`, error);
   }
 };
 
+// Requests for the same image that arrive while it is being rendered share one job
+const inFlight = new Map<string, Promise<Uint8Array<ArrayBuffer>>>();
+
 /**
  * Wrapper function for cached OG image generation
  */
-export const withOgImageCache = async (
+export const withOgImageCache = (
   cacheKey: string,
-  generator: () => Promise<Buffer>
-): Promise<Buffer> => {
-  // Try to get from cache first
+  generator: () => Promise<Uint8Array<ArrayBuffer>>
+): Promise<Uint8Array<ArrayBuffer>> => {
   const cached = getCachedOgImage(cacheKey);
   if (cached) {
-    return cached;
+    return Promise.resolve(cached);
   }
 
-  // Generate new image
-  console.log(`Generating image: ${cacheKey}`);
-  const result = await generator();
-
-  // Cache the result if it's a Buffer
-  if (result instanceof Buffer) {
-    setCachedOgImage(cacheKey, result);
+  let job = inFlight.get(cacheKey);
+  if (!job) {
+    console.log(`Generating image: ${cacheKey}`);
+    job = generator()
+      .then((image) => {
+        setCachedOgImage(cacheKey, image);
+        return image;
+      })
+      .finally(() => {
+        inFlight.delete(cacheKey);
+      });
+    inFlight.set(cacheKey, job);
   }
-
-  return result;
+  return job;
 };
