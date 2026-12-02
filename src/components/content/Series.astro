@@ -9,7 +9,7 @@ import { getLangFromUrl } from "@/i18n/utils";
 import { getPath } from "@/utils/getPath";
 
 type Props = {
-  /** Series name shown as the summary line */
+  /** Series name shown as the heading line */
   title: string;
   /** Slugs (translation ids) of the posts, in reading order */
   posts: string[];
@@ -38,26 +38,54 @@ if (!posts.includes(current)) {
   throw new Error(`Series "${title}": current post "${current}" is not in the list`);
 }
 const position = posts.indexOf(current) + 1;
+const pad = (n: number) => String(n).padStart(2, "0");
 ---
 
-<details
+<nav
+  aria-label={title}
   data-pagefind-ignore
-  class="series my-4 rounded-md border-l-4 border-blue-500 bg-blue-500/10 px-4 py-3"
+  class="not-prose border-foreground/15 text-foreground my-8 border-y py-4 text-sm first:mt-0"
 >
-  <summary class="cursor-pointer font-bold text-blue-600 dark:text-blue-400">
-    {title} · {position}/{posts.length}
-  </summary>
-  <ol class="mt-2 mb-0">
-    {items.map(({ slug, title: postTitle, href }) =>
-      slug === current ? (
-        <li aria-current="page">
-          <b>{postTitle}</b>
-        </li>
-      ) : (
-        <li>
-          <a href={href}>{postTitle}</a>
-        </li>
-      )
-    )}
+  <div class="flex items-baseline justify-between gap-4">
+    <span class="font-semibold">{title}</span>
+    <span class="shrink-0 tabular-nums opacity-60">
+      {position} / {posts.length}
+    </span>
+  </div>
+
+  <!-- Progress: read / current / ahead -->
+  <div aria-hidden="true" class="mt-2.5 flex gap-1">
+    {items.map((_, index) => (
+      <span
+        class:list={[
+          "h-0.5 flex-1",
+          index + 1 < position && "bg-foreground/35",
+          index + 1 === position && "bg-accent",
+          index + 1 > position && "bg-foreground/12",
+        ]}
+      />
+    ))}
+  </div>
+
+  <ol class="mt-3 space-y-1">
+    {items.map(({ slug, title: postTitle, href }, index) => (
+      <li class="grid grid-cols-[2.5ch_1fr] gap-x-3">
+        <span class:list={["tabular-nums", slug === current ? "text-accent" : "opacity-45"]}>
+          {pad(index + 1)}
+        </span>
+        {slug === current ? (
+          <span aria-current="page" class="text-accent font-semibold">
+            {postTitle}
+          </span>
+        ) : (
+          <a
+            href={href}
+            class="hover:text-accent opacity-75 transition-[color,opacity] hover:opacity-100"
+          >
+            {postTitle}
+          </a>
+        )}
+      </li>
+    ))}
   </ol>
-</details>
+</nav>
