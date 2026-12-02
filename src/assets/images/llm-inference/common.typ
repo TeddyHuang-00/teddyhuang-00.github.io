@@ -8,15 +8,25 @@
 
 #let font = "Maple Mono NF"
 
+// Text metrics for centring labels in boxes:
+// - Maple Mono gives CJK glyphs a 1.2em advance with the ink centred in it,
+//   but Typst's automatic CJK-Latin spacing trims 0.2em off a trailing CJK
+//   glyph, so a centred box sat 0.1em left of the ink. Labels already carry
+//   explicit spaces between CJK and Latin, so the automatic spacing goes.
+// - The box spans baseline to 0.75em, centred at 0.375em: Latin capitals
+//   centre at 0.365em and CJK ink at about 0.38em, so both land within 0.01em
+//   of the box centre.
+#let text-metrics = (cjk-latin-spacing: none, top-edge: 0.75em, bottom-edge: "baseline")
+
 #let fig = body => {
-  set text(font: font, size: 18pt)
+  set text(font: font, size: 18pt, ..text-metrics)
   body
 }
 
 // Text in the figure font; `t(body)` keeps call sites short.
 #let t(body, size: 18pt, fill: auto, weight: "regular") = {
   let palette = get-theme-palette()
-  text(font: font, size: size, fill: if fill == auto { palette.text } else { fill }, weight: weight, body)
+  text(font: font, size: size, fill: if fill == auto { palette.text } else { fill }, weight: weight, ..text-metrics, body)
 }
 
 

@@ -1,6 +1,7 @@
 #import "common.typ": *
 
 #show: typst-image
+#show: fig
 #let palette = get-theme-palette()
 
 #context cetz.canvas({

@@ -74,9 +74,9 @@
   content((x0 + 0.4, ly), anchor: "west", t(tr[一根 = 一个权重，高度 = 大小][bar = one weight, height = its magnitude], size: 13pt))
   // the second item goes on the same line if it fits under the chart, else below
   let l1w = 0.4 + tw(tr[一根 = 一个权重，高度 = 大小][bar = one weight, height = its magnitude], size: 13pt)
-  let l2text = tr[一块 = 一个 16 位刻度，\ 管它上面那一组][square = one 16-bit scale,\ shared by the group above it]
+  let l2text = tr[一块 = 一个 16 位刻度，管它上面那一组][square = one 16-bit scale, shared by the group above it]
   let l2x = x0 + calc.max(9.0, l1w + 0.8)
   let l2 = if l2x + 0.55 + tw(l2text, size: 13pt) <= width + 0.2 { (l2x, ly) } else { (x0, ly - 1.0) }
   rect((l2.at(0), l2.at(1) - 0.18), (l2.at(0) + 0.36, l2.at(1) + 0.18), fill: palette.peach, stroke: none)
-  content((l2.at(0) + 0.55, l2.at(1)), anchor: "west", t(tr[一块 = 一个 16 位刻度，\ 管它上面那一组][square = one 16-bit scale,\ shared by the group above it], size: 13pt))
+  content((l2.at(0) + 0.55, l2.at(1)), anchor: "west", t(l2text, size: 13pt))
 })
