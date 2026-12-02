@@ -16,9 +16,21 @@
 
   set-style(stroke: (paint: palette.text, cap: "round", join: "round", thickness: 1.4pt))
 
-  let u = 0.78
-  let sh = 0.46
-  let sg = 0.12
+  let titles = (
+    tr[整批处理：先完事的座位空等到最慢那条结束][Static batching: finished seats idle until the slowest one ends],
+    tr[连续批处理：空位马上补人，但新人的整段输入让这一步变长][Continuous batching: seats refill at once, but a whole prompt stretches that step],
+    tr[分块预填充：整段输入切成三块，每步只带一块][Chunked prefill: the prompt is cut into three, one piece per step],
+  )
+  // the grid is 14 units wide; stretch the unit so the grid is as wide as the
+  // longest title, instead of a small grid under a long line of text
+  let k = calc.max(1.0, calc.max(..titles.map(x => tw(x, size: 15pt))) / (14 * 0.78))
+  let u = 0.78 * k
+  // rows grow less than columns, so the panels stay wide rather than tall
+  let kh = calc.min(k, 1.3)
+  let sh = 0.46 * kh
+  let sg = 0.12 * kh
+  let csz = calc.min(10pt * kh, 13pt)
+  let pstep = 4 * (sh + sg) + 1.3
   let dcol = palette.blue
   let pcol = palette.mauve
 
@@ -36,19 +48,19 @@
       rect((x + 0.04, y0), (x + w - 0.04, y1), radius: 0.05, fill: pcol.transparentize(55%), stroke: (paint: pcol, thickness: 1.6pt))
     } else if kind.starts-with("c") {
       rect((x + 0.04, y0), (x + w - 0.04, y1), radius: 0.05, fill: pcol.transparentize(70%), stroke: (paint: pcol, thickness: 1.4pt))
-      content((x + w / 2, y), t((if letter != none { letter + " " } else { "" }) + kind.slice(1) + "/3", size: 10pt, fill: pcol.darken(20%)))
+      content((x + w / 2, y), t((if letter != none { letter + " " } else { "" }) + kind.slice(1) + "/3", size: csz, fill: pcol.darken(20%)))
     } else if kind == "-" {
       rect((x + 0.04, y0), (x + w - 0.04, y1), radius: 0.05, fill: none, stroke: (paint: palette.overlay0, thickness: 1pt, dash: "dashed"))
     }
     if letter != none and not kind.starts-with("c") {
-      content((x + 0.2, y), anchor: "west", t(letter, size: 10pt, fill: palette.text))
+      content((x + 0.2 * k, y), anchor: "west", t(letter, size: csz, fill: palette.text))
     }
   }
 
   // widths: one entry per step, in units of u
   // seats: one list per seat, one (kind, letter) per step
   let panel(y0, title, widths, seats) = {
-    content((0, y0 + 0.55), anchor: "south-west", t(title, size: 15pt))
+    content((0, y0 + sh / 2 + 0.25), anchor: "south-west", t(title, size: 15pt))
     for (r, seat) in seats.enumerate() {
       let y = y0 - r * (sh + sg)
       let x = 0
@@ -67,7 +79,7 @@
   // ---- static
   panel(
     0,
-    tr[整批处理：先完事的座位空等到最慢那条结束][Static batching: finished seats idle until the slowest one ends],
+    titles.at(0),
     (1,) * 10,
     (
       (("d", "A"), D, D, D) + (E,) * 6,
@@ -79,8 +91,8 @@
 
   // ---- continuous
   panel(
-    -3.6,
-    tr[连续批处理：空位马上补人，但新人的整段输入让这一步变长][Continuous batching: seats refill at once, but a whole prompt stretches that step],
+    -pstep,
+    titles.at(1),
     (1, 1, 1, 1, 3, 1, 1, 3, 1, 1),
     (
       (("d", "A"), D, D, D, ("p", "E"), D, D, DW, D, D),
@@ -92,8 +104,8 @@
 
   // ---- chunked
   panel(
-    -7.2,
-    tr[分块预填充：整段输入切成三块，每步只带一块][Chunked prefill: the prompt is cut into three, one piece per step],
+    -2 * pstep,
+    titles.at(2),
     (1, 1, 1, 1, 1.5, 1.5, 1.5, 1.5, 1.5, 1.5),
     (
       (("d", "A"), D, D, D, ("c1", "E"), ("c2", "E"), ("c3", "E"), DW, DW, DW),
@@ -104,7 +116,7 @@
   )
 
   // time axis
-  let ay = -7.2 - 3 * (sh + sg) - 0.55
+  let ay = -2 * pstep - 3 * (sh + sg) - 0.55
   line((0, ay), (14 * u + 0.3, ay), mark: (end: "stealth"), stroke: (paint: palette.subtext0, thickness: 1.2pt))
   content((14 * u + 0.45, ay), anchor: "west", t(tr[时间][time], size: 13pt, fill: palette.subtext0))
 

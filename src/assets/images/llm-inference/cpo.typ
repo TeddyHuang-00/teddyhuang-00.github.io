@@ -34,7 +34,7 @@
   // package
   rect((0.8, 1.6), (4.0, 4.8), radius: 0.12, fill: none, stroke: (paint: palette.overlay1, thickness: 1.4pt, dash: "dashed"))
   chip(1.3, 2.1, 2.2)
-  content((2.4, 4.9), anchor: "south", t(tr[芯片封装][package], size: 12pt, fill: palette.subtext0))
+  content((2.4, 4.95), anchor: "south", t(tr[芯片封装][package], size: 12pt, fill: palette.subtext0))
   // modules at the front panel
   let fx = pw - 1.5
   for k in range(4) {

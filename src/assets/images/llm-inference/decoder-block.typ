@@ -52,7 +52,7 @@
     fill: none,
     stroke: (paint: palette.green, thickness: 1.6pt, dash: "dashed"),
   )
-  content((x - 0.5, ft + 0.12), anchor: "south-west", t(tr[一层][One layer], size: 15pt, fill: palette.green))
+  content((x - 0.3, ft + 0.3), anchor: "south-west", t(tr[一层][One layer], size: 15pt, fill: palette.green))
 
   box(y1, ..labels.at(0), palette.blue)
   down(y1 - bh / 2 - 0.08, y2 + bh / 2 + 0.12)

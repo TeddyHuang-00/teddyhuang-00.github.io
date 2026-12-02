@@ -22,7 +22,7 @@
   let py(g) = g / ytop * yh
 
   // axes
-  line((x0, 0), (x1 + 0.5, 0), mark: (end: "stealth"), stroke: (paint: palette.subtext0, thickness: 1.8pt))
+  line((x0, 0), (x1 + 0.3, 0), mark: (end: "stealth"), stroke: (paint: palette.subtext0, thickness: 1.8pt))
   line((x0, 0), (x0, yh + 0.4), mark: (end: "stealth"), stroke: (paint: palette.subtext0, thickness: 1.8pt))
   content(((x0 + x1) / 2, -0.95), anchor: "north", t(tr[上下文长度（词元）][Context length (tokens)], size: 14pt, fill: palette.subtext0))
   content((x0 - 1.4, yh / 2), anchor: "south", angle: 90deg, t(tr[KV 缓存大小（GiB）][KV cache size (GiB)], size: 14pt, fill: palette.subtext0))
@@ -56,11 +56,11 @@
   }
   // labels to the right of the line ends, spread apart vertically
   let lab(y, gy, col, name, per, gib) = {
-    content((x1 + 0.35, y), anchor: "west", t([#name #gib\ #per], size: 13pt, fill: col))
+    content((x1 + 0.5, y), anchor: "west", t([#name #gib\ #per], size: 13pt, fill: col))
   }
   lab(py(40), 40, palette.green, [Llama 3 70B], tr[每词元 320 KiB][320 KiB per token], [40 GiB])
-  lab(py(16) + 0.45, 16, palette.blue, [Llama 3 8B], tr[每词元 128 KiB][128 KiB per token], [16 GiB])
-  lab(py(8.6) - 0.45, 8.6, palette.mauve, [DeepSeek-V3], tr[每词元 68.6 KiB][68.6 KiB per token], [8.6 GiB])
+  lab(py(16) + 0.7, 16, palette.blue, [Llama 3 8B], tr[每词元 128 KiB][128 KiB per token], [16 GiB])
+  lab(py(8.6) - 0.15, 8.6, palette.mauve, [DeepSeek-V3], tr[每词元 68.6 KiB][68.6 KiB per token], [8.6 GiB])
 
   // where the 8B cache catches up with its own weights
   circle((px(ctx), py(16)), radius: 0.2, fill: none, stroke: (paint: palette.red, thickness: 2pt))

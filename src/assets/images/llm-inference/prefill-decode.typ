@@ -6,7 +6,8 @@
 
 // Top: prefill multiplies a tall input (one row per prompt token) by the d×d
 // weights. Middle: decode multiplies a single row by the same weights. The
-// weights are read in full both times. Bottom: the timeline the user sees.
+// weights are read in full both times. (The timeline of the two waits has
+// its own figure earlier in the post.)
 #context cetz.canvas({
   import cetz.draw: *
 
@@ -50,30 +51,4 @@
   op(5.4, y2 - d / 2, [=])
   mat(6.0, y2 - (d - rh) / 2, 1.0, rh, dcol, [])
   content((7.5, y2 - d / 2), anchor: "west", t(tr[同样读一遍权重\ 只算 1 个词元][the same full read,\ only 1 token], size: 14pt, fill: dcol.darken(10%)))
-
-  // ---- timeline
-  let ty = y2 - 5.5
-  let th = 0.6
-  content((-0.2, ty + 1.75), anchor: "south-west", t(tr[屏幕前感受到的两段等待][The two waits the user sees], size: 16pt, fill: palette.subtext0))
-  let pw = 4.2
-  rect((0, ty), (pw, ty + th), fill: pcol.transparentize(70%), stroke: (paint: pcol, thickness: 1.6pt))
-  content((pw / 2, ty + th / 2), t(tr[预填充][prefill], size: 13pt))
-  let sw = 0.62
-  for i in range(9) {
-    let x = pw + 0.12 + i * (sw + 0.1)
-    rect((x, ty), (x + sw, ty + th), fill: dcol.transparentize(70%), stroke: (paint: dcol, thickness: 1.4pt))
-  }
-  let tend = pw + 0.12 + 9 * (sw + 0.1)
-  line((0, ty - 0.25), (tend + 0.4, ty - 0.25), mark: (end: "stealth"), stroke: (paint: palette.subtext0, thickness: 1.2pt))
-  content((tend + 0.5, ty - 0.25), anchor: "west", t(tr[时间][time], size: 13pt, fill: palette.subtext0))
-
-  // TTFT bracket (above)
-  let br(a, b, yb, up, col, body) = {
-    let s = if up { 1 } else { -1 }
-    line((a, yb), (a, yb + s * 0.25), (b, yb + s * 0.25), (b, yb), stroke: (paint: col, thickness: 1.3pt))
-    content(((a + b) / 2, yb + s * 0.35), anchor: if up { "south" } else { "north" }, t(body, size: 13pt, fill: col))
-  }
-  br(0, pw + 0.06, ty + th + 0.1, true, pcol, tr[首字延迟 TTFT（还要加上排队）][TTFT (plus queueing)])
-  let g0 = pw + 0.12 + 3 * (sw + 0.1)
-  br(g0, g0 + sw, ty - 0.4, false, dcol.darken(10%), tr[每词元耗时 TPOT：相邻两个词元的间隔][TPOT: gap between two tokens])
 })

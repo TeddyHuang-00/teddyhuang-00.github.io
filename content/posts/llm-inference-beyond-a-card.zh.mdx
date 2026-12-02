@@ -67,7 +67,8 @@ MoE 把这个问题推到极端。DeepSeek-V3 总参数 671B，每个 token 只�
 
 <Typst filePath="src/assets/images/llm-inference/parallel-splits.typ" i18n>
   五种并行各切哪一维。模型方块的行是层、列是层内宽度，EP 那一格把每层画成 4
-  个专家；深色是一张卡负责的部分。DP 切请求、TP 切一列、PP 切一行、EP 拿走每层的某个专家、CP
+  个专家；深色是一张卡负责的部分。输入一列里，每一条是一个请求，CP 那一行是一个长请求切成的四段。DP
+  切请求、TP 切一列、PP 切一行、EP 拿走每层的某个专家、CP
   把一个长请求切成几段。右侧是推理时每步的通信：DP 没有稳态流量，TP 每层两次 all-reduce，PP
   每个边界发一次，EP 每个 MoE 层两次 all-to-all，CP 每层让 KV 块绕环一圈。
 </Typst>

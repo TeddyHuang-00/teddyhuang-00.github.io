@@ -72,10 +72,11 @@ The other four: **tensor parallelism (TP)** cuts the width $h$, **pipeline paral
 
 <Typst filePath="src/assets/images/llm-inference/parallel-splits.typ" i18n>
   Which dimension each parallel split cuts. In the model block rows are layers and columns are width
-  within a layer; the EP block draws each layer as 4 experts. Dark is what one GPU holds. DP splits
-  requests, TP takes a column, PP takes a row, EP takes one expert from every layer, and CP cuts one
-  long request into pieces. The right column is the per-step communication in inference: DP has no
-  steady traffic, TP does two all-reduces per layer, PP sends once per boundary, EP does two
+  within a layer; the EP block draws each layer as 4 experts. Dark is what one GPU holds. In the
+  input column each bar is one request, and in the CP row it is one long request cut into four. DP
+  splits requests, TP takes a column, PP takes a row, EP takes one expert from every layer, and CP
+  cuts one long request into pieces. The right column is the per-step communication in inference: DP
+  has no steady traffic, TP does two all-reduces per layer, PP sends once per boundary, EP does two
   all-to-alls per MoE layer, CP rotates KV blocks once around a ring per layer.
 </Typst>
 

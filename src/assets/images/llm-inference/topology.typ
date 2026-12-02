@@ -35,9 +35,10 @@
   rect((nx - 0.6, 3.25), (nx + 0.6, 3.85), radius: 0.08, fill: palette.mauve.transparentize(80%), stroke: (paint: palette.mauve, thickness: 1.6pt))
   content((nx, 3.55), t(tr[网卡][NIC], size: 12pt))
   line((nx, sw - 0.35), (nx, 3.85), stroke: (paint: palette.mauve, thickness: 2pt))
-  line((nx + 0.65, 3.55), (nx + 3.4, 3.55), mark: (end: "stealth"), stroke: (paint: palette.mauve, thickness: 2.4pt))
-  content((nx + 2.0, 3.75), anchor: "south", t([50 GB/s], size: 14pt, fill: palette.mauve))
-  content((nx + 3.55, 3.55), anchor: "west", t(tr[跨机网络][network], size: 14pt, fill: palette.mauve))
+  let fr = 8 * pitch + 0.1 // right edge of the domain frame
+  line((nx + 0.65, 3.55), (fr + 3.0, 3.55), mark: (end: "stealth"), stroke: (paint: palette.mauve, thickness: 2.4pt))
+  content((fr + 1.5, 3.7), anchor: "south", t([50 GB/s], size: 14pt, fill: palette.mauve))
+  content((fr + 3.15, 3.55), anchor: "west", t(tr[跨机网络][network], size: 14pt, fill: palette.mauve))
 
   // ---- ladder
   let ly = 1.6
@@ -56,5 +57,4 @@
     rect((lx, y - 0.24), (lx + calc.max(v * k, 0.06), y + 0.24), fill: col.transparentize(40%), stroke: none)
     content((lx + v * k + 0.2, y), anchor: "west", t([#v GB/s], size: 13pt, fill: col.darken(10%)))
   }
-  content((0, ly - 0.4 - 3 * 0.75 - 0.55), anchor: "north-west", wrap(tr[口径不同：IB 是单端口单向线速，PCIe 与 NVLink 是每卡双向合计，只能比数量级。][Not like for like: IB is one port in one direction, while PCIe and NVLink are per-GPU totals in both directions. Compare orders of magnitude only.], calc.max(8 * pitch + 3.5, lx + 1800 * k + 2.5), size: 11pt, fill: palette.subtext0))
 })

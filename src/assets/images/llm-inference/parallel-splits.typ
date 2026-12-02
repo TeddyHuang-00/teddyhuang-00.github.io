@@ -92,5 +92,4 @@
   rect((5.6, ly - 0.2), (6.1, ly + 0.2), fill: other, stroke: (paint: edge, thickness: 0.8pt))
   content((6.3, ly), anchor: "west", t(tr[其他卡负责的部分][held by other GPUs], size: 13pt))
   let full = tx + calc.max(..rows.map(r => tw(r.at(5), size: 13pt)))
-  content((0, ly - 0.5), anchor: "north-west", wrap(tr[输入：竖着叠的每一条是一个请求，CP 那一行是一个长请求切成四段。\ 模型：行是层，列是层内宽度；EP 那一格里每层画成 4 个专家。][Input: each stacked bar is one request; in the CP row it is one long request cut into four.\ Model: rows are layers, columns are width; the EP cell draws each layer as 4 experts.], full, size: 12pt, fill: palette.subtext0))
 })

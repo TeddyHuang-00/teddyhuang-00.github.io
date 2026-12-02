@@ -31,9 +31,9 @@
   let cw = 2.0
   let ch = 1.0
   let thead = tr[目录：每页放在几号格][Block table: where each page lives]
-  content((tx, 1.15), anchor: "south-west", t(thead, size: 14pt, fill: palette.subtext0))
-  content((tx + cw / 2, 0.62), t(tr[第 1 页][page 1], size: 12pt, fill: palette.subtext0))
-  content((tx + 1.5 * cw, 0.62), t(tr[第 2 页][page 2], size: 12pt, fill: palette.subtext0))
+  content((tx, 1.3), anchor: "south-west", t(thead, size: 14pt, fill: palette.subtext0))
+  content((tx + cw / 2, 0.85), t(tr[第 1 页][page 1], size: 12pt, fill: palette.subtext0))
+  content((tx + 1.5 * cw, 0.85), t(tr[第 2 页][page 2], size: 12pt, fill: palette.subtext0))
   for (i, (name, col, p1, p2)) in convs.enumerate() {
     let y = rows.at(i)
     content((tx - 0.3, y - 0.05), anchor: "east", t(name, size: 16pt, fill: col.darken(10%)))

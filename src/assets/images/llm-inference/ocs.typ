@@ -68,11 +68,8 @@
   for d in (2, 1) {
     rect((ocs-x - ow / 2 + d * 0.2, ocs-y - oh / 2 + d * 0.2), (ocs-x + ow / 2 + d * 0.2, ocs-y + oh / 2 + d * 0.2), radius: 0.1, fill: palette.mauve.transparentize(88%), stroke: (paint: palette.mauve.transparentize(40%), thickness: 1.2pt))
   }
+  // solid backing so the stacked boxes behind do not show through the label
+  rect((ocs-x - ow / 2, ocs-y - oh / 2), (ocs-x + ow / 2, ocs-y + oh / 2), radius: 0.1, fill: palette.background, stroke: none)
   rect((ocs-x - ow / 2, ocs-y - oh / 2), (ocs-x + ow / 2, ocs-y + oh / 2), radius: 0.1, fill: palette.mauve.transparentize(78%), stroke: (paint: palette.mauve, thickness: 2pt))
   content((ocs-x, ocs-y), t(tr[16 台 OCS（微镜转向）][16 OCSes (steering mirrors)], size: 14pt))
-  content((ocs-x, ocs-y + oh / 2 + 0.6), anchor: "south", t(tr[左面第 k 条和右面第 k 条进同一台，第 k 个环闭合][Link k on the left and link k on the right share an OCS, closing ring k], size: 13pt, fill: palette.mauve.darken(10%)))
-
-  // ---------- the arithmetic ----------
-  let nx = rvx + 0.4 + tw(tr[16 条][16 links], size: 13pt) + 0.6
-  content((nx, oy + 3.4), anchor: "north-west", t(tr[图里只画了左右这一对面。\ 上下、前后两对面同理：\ 3 对 × 16 台 = 48 台 OCS\ （96 条链路两两配对）\ \ 单台 OCS：136×136 端口\ 切一次光路：毫秒级][Only the left–right pair is drawn.\ Top–bottom and front–back match:\ 3 pairs × 16 = 48 OCSes\ (96 links, paired up)\ \ One OCS: 136×136 ports\ Reconfiguring: milliseconds], size: 13pt))
 })

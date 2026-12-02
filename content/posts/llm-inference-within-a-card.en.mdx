@@ -763,9 +763,7 @@ The figure below puts the two kinds of step together. The top half is the step t
 <Typst filePath="src/assets/images/llm-inference/prefill-decode.typ" i18n>
   Look at how tall the left-hand input of each multiplication is. Prefill takes the whole input,
   tens or hundreds of rows at once; decode has a single row. The d×d weights in the middle are read
-  in full both times, so when generating, one read buys only one token. On the timeline at the
-  bottom, the long blue bar is the prefill before the first token, and the small orange cells are
-  the gaps between tokens after it.
+  in full both times, so when generating, one read buys only one token.
 </Typst>
 
 The gains from batching sound free, but there is a ceiling. Every request in flight has to keep its own KV cache in memory, the stored earlier text. Make the batch big and memory fills with these notes first; the scheduler can only push requests out or keep new ones waiting at the door. **Batch size is set by memory and by the latency budget together**, not by how much can be crammed in.
