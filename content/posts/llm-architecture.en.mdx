@@ -1,5 +1,5 @@
 ---
-title: "Inside the Model: From Attention to Multimodality"
+title: "What an LLM Looks Like: From Attention to Multimodality"
 pubDatetime: 2026-12-02T05:00:00-05:00
 tags:
   - LLM
@@ -26,7 +26,7 @@ import { Aside, Series, Typst } from "@/components/content/components";
 
 You send a chat assistant a thirty-page rental agreement and ask, “How much does it cost to break the lease early?” The main text says two months’ rent, but an addendum further back says one month if you have lived there for a year. The assistant has to read the two passages together before it can tell you which applies. Then you ask, “What page is the addendum on?” This time it only has to find its way back to the original text.
 
-Part 1, [Inside One GPU](../llm-inference-on-one-gpu), showed that once a model has read some text, it keeps the intermediate results it will need again, a little like taking notes. That is the **KV cache**. Part 2, [Beyond One GPU](../llm-inference-across-gpus), did a different sum: what happens when the model and its notes no longer fit on one card and have to be spread across several. How much a card holds depends on its memory capacity; how much it can move each second depends on its memory bandwidth.
+Part 1, [How an LLM Computes a Token](../llm-inference-on-one-gpu), showed that once a model has read some text, it keeps the intermediate results it will need again, a little like taking notes. That is the **KV cache**. Part 2, [How an LLM Runs on Ten Thousand GPUs](../llm-inference-across-gpus), did a different sum: what happens when the model and its notes no longer fit on one card and have to be spread across several. How much a card holds depends on its memory capacity; how much it can move each second depends on its memory bandwidth.
 
 This post takes the model itself apart. **Every architectural choice decides what the model has to store, and what it has to read again for every token it produces.** We will follow the contract through the parts of a Transformer, then look at how newer models cope with long documents, hand work to experts, reuse the same layers, write in a different way and read images. Finally we put these designs on different chips and see which cost each one runs into first.
 
@@ -391,7 +391,7 @@ Very different engines can sit behind the same API. To really compare platforms 
 
 Parts of the architecture discussion follow Zachary Huang’s video[^video]. The release status of each model and accelerator was checked as of December 2, 2026.
 
-Back to the contract. The assistant reads both clauses, works out the fee and points you to the page, and it can do so because of how the parts above divide the work. But the shape of those parts, the number of layers and how many pages the cache keeps are not decided at inference time; they are fixed before training starts, and every weight inside them is tuned little by little during training. The next post, [From Autocomplete to Agent](../llm-training-to-agents), starts with where the weights come from: how training on next-token prediction produces something that can only continue text, and how that is turned into an agent that reasons, calls tools and works inside a sandbox.
+Back to the contract. The assistant reads both clauses, works out the fee and points you to the page, and it can do so because of how the parts above divide the work. But the shape of those parts, the number of layers and how many pages the cache keeps are not decided at inference time; they are fixed before training starts, and every weight inside them is tuned little by little during training. The next post, [How an LLM Learns to Act](../llm-training-to-agents), starts with where the weights come from: how training on next-token prediction produces something that can only continue text, and how that is turned into an agent that reasons, calls tools and works inside a sandbox.
 
 ## Glossary
 
