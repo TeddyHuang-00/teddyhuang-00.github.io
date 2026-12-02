@@ -2,106 +2,117 @@
 
 #show: typst-image
 #show: fig
-#let p = get-theme-palette()
+#let palette = get-theme-palette()
 
-// One conclusion: a fixed compute budget is one falling line. The old recipe
-// sits at the lower-right (many parameters, few tokens); sliding part of the
-// budget into data moves up-left and lands on the better point.
+// Maple Mono's superscript digits keep a full advance, so raise small digits by hand
+#let sup(body) = box(text(
+  size: 0.62em,
+  baseline: -0.5em,
+  tracking: -0.05em,
+  body,
+))
+
+// Parameters against training tokens for real models, both axes log10.
+//   GPT-3        175B, 300B  (C = 6ND = 3.2e23)
+//   Gopher       280B, 300B  (5.0e23)
+//   Chinchilla    70B, 1.4T  (5.9e23, the same budget as Gopher)
+//   Llama 3 405B 405B, 15.6T (3.8e25)
+//   Llama 3 8B     8B, 15T
+// Green dashed: the compute-optimal ratio, about 20 tokens per parameter.
+// Grey: one compute budget (Gopher's, 5.76e23 FLOPs): D = C / 6N.
 #context cetz.canvas({
   import cetz.draw: *
-  let axis-ink = p.subtext0
-  let ox = 1.9
-  let oy = 1.1
-  let ax = 11.6
-  let ay = 7.3
+
+  let (lx0, lx1) = (9.5, 12.3)
+  let (ly0, ly1) = (11.0, 13.55)
+  let (w, h) = (11.0, 8.0)
+  let px(l) = (l - lx0) / (lx1 - lx0) * w
+  let py(l) = (l - ly0) / (ly1 - ly0) * h
+  let pt(n, d) = (px(calc.log(n)), py(calc.log(d)))
+  let axis = (paint: palette.subtext0, thickness: 1.8pt)
 
   // axes
+  line((0, 0), (w + 0.3, 0), mark: (end: "stealth"), stroke: axis)
+  line((0, 0), (0, h + 0.4), mark: (end: "stealth"), stroke: axis)
+  content((w / 2, -0.95), anchor: "north", t(
+    tr[参数量（对数刻度）][Parameters (log scale)],
+    size: 14pt,
+    fill: palette.subtext0,
+  ))
+  content((-1.55, h / 2), anchor: "south", angle: 90deg, t(
+    tr[训练词元数（对数刻度）][Training tokens (log scale)],
+    size: 14pt,
+    fill: palette.subtext0,
+  ))
+  for (l, lab) in ((10, [10B]), (11, [100B]), (12, [1T])) {
+    line((px(l), 0), (px(l), -0.15), stroke: axis)
+    content((px(l), -0.25), anchor: "north", t(
+      lab,
+      size: 13pt,
+      fill: palette.subtext0,
+    ))
+  }
+  for (l, lab) in ((11, [100B]), (12, [1T]), (13, [10T])) {
+    line((0, py(l)), (-0.15, py(l)), stroke: axis)
+    content((-0.25, py(l)), anchor: "east", t(
+      lab,
+      size: 13pt,
+      fill: palette.subtext0,
+    ))
+  }
+
+  // one compute budget: log D = log(C / 6) - log N, clipped to the plot
+  let c6 = calc.log(5.76e23 / 6)
+  let xa = calc.max(lx0, c6 - ly1)
+  let xb = calc.min(lx1, c6 - ly0)
+  line((px(xa), py(c6 - xa)), (px(xb), py(c6 - xb)), stroke: (
+    paint: palette.overlay1,
+    thickness: 2.4pt,
+  ))
+  content((px(11.25), py(12.42)), anchor: "north-west", t(
+    tr[同一份算力\ 5.8×10#sup[23] FLOPs][Same compute\ 5.8×10#sup[23] FLOPs],
+    size: 13pt,
+    fill: palette.overlay2,
+  ))
+
+  // compute-optimal: D = 20 N
+  let r = calc.log(20)
+  let xs = ly0 - r
+  let xe = calc.min(lx1, ly1 - r)
+  line((px(xs), py(xs + r)), (px(xe), py(xe + r)), stroke: (
+    paint: palette.green,
+    thickness: 2.4pt,
+    dash: "dashed",
+  ))
+  // labelled beside the line's end, like the series in the KV cache chart
+  content((px(xe) + 0.3, py(xe + r) - 0.2), anchor: "north-west", t(
+    tr[算力最优：\ 每个参数\ 约 20 个词元][Compute-optimal:\ \~20 tokens\ per parameter],
+    size: 13pt,
+    fill: palette.green,
+  ))
+
+  // models
+  let dot(n, d, col, body, anchor, dx: 0, dy: 0) = {
+    let p = pt(n, d)
+    circle(p, radius: 0.14, fill: col, stroke: none)
+    content((p.at(0) + dx, p.at(1) + dy), anchor: anchor, t(
+      body,
+      size: 13pt,
+      fill: col,
+    ))
+  }
+  dot(175e9, 300e9, palette.red, [GPT-3], "east", dx: -0.25)
+  dot(280e9, 300e9, palette.red, [Gopher], "west", dx: 0.25)
+  dot(70e9, 1.4e12, palette.green, [Chinchilla], "east", dx: -0.35)
+  dot(405e9, 15.6e12, palette.blue, [Llama 3 405B], "east", dx: -0.25)
+  dot(8e9, 15e12, palette.blue, [Llama 3 8B], "south-west", dx: 0.15, dy: 0.15)
+
+  // Gopher -> Chinchilla on the same budget
+  let (g, c) = (pt(280e9, 300e9), pt(70e9, 1.4e12))
   line(
-    (ox, oy),
-    (ox + ax, oy),
+    (g.at(0) - 0.25, g.at(1) + 0.25),
+    (c.at(0) + 0.3, c.at(1) - 0.3),
     mark: (end: "stealth"),
-    stroke: 1.5pt + axis-ink,
-  )
-  line(
-    (ox, oy),
-    (ox, oy + ay),
-    mark: (end: "stealth"),
-    stroke: 1.5pt + axis-ink,
-  )
-  content(
-    (ox + ax / 2, oy - 0.58),
-    t(tr[参数量][Parameters], size: 14pt),
-  )
-  content(
-    (ox - 0.84, oy + ay / 2),
-    angle: 90deg,
-    t(tr[数据量][Tokens], size: 14pt),
-  )
-
-  // one compute budget: N * D = const
-  let a = (2.5, 8.15)
-  let b = (13.5, 1.55)
-  line(a, b, stroke: 1.8pt + p.blue)
-
-  // the budget label sits above the line's upper end, clear of the stroke
-  content(
-    (2.75, 8.40),
-    anchor: "west",
-    t(tr[同一算力][Same compute], size: 13pt, fill: p.subtext0),
-  )
-
-  // two allocations on that one line
-  let more-params = (10.4, 3.41)
-  let more-data = (5.6, 6.29)
-  circle(more-params, radius: 0.14, fill: p.red, stroke: 1.2pt + p.base)
-  circle(more-data, radius: 0.14, fill: p.green, stroke: 1.2pt + p.base)
-
-  // shifting budget from parameters to data is the better direction
-  line(
-    (10.05, 3.62),
-    (5.95, 6.08),
-    stroke: (paint: p.green, thickness: 2.2pt, cap: "round"),
-    mark: (end: "stealth", fill: p.green),
-  )
-  content(
-    (8.0, 4.42),
-    anchor: "north",
-    t(tr[更优][Better], size: 14pt, fill: p.green),
-  )
-
-  // point labels, each on a short leader clear of the budget line
-  line(
-    (5.72, 6.38),
-    (6.08, 6.86),
-    stroke: (paint: p.green, thickness: 0.9pt),
-  )
-  content(
-    (6.18, 7.02),
-    anchor: "west",
-    t(tr[参数少、数据多][More data], size: 13pt, fill: p.green),
-  )
-  line(
-    (10.28, 3.30),
-    (10.02, 2.98),
-    stroke: (paint: p.red, thickness: 0.9pt),
-  )
-  content(
-    (9.92, 2.72),
-    anchor: "east",
-    t(tr[参数多、数据少][More parameters], size: 13pt, fill: p.red),
-  )
-
-  // one-line legend
-  circle((2.20, 1.62), radius: 0.10, fill: p.green, stroke: none)
-  content(
-    (2.42, 1.62),
-    anchor: "west",
-    t(tr[更优][Better], size: 12.5pt, fill: p.subtext0),
-  )
-  circle((5.30, 1.62), radius: 0.10, fill: p.red, stroke: none)
-  content(
-    (5.52, 1.62),
-    anchor: "west",
-    t(tr[更差][Worse], size: 12.5pt, fill: p.subtext0),
+    stroke: (paint: palette.green, thickness: 2pt),
   )
 })

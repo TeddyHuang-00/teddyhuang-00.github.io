@@ -3,9 +3,9 @@
 #show: fig
 #let p = get-theme-palette()
 
-// Success rate falls with difficulty; the strip below plots the slope. The
-// slope is zero at both flat ends, so only the middle band produces a useful
-// gradient. The sampling marker sits where that gradient peaks.
+// Success rate p falls with difficulty; the strip below plots p(1 - p), the
+// spread of 0/1 rewards inside a group (see grpo-group). It is zero at both
+// flat ends, so only the middle band produces a learning signal. The sampling marker sits where that gradient peaks.
 #context cetz.canvas({
   import cetz.draw: *
   let x0 = 1.6
@@ -43,7 +43,7 @@
   line((x0, 0), (x0, ytop + 0.35), stroke: 1.5pt + p.subtext0, mark: (
     end: "stealth",
   ))
-  for (y, lab) in ((0, tr[$0$][$0$]), (ytop, tr[$1$][$1$])) {
+  for (y, lab) in ((0, [0]), (ytop, [1])) {
     line((x0 - 0.14, y), (x0, y), stroke: 1.2pt + p.subtext0)
     content((x0 - 0.24, y), anchor: "east", t(
       lab,
@@ -92,19 +92,12 @@
   content(
     (x0 + 0.05, -0.92),
     anchor: "west",
-    t(tr[梯度][Gradient], size: 12pt, fill: p.subtext0),
+    t(
+      tr[学习信号 p(1−p)][Learning signal p(1−p)],
+      size: 12pt,
+      fill: p.subtext0,
+    ),
   )
-  content(
-    (x0, -2.52),
-    anchor: "north",
-    t(tr[$0$][$0$], size: 10pt, fill: p.subtext0),
-  )
-  content(
-    (x1, -2.52),
-    anchor: "north",
-    t(tr[$1$][$1$], size: 10pt, fill: p.subtext0),
-  )
-
   // the steepest point is also the gradient peak
   let sx = bx(0.5)
   let sy = sig(0.5)

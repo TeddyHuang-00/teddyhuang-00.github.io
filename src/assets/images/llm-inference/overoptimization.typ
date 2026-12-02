@@ -4,9 +4,11 @@
 #show: fig
 #let p = get-theme-palette()
 
-// One conclusion: the reward is a proxy. As optimization runs on, the proxy
-// score keeps climbing while true preference peaks and then falls.
-// Values are illustrative; the shape is the claim.
+// Gao, Schulman, Hilton 2022: the further RL pushes the policy from where it
+// started (x = d = sqrt(KL) to the initial policy, their axis), the higher the
+// proxy reward model scores it, while the gold reward follows their fitted RL
+// form R(d) = d (alpha - beta ln d): it rises, peaks, then falls.
+// Coefficients are illustrative; the axis and the functional form are theirs.
 #context cetz.canvas({
   import cetz.draw: *
   set-style(stroke: (
@@ -18,9 +20,13 @@
 
   let pw = 8.0
   let ph = 5.6
+  // t in 0..1 maps to d in 0..dmax
+  let dmax = 7.0
+  let ys = ph / 6.0
   let px(t) = t * pw
-  let proxy(t) = 5.1 * (1 - calc.exp(-2.2 * t))
-  let truth(t) = 6.4 * (1 - calc.exp(-4.4 * t)) * calc.exp(-1.55 * t * t)
+  let form(d, a, b) = if d <= 0 { 0 } else { d * (a - b * calc.ln(d)) }
+  let proxy(t) = ys * form(t * dmax, 1.0, 0.1)
+  let truth(t) = ys * 2.2 * form(t * dmax, 1.0, 0.5)
 
   // sample both curves once, so the peak marker sits on the drawn polyline
   let n = 200
@@ -57,23 +63,11 @@
     size: 13pt,
     fill: p.subtext0,
   ))
-  content((pw / 2, -0.95), anchor: "north", t(
-    tr[优化步数][Optimization steps],
+  content((pw / 2, -0.3), anchor: "north", align(center, t(
+    tr[离初始模型的距离 √KL][Distance from the\ initial model, √KL],
     size: 13pt,
     fill: p.subtext0,
-  ))
-
-  // four ticks; numbers read the same in both languages
-  for (i, lab) in (
-    (0.20, tr[10k][10k]),
-    (0.40, tr[20k][20k]),
-    (0.60, tr[30k][30k]),
-    (0.80, tr[40k][40k]),
-  ) {
-    let x = px(i)
-    line((x, 0), (x, -0.15), stroke: (paint: p.subtext0, thickness: 1.4pt))
-    content((x, -0.25), anchor: "north", t(lab, size: 12pt, fill: p.subtext0))
-  }
+  )))
 
   // the two curves
   let curve(f) = range(0, n + 1).map(i => {
@@ -106,5 +100,5 @@
     content((pw + 1.3, y), anchor: "west", t(body, size: 13pt))
   }
   legend(3.4, p.mauve, tr[代理奖励][Proxy reward])
-  legend(2.75, p.green, tr[真实偏好][True preference])
+  legend(2.75, p.green, tr[基准奖励模型][Gold reward model])
 })

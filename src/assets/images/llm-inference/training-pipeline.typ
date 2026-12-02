@@ -43,7 +43,12 @@
         )
       }
       for (dx, dy) in ((-0.48, 0.22), (0.47, -0.26), (0.49, 0.3)) {
-        circle((cx + dx, cy + dy), radius: 0.032, fill: p.overlay0, stroke: none)
+        circle(
+          (cx + dx, cy + dy),
+          radius: 0.032,
+          fill: p.overlay0,
+          stroke: none,
+        )
       }
     } else if kind == "dedupe" {
       rect(
@@ -51,7 +56,11 @@
         (cx + 0.06, cy + 0.4),
         radius: 0.04cm,
         fill: none,
-        stroke: (paint: p.peach.transparentize(35%), thickness: 0.8pt, dash: "dashed"),
+        stroke: (
+          paint: p.peach.transparentize(35%),
+          thickness: 0.8pt,
+          dash: "dashed",
+        ),
       )
       rect(
         (cx - 0.08, cy - 0.44),
@@ -206,8 +215,16 @@
     stroke: 0.8pt + p.overlay0,
   )
   circle((tag-x - 0.15, tag-y), radius: 0.035, fill: p.overlay0, stroke: none)
-  line((tag-x - 0.01, tag-y - 0.16), (tag-x + 0.22, tag-y + 0.16), stroke: 0.9pt + p.overlay0)
-  line((tag-x - 0.01, tag-y + 0.16), (tag-x + 0.22, tag-y - 0.16), stroke: 0.9pt + p.overlay0)
+  line(
+    (tag-x - 0.01, tag-y - 0.16),
+    (tag-x + 0.22, tag-y + 0.16),
+    stroke: 0.9pt + p.overlay0,
+  )
+  line(
+    (tag-x - 0.01, tag-y + 0.16),
+    (tag-x + 0.22, tag-y - 0.16),
+    stroke: 0.9pt + p.overlay0,
+  )
   let nl = tr[无标签][No labels]
   let nlw = tw(nl, size: 13pt) + 0.5
   rect(
@@ -236,7 +253,12 @@
   )
   content(
     ((wx0 + wx1) / 2, wy1 - 0.34),
-    fit-label(tr[权重][Weights], (wx1 - wx0 - 0.4) * 1cm, size: 14pt, padding: 6pt),
+    fit-label(
+      tr[权重][Weights],
+      (wx1 - wx0 - 0.4) * 1cm,
+      size: 14pt,
+      padding: 6pt,
+    ),
   )
   for (i, w) in (0.8, 1.9, 1.2, 2.2, 1.5).enumerate() {
     let yy = wy1 - 0.72 - i * 0.27

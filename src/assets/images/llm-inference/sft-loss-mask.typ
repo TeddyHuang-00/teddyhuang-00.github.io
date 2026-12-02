@@ -121,7 +121,12 @@
   )
   content(
     ((ra + rb) / 2, mid),
-    fit-label(tr[计入损失][Loss here], (rb - ra) * 1cm, size: 13pt, padding: 10pt),
+    fit-label(
+      tr[计入损失][Loss here],
+      (rb - ra) * 1cm,
+      size: 13pt,
+      padding: 10pt,
+    ),
   )
 
   // name the two halves below the bands
@@ -136,7 +141,13 @@
     )
     content(
       ((a + b) / 2, y - 0.34),
-      fit-label(label, (b - a) * 1cm, size: 14pt, padding: 8pt, fill: p.subtext0),
+      fit-label(
+        label,
+        (b - a) * 1cm,
+        size: 14pt,
+        padding: 8pt,
+        fill: p.subtext0,
+      ),
     )
   }
   bracket(pa, pb, tr[提示][Prompt])
