@@ -25,15 +25,15 @@
   // name, sign bits, exponent bits, mantissa bits, max value
   let rows = (
     ([FP16], 1, 5, 10, [65504]),
-    ([BF16], 1, 8, 7, [约 3.4×10#super[38]]),
+    ([BF16], 1, 8, 7, tr[约 3.4×10#super[38]][≈ 3.4×10#super[38]]),
     ([FP8（E4M3）], 1, 4, 3, [448]),
-    ([INT4], 0, 4, 0, [7（范围 −8 到 7）]),
+    ([INT4], 0, 4, 0, tr[7（范围 −8 到 7）][7 (range −8 to 7)]),
   )
 
   // column headers
-  content((-0.4, 1.25), anchor: "east", t([格式], size: 13pt, fill: palette.subtext0))
-  content((x0, 1.25), anchor: "west", t([每段几位（方框宽度按位数画）], size: 13pt, fill: palette.subtext0))
-  content((16 * u + 0.5, 1.25), anchor: "west", t([能表示的最大值], size: 13pt, fill: palette.subtext0))
+  content((-0.4, 1.25), anchor: "east", t(tr[格式][Format], size: 13pt, fill: palette.subtext0))
+  content((x0, 1.25), anchor: "west", t(tr[每段几位（方框宽度按位数画）][Bits per field (width to scale)], size: 13pt, fill: palette.subtext0))
+  content((16 * u + 0.5, 1.25), anchor: "west", t(tr[能表示的最大值][Largest value], size: 13pt, fill: palette.subtext0))
 
   for (i, row) in rows.enumerate() {
     let y = -i * pitch
@@ -67,10 +67,10 @@
     content((x + 0.6, ly), anchor: "west", t(body, size: 13pt))
   }
   let items = (
-    (cs, [符号：正负]),
-    (ce, [指数：管范围]),
-    (cm, [尾数：管精度]),
-    (ci, [整数]),
+    (cs, tr[符号：正负][Sign: plus or minus]),
+    (ce, tr[指数：管范围][Exponent: range]),
+    (cm, tr[尾数：管精度][Mantissa: precision]),
+    (ci, tr[整数][Integer]),
   )
   let lx = legend-xs(items.map(i => i.at(1)), size: 13pt)
   for (k, (col, body)) in items.enumerate() { item(lx.at(k), col, body) }

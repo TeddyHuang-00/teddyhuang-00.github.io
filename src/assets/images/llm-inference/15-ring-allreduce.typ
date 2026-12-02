@@ -38,11 +38,11 @@
   }
 
   let titles = (
-    [开始：各有一份部分值],
-    [每卡凑齐一块总和],
-    [每卡都有四块总和],
+    tr[开始：各有一份部分值][Start: partial values only],
+    tr[每卡凑齐一块总和][Each GPU owns one full sum],
+    tr[每卡都有四块总和][Every GPU has all four sums],
   )
-  let arrows = (([归约散射], [3 步]), ([全收集], [3 步]))
+  let arrows = ((tr[归约散射][reduce-scatter], tr[3 步][3 steps]), (tr[全收集][all-gather], tr[3 步][3 steps]))
   // each grid sits centred in a slot as wide as its title; the gaps between
   // slots are wide enough for the arrow labels
   let slots = titles.map(x => calc.max(4 * c, tw(x, size: 13pt)))
@@ -53,12 +53,12 @@
   let gy = 0
   // row labels only on the first grid
   for r in range(4) {
-    content((gx.at(0) - 0.2, gy - (r + 0.5) * c), anchor: "east", t([卡 #r], size: 12pt, fill: palette.subtext0))
+    content((gx.at(0) - 0.2, gy - (r + 0.5) * c), anchor: "east", t(tr[卡 #r][GPU #r], size: 12pt, fill: palette.subtext0))
   }
   for k in range(4) {
     content((gx.at(0) + (k + 0.5) * c, gy - 4 * c - 0.15), anchor: "north", t(("a", "b", "c", "d").at(k), size: 12pt, fill: palette.subtext0))
   }
-  content((gx.at(0) + 2 * c, gy - 4 * c - 0.65), anchor: "north", t([块], size: 12pt, fill: palette.subtext0))
+  content((gx.at(0) + 2 * c, gy - 4 * c - 0.65), anchor: "north", t(tr[块][chunk], size: 12pt, fill: palette.subtext0))
 
   grid(gx.at(0), gy, (r, k) => "part", titles.at(0))
   grid(gx.at(1), gy, (r, k) => if r == k { "full" } else { "stale" }, titles.at(1))
@@ -76,9 +76,9 @@
   // ---- one step on the ring
   // the ring sits to the right of the legend, whatever its width
   let legend = (
-    [只是自己的部分值],
-    [这一块的总和],
-    [已经交出去，不再需要],
+    tr[只是自己的部分值][its own partial value],
+    tr[这一块的总和][full sum of the chunk],
+    tr[已经交出去，不再需要][passed on, no longer needed],
   )
   let rx = 0.8 + calc.max(..legend.map(l => tw(l, size: 12pt))) + 1.0 + 1.35 + 0.4
   let ry = -5.4
@@ -98,8 +98,8 @@
     circle((x, y), radius: 0.34, fill: palette.surface1, stroke: (paint: palette.text, thickness: 1.6pt))
     content((x, y), t(str(i), size: 12pt))
   }
-  content((rx + rr + 0.9, ry + 0.1), anchor: "south-west", t([一步：每张卡同时把一块\ 传给下一张卡，大小 S/4], size: 13pt))
-  content((rx + rr + 0.9, ry - 0.2), anchor: "north-west", t([一共 2(N−1) = 6 步，\ 每卡累计搬 1.5S], size: 13pt, fill: palette.subtext0))
+  content((rx + rr + 0.9, ry + 0.1), anchor: "south-west", t(tr[一步：每张卡同时把一块\ 传给下一张卡，大小 S/4][One step: every GPU passes\ one chunk (S/4) to the next], size: 13pt))
+  content((rx + rr + 0.9, ry - 0.2), anchor: "north-west", t(tr[一共 2(N−1) = 6 步，\ 每卡累计搬 1.5S][2(N−1) = 6 steps in all,\ 1.5S moved per GPU], size: 13pt, fill: palette.subtext0))
 
   // legend
   let item(y, fill, body) = {

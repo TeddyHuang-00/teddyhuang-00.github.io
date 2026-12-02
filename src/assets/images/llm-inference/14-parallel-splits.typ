@@ -62,35 +62,35 @@
   }
 
   let rows = (
-    ([数据并行 DP], [切请求], "batch", (0, 1), (r, c) => true, [无稳态通信\ 代价：权重整份复制]),
-    ([张量并行 TP], [切宽度], "batch", (0, 1, 2, 3), (r, c) => c == 0, [每层 2 次 all-reduce\ 次数 = 层数，必须在机内]),
-    ([流水线并行 PP], [切层], "batch", (0, 1, 2, 3), (r, c) => r == 0, [每个阶段边界发一次激活\ 能跨机，代价是气泡]),
-    ([专家并行 EP], [切专家], "batch", (0, 1, 2, 3), (r, c) => c == 1, [每个 MoE 层 2 次 all-to-all\ 量随请求数涨]),
-    ([上下文并行 CP], [切序列], "seq", (1,), (r, c) => true, [每层 KV 块绕环转一圈\ 只在预填充时有用]),
+    (tr[数据并行 DP][Data parallel DP], tr[切请求][splits requests], "batch", (0, 1), (r, c) => true, tr[无稳态通信\ 代价：权重整份复制][no steady traffic\ cost: full weight copies]),
+    (tr[张量并行 TP][Tensor parallel TP], tr[切宽度][splits width], "batch", (0, 1, 2, 3), (r, c) => c == 0, tr[每层 2 次 all-reduce\ 次数 = 层数，必须在机内][2 all-reduces per layer\ count = layers, keep in-node]),
+    (tr[流水线并行 PP][Pipeline parallel PP], tr[切层][splits layers], "batch", (0, 1, 2, 3), (r, c) => r == 0, tr[每个阶段边界发一次激活\ 能跨机，代价是气泡][one send per stage boundary\ crosses nodes, costs bubbles]),
+    (tr[专家并行 EP][Expert parallel EP], tr[切专家][splits experts], "batch", (0, 1, 2, 3), (r, c) => c == 1, tr[每个 MoE 层 2 次 all-to-all\ 量随请求数涨][2 all-to-alls per MoE layer\ grows with requests]),
+    (tr[上下文并行 CP][Context parallel CP], tr[切序列][splits the sequence], "seq", (1,), (r, c) => true, tr[每层 KV 块绕环转一圈\ 只在预填充时有用][KV blocks circle the ring\ per layer, prefill only]),
   )
 
   // columns follow the widest row label, so long names push everything right
   let ix = calc.max(..rows.map(r => calc.max(tw(r.at(0), size: 16pt), tw(r.at(1), size: 13pt)))) + 0.7
   let mx = ix + 2.5
   let tx = mx + mw + 0.8
-  content((ix + 0.6, 1.25), anchor: "south", t([输入], size: 13pt, fill: palette.subtext0))
-  content((mx + mw / 2, 1.25), anchor: "south", t([模型], size: 13pt, fill: palette.subtext0))
-  content((tx, 1.25), anchor: "south-west", t([每一步要搬什么], size: 13pt, fill: palette.subtext0))
+  content((ix + 0.6, 1.25), anchor: "south", t(tr[输入][Input], size: 13pt, fill: palette.subtext0))
+  content((mx + mw / 2, 1.25), anchor: "south", t(tr[模型][Model], size: 13pt, fill: palette.subtext0))
+  content((tx, 1.25), anchor: "south-west", t(tr[每一步要搬什么][What moves each step], size: 13pt, fill: palette.subtext0))
   for (i, (name, what, kind, held, pick, traffic)) in rows.enumerate() {
     let y = -i * pitch
     content((0, y + 0.25), anchor: "west", t(name, size: 16pt))
     content((0, y - 0.4), anchor: "west", t(what, size: 13pt, fill: palette.subtext0))
     if kind == "batch" { batch(ix, y, held) } else { seq(ix, y, held) }
-    if name == [专家并行 EP] { experts(mx, y, pick) } else { grid(mx, y, pick) }
+    if name == tr[专家并行 EP][Expert parallel EP] { experts(mx, y, pick) } else { grid(mx, y, pick) }
     content((tx, y), anchor: "west", t(traffic, size: 13pt))
   }
 
   // legend
   let ly = -5 * pitch + 0.75
   rect((0, ly - 0.2), (0.5, ly + 0.2), fill: mine(on), stroke: (paint: edge, thickness: 0.8pt))
-  content((0.7, ly), anchor: "west", t([一张卡负责的部分], size: 13pt))
+  content((0.7, ly), anchor: "west", t(tr[一张卡负责的部分][held by one GPU], size: 13pt))
   rect((5.6, ly - 0.2), (6.1, ly + 0.2), fill: other, stroke: (paint: edge, thickness: 0.8pt))
-  content((6.3, ly), anchor: "west", t([其他卡负责的部分], size: 13pt))
+  content((6.3, ly), anchor: "west", t(tr[其他卡负责的部分][held by other GPUs], size: 13pt))
   let full = tx + calc.max(..rows.map(r => tw(r.at(5), size: 13pt)))
-  content((0, ly - 0.5), anchor: "north-west", wrap([输入：竖着叠的每一条是一个请求，CP 那一行是一个长请求切成四段。\ 模型：行是层，列是层内宽度；EP 那一格里每层画成 4 个专家。], full, size: 12pt, fill: palette.subtext0))
+  content((0, ly - 0.5), anchor: "north-west", wrap(tr[输入：竖着叠的每一条是一个请求，CP 那一行是一个长请求切成四段。\ 模型：行是层，列是层内宽度；EP 那一格里每层画成 4 个专家。][Input: each stacked bar is one request; in the CP row it is one long request cut into four.\ Model: rows are layers, columns are width; the EP cell draws each layer as 4 experts.], full, size: 12pt, fill: palette.subtext0))
 })

@@ -20,9 +20,9 @@
   let ky = -2.0
   let kh = 1.8
   let panels = (
-    ([MHA], [每个头一套], [每词元 512 KiB], [Llama 3 8B 若不分组], "per-head"),
-    ([GQA], [四个头共用一套], [每词元 128 KiB], [Llama 3 8B], "shared"),
-    ([MLA], [只存一条压缩摘要], [每词元 68.6 KiB], [DeepSeek-V3], "latent"),
+    ([MHA], tr[每个头一套][one set per head], tr[每词元 512 KiB][512 KiB per token], tr[Llama 3 8B 若不分组][Llama 3 8B, if ungrouped], "per-head"),
+    ([GQA], tr[四个头共用一套][four heads share a set], tr[每词元 128 KiB][128 KiB per token], [Llama 3 8B], "shared"),
+    ([MLA], tr[只存一条压缩摘要][one compressed latent], tr[每词元 68.6 KiB][68.6 KiB per token], [DeepSeek-V3], "latent"),
   )
   // panels sit far enough apart that their widest label never touches the next
   let widest = calc.max(..panels.map(((n, s, b, m, k)) => calc.max(tw(s, size: 13pt), tw(b, size: 17pt), tw(m, size: 12pt))))
@@ -85,6 +85,6 @@
   }
 
   // row legend on the left
-  content((-0.35, qy), anchor: "east", t([头], size: 14pt, fill: palette.blue))
-  content((-0.35, ky), anchor: "east", t([存下的\ K 和 V], size: 14pt, fill: palette.peach.darken(10%)))
+  content((-0.35, qy), anchor: "east", t(tr[头][Heads], size: 14pt, fill: palette.blue))
+  content((-0.35, ky), anchor: "east", t(tr[存下的\ K 和 V][Stored\ K and V], size: 14pt, fill: palette.peach.darken(10%)))
 })

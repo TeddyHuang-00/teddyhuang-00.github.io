@@ -22,13 +22,13 @@
     content((x + w / 2, 0), t(body, size: bsz))
   }
 
-  let chip = [交换\ 芯片]
-  let elec = [电]
-  let tx-box = [激光\ 调制]
-  let rx-box = [光电\ 探测]
-  let module = [光模块 约 16 W]
-  let fiber = [光纤 500 m]
-  let fiber-note = [每米约 5 ns，\ 几乎不耗电]
+  let chip = tr[交换\ 芯片][Switch\ ASIC]
+  let elec = tr[电][electrical]
+  let tx-box = tr[激光\ 调制][laser +\ modulator]
+  let rx-box = tr[光电\ 探测][photo-\ detector]
+  let module = tr[光模块 约 16 W][module ≈ 16 W]
+  let fiber = tr[光纤 500 m][500 m of fiber]
+  let fiber-note = tr[每米约 5 ns，\ 几乎不耗电][≈ 5 ns per meter,\ almost no power]
 
   let wc = bwidth(chip)
   let wd = bwidth([DSP])
@@ -80,5 +80,5 @@
   box(c2 + lane, wc, palette.blue, chip)
 
   // headline numbers
-  content(((f0 + f1) / 2, h / 2 + 1.5), anchor: "south", t([800G DR8：8 路 100G，每传 1 bit 约 20 pJ], size: 14pt))
+  content(((f0 + f1) / 2, h / 2 + 1.5), anchor: "south", t(tr[800G DR8：8 路 100G，每传 1 bit 约 20 pJ][800G DR8: 8 lanes of 100G, ≈ 20 pJ per bit], size: 14pt))
 })

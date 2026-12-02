@@ -83,7 +83,12 @@
   }
 
   // 左侧行标签，右端对齐同一条线，竖着看是三件事
-  for (y, t) in ((1.5, [原句]), (0, [切块]), (-1.15, [编号])) {
+  for (y, t) in ((1.5, tr[原句][Text]), (0, tr[切块][Tokens]), (-1.15, tr[编号][IDs])) {
     content((-0.45, y), anchor: "east", text(font: cjk, size: lsz, fill: palette.subtext0, t))
+  }
+
+  // English readers get a gloss of the example sentence
+  if lang == "en" {
+    content((0, -2.0), anchor: "north-west", text(font: mono, size: lsz, fill: palette.subtext0, [Chinese for "Let's go to the park today"; the IDs come from o200k_base]))
   }
 })

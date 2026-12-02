@@ -65,7 +65,7 @@ MoE 把这个问题推到极端。DeepSeek-V3 总参数 671B，每个 token 只�
 
 其余四种：<Ruby rb="张量并行" rt="TP" />切宽度 $h$，<Ruby rb="流水线并行" rt="PP" />切层，<Ruby rb="专家并行" rt="EP" />切专家集合，<Ruby rb="上下文并行" rt="CP" />切序列 $s$。四者的区别不在切了什么，而在切完之后同步落在哪里：TP 的同步在每一层内部，PP 的同步在阶段边界上，EP 的同步在每个 MoE 层内部且是全网状的，CP 的同步是 KV 块沿环轮转。图 1 把五种切法各画成一行：中间是输入和模型，深色是一张卡负责的部分（并行框架里叫一个 rank，就是一张卡上跑的一个进程）；右侧一列是每种切法一步要搬的东西。
 
-<Typst filePath="src/assets/images/llm-inference/14-parallel-splits.typ">
+<Typst filePath="src/assets/images/llm-inference/14-parallel-splits.typ" i18n>
   图 1：五种并行各切哪一维。模型方块的行是层、列是层内宽度，EP 那一格把每层画成 4
   个专家；深色是一张卡负责的部分。DP 切请求、TP 切一列、PP 切一行、EP 拿走每层的某个专家、CP
   把一个长请求切成几段。右侧是推理时每步的通信：DP 没有稳态流量，TP 每层两次 all-reduce，PP
@@ -175,7 +175,7 @@ decode 的账完全不同。此时 $b$ 是并发请求数、$s=1$。batch 为 32
 
 设消息大小 $S$ 字节、参与者 $N$ 个，ring all-reduce 每卡搬运 $2(N-1)S/N$：$N=4$ 时是 $1.5S$，$N$ 很大时趋近 $2S$。这个上界与 $N$ 无关，是 ring 的带宽下界，换算法也降不下来[^c-nccl-blog]。图 2 把一个 $N=4$ 的 all-reduce 拆成 reduce-scatter 与 all-gather 两段，各三步，每步每张卡只传四分之一份消息。
 
-<Typst filePath="src/assets/images/llm-inference/15-ring-allreduce.typ">
+<Typst filePath="src/assets/images/llm-inference/15-ring-allreduce.typ" i18n>
   图 2：ring all-reduce，$N=4$。每张卡的消息切成 a 到 d
   四块，方格的行是卡、列是块。开始时每格都只是自己那份部分值；归约散射走 3
   步后，每张卡凑齐一块的总和（对角线）；全收集再走 3
@@ -235,7 +235,7 @@ NVL72 把同一个做法推到 72 卡。机柜里 9 个 NVLink 交换托盘、18
 
 图 3 把两件事放在一起：上半是一台 8 卡机里两级互联的样子，下半是前面那条每卡带宽的阶梯。
 
-<Typst filePath="src/assets/images/llm-inference/16-topology.typ">
+<Typst filePath="src/assets/images/llm-inference/16-topology.typ" i18n>
   图 3：上半是一台 8 卡机，虚线框就是 NVLink 域：每张卡经 NVSwitch 互连，每卡 900
   GB/s；要出这台机器，只能走网卡，400 Gb/s 的 IB 折合 50
   GB/s。下半是每卡带宽的阶梯，条长按真实比例画，IB
@@ -364,7 +364,7 @@ DeepSeek-V3 的切法说明了代价的分布：2048 张 H800，节点内 8 卡�
 
 图 4 把两种收敛比并排画出来：差别不在平均吞吐，在所有人同时往外发的那一刻，那条被 incast 打满的上行链路。
 
-<Typst filePath="src/assets/images/llm-inference/19-clos.typ">
+<Typst filePath="src/assets/images/llm-inference/19-clos.typ" i18n>
   图 4：一台叶子交换机下挂 7 台服务器。左边 1:1，每条下行都有自己的上行；右边
   1:7，七条下行挤一条上行。all-to-all
   让七台同时往外发时，右边那条上行前面的队列堆满（incast），尾延迟就是从这里拖出来的。
@@ -394,7 +394,7 @@ DSP 像长途电话的中继放大器：信号传输一段就衰减变形，中�
 
 图 5 把这条链路拆成左右对称的两半，功耗与延迟都落在两个 DSP 框里，中间那段光纤几乎不贡献成本。
 
-<Typst filePath="src/assets/images/llm-inference/20-optics-link.typ">
+<Typst filePath="src/assets/images/llm-inference/20-optics-link.typ" i18n>
   图 5：一条 800G DR8 链路，左右对称。交换芯片出来的是电信号，光模块里先过
   DSP，再由激光器和调制器变成光；走过 500 m 光纤，对端光模块先把光探测回电，再过一次
   DSP，回到交换芯片。每个光模块约 16 W，中间的光纤几乎不耗电。
@@ -434,7 +434,7 @@ CPO 像把码头吊机焊进船体：省掉船与码头之间的转运环节，�
 
 NVIDIA 给的上市时间是 Quantum-X 在 2026 年上半年、Spectrum-X 在下半年[^x-opt-nvcpo]。图 6 把两种做法并排放：左边电信号要走过整块电路板，才到前面板上的光模块；右边光引擎就贴在交换芯片旁边，同一个封装里出光，光纤直接引到面板。
 
-<Typst filePath="src/assets/images/llm-inference/21-cpo.typ">
+<Typst filePath="src/assets/images/llm-inference/21-cpo.typ" i18n>
   图 6：左边是可插拔，电信号出了芯片封装，穿过电路板到前面板的光模块，一路约 22 dB 损耗；右边是
   CPO，光引擎和交换芯片在同一个封装里（绿框），电信号只走几厘米，约 4 dB。橙色是电光转换发生的地方。
 </Typst>
@@ -455,7 +455,7 @@ OCS 像铁路道岔与调度图：列车走哪条轨道由道岔决定，道岔�
 
 图 7 画出一个立方体和其中一对相对面怎么接 OCS；另外两对面同理，三组正交的环叠在一起才构成完整的 torus。
 
-<Typst filePath="src/assets/images/llm-inference/22-ocs.typ">
+<Typst filePath="src/assets/images/llm-inference/22-ocs.typ" i18n>
   图 7：TPU v4 的一个 4×4×4 立方体。左面 16 条链路、右面 16 条链路，第 k 条和第 k 条进同一台
   OCS，这一对面就用掉 16 台；上下、前后两对面同理，合计 48 台。单台 OCS 是 136×136
   端口，靠微镜转向，切一次要毫秒级。
@@ -485,7 +485,7 @@ OCS 像铁路道岔与调度图：列车走哪条轨道由道岔决定，道岔�
 
 机房一侧的数字是这条曲线的反面。Uptime Institute 2024 年的调查里，526 个受访设施的平均机柜功率仍低于 8 kW，多数设施没有超过 30 kW 的机柜[^c-uptime]。一个 NVL72 机柜的装机容量是那条 30 kW 上限的近九倍。图 8 把这几个数画在对数坐标上，风冷够用的范围是左侧那段绿色阴影。
 
-<Typst filePath="src/assets/images/llm-inference/17-power-cooling.typ">
+<Typst filePath="src/assets/images/llm-inference/17-power-cooling.typ" i18n>
   图 8：横轴是对数刻度，每一格差 10 倍。机房平均机柜、DGX H100、DGX B200 都还在绿色的风冷区里；GB200
   NVL72 的 264 kW（装机容量）远在 20 到 30 kW 那条风冷经验上限的右边，只能液冷。
 </Typst>
@@ -597,7 +597,7 @@ $T$ 是整组卡的输出吞吐（token/s），$c_{\text{GPU}}$ 是整组每小�
 
 图 9 把这两件事画在一起：左边是 50.46 美元/小时的构成，右边是成本随吞吐的下降曲线。
 
-<Typst filePath="src/assets/images/llm-inference/18-cost.typ">
+<Typst filePath="src/assets/images/llm-inference/18-cost.typ" i18n>
   图 9：左边是 8 卡一组一小时的账，GPU 租金 49.28 美元，顶上那一小条红色是电费 1.18
   美元。右边是上表四行：横轴是整组输出吞吐，纵轴是每百万词元成本，吞吐每翻一倍，成本减半。
 </Typst>

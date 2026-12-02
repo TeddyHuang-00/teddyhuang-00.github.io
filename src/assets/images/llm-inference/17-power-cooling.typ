@@ -15,10 +15,10 @@
   let dec = 4.0 // cm per decade
 
   let rows = (
-    ([机房平均机柜], 8, [不到 8 kW]),
-    ([DGX H100 整机], 10.2, [10.2 kW]),
-    ([DGX B200 整机], 14.3, [约 14.3 kW]),
-    ([GB200 NVL72 机柜], 264, [264 kW（装机容量）]),
+    (tr[机房平均机柜][Average rack], 8, tr[不到 8 kW][under 8 kW]),
+    (tr[DGX H100 整机][DGX H100 server], 10.2, [10.2 kW]),
+    (tr[DGX B200 整机][DGX B200 server], 14.3, tr[约 14.3 kW][≈ 14.3 kW]),
+    (tr[GB200 NVL72 机柜][GB200 NVL72 rack], 264, tr[264 kW（装机容量）][264 kW (provisioned)]),
   )
   // the axis starts right after the longest row name
   let x0 = calc.max(..rows.map(r => tw(r.at(0), size: 14pt))) + 0.5
@@ -32,8 +32,8 @@
   rect((x0, ybot - 0.6), (px(20), ytop + 0.6), fill: palette.green.transparentize(85%), stroke: none)
   rect((px(20), ybot - 0.6), (px(30), ytop + 0.6), fill: palette.green.transparentize(93%), stroke: none)
   line((px(30), ybot - 0.6), (px(30), ytop + 1.0), stroke: (paint: palette.green, thickness: 1.6pt, dash: "dashed"))
-  content(((x0 + px(30)) / 2, ytop + 0.75), anchor: "south", t([风冷够用], size: 14pt, fill: palette.green.darken(10%)))
-  content((px(30) + 0.2, ytop + 0.75), anchor: "south-west", t([20–30 kW 以上要换液冷], size: 14pt, fill: palette.blue))
+  content(((x0 + px(30)) / 2, ytop + 0.75), anchor: "south", t(tr[风冷够用][Air is enough], size: 14pt, fill: palette.green.darken(10%)))
+  content((px(30) + 0.2, ytop + 0.75), anchor: "south-west", t(tr[20–30 kW 以上要换液冷][Above 20–30 kW: liquid], size: 14pt, fill: palette.blue))
 
   for (i, (name, kw, lab)) in rows.enumerate() {
     let y = ytop - i * pitch
@@ -55,5 +55,5 @@
     line((px(kw), ay), (px(kw), ay - 0.15), stroke: (paint: palette.subtext0, thickness: 1.4pt))
     content((px(kw), ay - 0.25), anchor: "north", t(lab, size: 12pt, fill: palette.subtext0))
   }
-  content(((x0 + xend) / 2, ay - 0.85), anchor: "north", t([功率（对数刻度，每一格差 10 倍）], size: 12pt, fill: palette.subtext0))
+  content(((x0 + xend) / 2, ay - 0.85), anchor: "north", t(tr[功率（对数刻度，每一格差 10 倍）][Power (log scale, 10× per step)], size: 12pt, fill: palette.subtext0))
 })

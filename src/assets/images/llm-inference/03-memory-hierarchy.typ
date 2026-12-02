@@ -13,9 +13,9 @@
   set-style(stroke: (paint: palette.text, cap: "round", join: "round", thickness: 2pt))
 
   let h = 3.0
-  let names = ([寄存器], [共享内存], [L2 缓存], [显存 HBM])
+  let names = (tr[寄存器][Registers], tr[共享内存][Shared memory], tr[L2 缓存][L2 cache], tr[显存 HBM][HBM])
   let caps = ([256 KB], [228 KB], [50 MB], [80 GB])
-  let scopes = ([每个 SM], [每个 SM], [全卡共用], [全卡])
+  let scopes = (tr[每个 SM][per SM], tr[每个 SM][per SM], tr[全卡共用][whole GPU], tr[全卡][whole GPU])
   // each box fits its own text, and is always wider than the one before it,
   // so the row still reads "bigger as you go out"; HBM is drawn much wider
   let widths = ()
@@ -50,12 +50,12 @@
 
   // where the weights live
   let hx = xs.at(3) + widths.at(3) / 2
-  content((hx, h + 0.75), t([参数只放得下这里], size: 15pt, fill: palette.blue))
+  content((hx, h + 0.75), t(tr[参数只放得下这里][The weights live here], size: 15pt, fill: palette.blue))
   line((hx, h + 0.45), (hx, h + 0.08), mark: (end: "stealth"), stroke: (paint: palette.blue, thickness: 1.8pt))
 
   // one arrow, two readings
   let ay = -0.75
   line((0.2, ay), (right - 0.2, ay), mark: (end: "stealth"), stroke: (paint: palette.subtext0, thickness: 1.8pt))
-  content((0.2, ay - 0.3), anchor: "north-west", t([离计算单元近：快、小], size: 14pt, fill: palette.subtext0))
-  content((right - 0.2, ay - 0.3), anchor: "north-east", t([远：慢、大], size: 14pt, fill: palette.subtext0))
+  content((0.2, ay - 0.3), anchor: "north-west", t(tr[离计算单元近：快、小][Near the cores: fast, small], size: 14pt, fill: palette.subtext0))
+  content((right - 0.2, ay - 0.3), anchor: "north-east", t(tr[远：慢、大][Far: slow, large], size: 14pt, fill: palette.subtext0))
 })

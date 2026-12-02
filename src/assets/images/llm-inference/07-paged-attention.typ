@@ -20,9 +20,9 @@
 
   // (name, colour, block of page 1, block of page 2)
   let convs = (
-    ([对话 A], ca, 3, 6),
-    ([对话 B], cb, 3, 1),
-    ([对话 C], cc, 5, 0),
+    (tr[对话 A][Chat A], ca, 3, 6),
+    (tr[对话 B][Chat B], cb, 3, 1),
+    (tr[对话 C][Chat C], cc, 5, 0),
   )
   let rows = (0, -1.5, -3.0)
 
@@ -30,10 +30,10 @@
   let tx = calc.max(..convs.map(c => tw(c.at(0), size: 16pt))) + 0.4
   let cw = 2.0
   let ch = 1.0
-  let thead = [目录：每页放在几号格]
+  let thead = tr[目录：每页放在几号格][Block table: where each page lives]
   content((tx, 1.15), anchor: "south-west", t(thead, size: 14pt, fill: palette.subtext0))
-  content((tx + cw / 2, 0.62), t([第 1 页], size: 12pt, fill: palette.subtext0))
-  content((tx + 1.5 * cw, 0.62), t([第 2 页], size: 12pt, fill: palette.subtext0))
+  content((tx + cw / 2, 0.62), t(tr[第 1 页][page 1], size: 12pt, fill: palette.subtext0))
+  content((tx + 1.5 * cw, 0.62), t(tr[第 2 页][page 2], size: 12pt, fill: palette.subtext0))
   for (i, (name, col, p1, p2)) in convs.enumerate() {
     let y = rows.at(i)
     content((tx - 0.3, y - 0.05), anchor: "east", t(name, size: 16pt, fill: col.darken(10%)))
@@ -45,12 +45,12 @@
         fill: if isshared { shared.transparentize(80%) } else { col.transparentize(86%) },
         stroke: (paint: if isshared { shared } else { col }, thickness: 1.6pt),
       )
-      content((tx + (k + 0.5) * cw, y - 0.05), t([#blk 号], size: 15pt))
+      content((tx + (k + 0.5) * cw, y - 0.05), t(tr[#blk 号][\##blk], size: 15pt))
     }
   }
 
   // ---- physical blocks: two rows of four, in GPU memory
-  let phead = [显存里的格子\ 每格存 16 个词元]
+  let phead = tr[显存里的格子\ 每格存 16 个词元][Blocks in GPU memory,\ 16 tokens each]
   // the pool starts after the table, or after the table header if that is longer
   let bx = calc.max(tx + 2 * cw + 1.4, tx + tw(thead, size: 14pt) + 0.8)
   let bw = 1.35
@@ -87,8 +87,8 @@
   }
   // label under the shared block
   let (sx, sy) = pos(3)
-  content((sx + bw + 0.3, sy), anchor: "west", t([A、B 开头相同\ 共用这一格\ 引用计数 = 2], size: 13pt, fill: shared))
+  content((sx + bw + 0.3, sy), anchor: "west", t(tr[A、B 开头相同\ 共用这一格\ 引用计数 = 2][A and B share\ the same prefix\ refcount = 2], size: 13pt, fill: shared))
   let (ex, ey) = pos(7)
-  content((ex + bw + 0.3, ey), anchor: "west", t([虚线 = 空格\ 用到再租], size: 13pt, fill: palette.overlay1))
+  content((ex + bw + 0.3, ey), anchor: "west", t(tr[虚线 = 空格\ 用到再租][dashed = free,\ taken on demand], size: 13pt, fill: palette.overlay1))
 
 })

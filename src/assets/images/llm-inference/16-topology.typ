@@ -19,7 +19,7 @@
 
   // chassis
   rect((-0.4, 3.0), (8 * pitch + 0.1, top + 0.55), radius: 0.2, fill: none, stroke: (paint: palette.overlay1, thickness: 1.4pt, dash: "dashed"))
-  content((-0.4, top + 0.65), anchor: "south-west", t([一台 8 卡机（NVLink 域）], size: 14pt, fill: palette.subtext0))
+  content((-0.4, top + 0.65), anchor: "south-west", t(tr[一台 8 卡机（NVLink 域）][One 8-GPU server (NVLink domain)], size: 14pt, fill: palette.subtext0))
 
   for i in range(8) {
     let x = i * pitch
@@ -28,21 +28,21 @@
     line((x + sz / 2, top - sz), (x + sz / 2, sw), stroke: (paint: palette.blue, thickness: 3pt))
   }
   rect((-0.1, sw - 0.35), (7 * pitch + sz + 0.1, sw), radius: 0.08, fill: palette.blue.transparentize(80%), stroke: (paint: palette.blue, thickness: 1.8pt))
-  content((0, sw - 0.55), anchor: "north-west", t([NVSwitch：每卡 900 GB/s], size: 14pt, fill: palette.blue))
+  content((0, sw - 0.55), anchor: "north-west", t(tr[NVSwitch：每卡 900 GB/s][NVSwitch: 900 GB/s per GPU], size: 14pt, fill: palette.blue))
 
   // the way out
   let nx = 7 * pitch + sz / 2
   rect((nx - 0.6, 3.25), (nx + 0.6, 3.85), radius: 0.08, fill: palette.mauve.transparentize(80%), stroke: (paint: palette.mauve, thickness: 1.6pt))
-  content((nx, 3.55), t([网卡], size: 12pt))
+  content((nx, 3.55), t(tr[网卡][NIC], size: 12pt))
   line((nx, sw - 0.35), (nx, 3.85), stroke: (paint: palette.mauve, thickness: 2pt))
   line((nx + 0.65, 3.55), (nx + 3.4, 3.55), mark: (end: "stealth"), stroke: (paint: palette.mauve, thickness: 2.4pt))
   content((nx + 2.0, 3.75), anchor: "south", t([50 GB/s], size: 14pt, fill: palette.mauve))
-  content((nx + 3.55, 3.55), anchor: "west", t([跨机网络], size: 14pt, fill: palette.mauve))
+  content((nx + 3.55, 3.55), anchor: "west", t(tr[跨机网络][network], size: 14pt, fill: palette.mauve))
 
   // ---- ladder
   let ly = 1.6
   let k = 9.0 / 1800 // cm per GB/s
-  content((0, ly + 0.2), anchor: "south-west", t([每张卡能用的带宽（条长按真实比例）], size: 14pt, fill: palette.subtext0))
+  content((0, ly + 0.2), anchor: "south-west", t(tr[每张卡能用的带宽（条长按真实比例）][Bandwidth per GPU (bars to scale)], size: 14pt, fill: palette.subtext0))
   let bars = (
     ([IB NDR], 50, palette.mauve),
     ([PCIe Gen5], 128, palette.overlay1),
@@ -56,5 +56,5 @@
     rect((lx, y - 0.24), (lx + calc.max(v * k, 0.06), y + 0.24), fill: col.transparentize(40%), stroke: none)
     content((lx + v * k + 0.2, y), anchor: "west", t([#v GB/s], size: 13pt, fill: col.darken(10%)))
   }
-  content((0, ly - 0.4 - 3 * 0.75 - 0.55), anchor: "north-west", wrap([口径不同：IB 是单端口单向线速，PCIe 与 NVLink 是每卡双向合计，只能比数量级。], calc.max(8 * pitch + 3.5, lx + 1800 * k + 2.5), size: 11pt, fill: palette.subtext0))
+  content((0, ly - 0.4 - 3 * 0.75 - 0.55), anchor: "north-west", wrap(tr[口径不同：IB 是单端口单向线速，PCIe 与 NVLink 是每卡双向合计，只能比数量级。][Not like for like: IB is one port in one direction, while PCIe and NVLink are per-GPU totals in both directions. Compare orders of magnitude only.], calc.max(8 * pitch + 3.5, lx + 1800 * k + 2.5), size: 11pt, fill: palette.subtext0))
 })

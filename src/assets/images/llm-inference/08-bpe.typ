@@ -19,11 +19,11 @@
 
   // each row: the chunks after the merge, which chunk is new, and the label
   let rows = (
-    (("l", "o", "w", "e", "r"), none, [拆成最小零件]),
-    (("lo", "w", "e", "r"), 0, [第 1 次合并：l + o]),
-    (("low", "e", "r"), 0, [第 2 次合并：lo + w]),
-    (("low", "er"), 1, [第 3 次合并：e + r]),
-    (("lower",), 0, [第 4 次合并：low + er]),
+    (("l", "o", "w", "e", "r"), none, tr[拆成最小零件][Split into smallest pieces]),
+    (("lo", "w", "e", "r"), 0, tr[第 1 次合并：l + o][Merge 1: l + o]),
+    (("low", "e", "r"), 0, tr[第 2 次合并：lo + w][Merge 2: lo + w]),
+    (("low", "er"), 1, tr[第 3 次合并：e + r][Merge 3: e + r]),
+    (("lower",), 0, tr[第 4 次合并：low + er][Merge 4: low + er]),
   )
 
   for (r, (chunks, hot, label)) in rows.enumerate() {

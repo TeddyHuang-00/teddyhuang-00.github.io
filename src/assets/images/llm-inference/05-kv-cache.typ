@@ -24,8 +24,8 @@
   // axes
   line((x0, 0), (x1 + 0.5, 0), mark: (end: "stealth"), stroke: (paint: palette.subtext0, thickness: 1.8pt))
   line((x0, 0), (x0, yh + 0.4), mark: (end: "stealth"), stroke: (paint: palette.subtext0, thickness: 1.8pt))
-  content(((x0 + x1) / 2, -0.95), anchor: "north", t([上下文长度（词元）], size: 14pt, fill: palette.subtext0))
-  content((x0 - 1.4, yh / 2), anchor: "south", angle: 90deg, t([KV 缓存大小（GiB）], size: 14pt, fill: palette.subtext0))
+  content(((x0 + x1) / 2, -0.95), anchor: "north", t(tr[上下文长度（词元）][Context length (tokens)], size: 14pt, fill: palette.subtext0))
+  content((x0 - 1.4, yh / 2), anchor: "south", angle: 90deg, t(tr[KV 缓存大小（GiB）][KV cache size (GiB)], size: 14pt, fill: palette.subtext0))
 
   for (tk, lab) in ((0, [0]), (65536, [64k]), (131072, [128k])) {
     line((px(tk), 0), (px(tk), -0.15), stroke: (paint: palette.subtext0, thickness: 1.6pt))
@@ -41,14 +41,14 @@
     line((x0, py(g)), (x1, py(g)), stroke: (paint: palette.yellow, thickness: 2pt, dash: "dashed"))
     content((x0 + 0.15, py(g) + 0.12), anchor: "south-west", t(body, size: 13pt, fill: palette.yellow.darken(15%)))
   }
-  ref(80, [一张 H100 的全部显存 80 GB])
-  ref(16, [Llama 3 8B\ 权重 16 GB])
+  ref(80, tr[一张 H100 的全部显存 80 GB][All of one H100's memory: 80 GB])
+  ref(16, tr[Llama 3 8B\ 权重 16 GB][Llama 3 8B\ weights 16 GB])
 
   // caches grow with every token
   let series = (
-    (40.0, palette.green, [Llama 3 70B], [每词元 320 KiB]),
-    (16.0, palette.blue, [Llama 3 8B], [每词元 128 KiB]),
-    (8.6, palette.mauve, [DeepSeek-V3], [每词元 68.6 KiB]),
+    (40.0, palette.green, [Llama 3 70B], tr[每词元 320 KiB][320 KiB per token]),
+    (16.0, palette.blue, [Llama 3 8B], tr[每词元 128 KiB][128 KiB per token]),
+    (8.6, palette.mauve, [DeepSeek-V3], tr[每词元 68.6 KiB][68.6 KiB per token]),
   )
   for (g, col, name, per) in series {
     line((px(0), py(0)), (px(ctx), py(g)), stroke: (paint: col, thickness: 3pt))
@@ -58,9 +58,9 @@
   let lab(y, gy, col, name, per, gib) = {
     content((x1 + 0.35, y), anchor: "west", t([#name #gib\ #per], size: 13pt, fill: col))
   }
-  lab(py(40), 40, palette.green, [Llama 3 70B], [每词元 320 KiB], [40 GiB])
-  lab(py(16) + 0.45, 16, palette.blue, [Llama 3 8B], [每词元 128 KiB], [16 GiB])
-  lab(py(8.6) - 0.45, 8.6, palette.mauve, [DeepSeek-V3], [每词元 68.6 KiB], [8.6 GiB])
+  lab(py(40), 40, palette.green, [Llama 3 70B], tr[每词元 320 KiB][320 KiB per token], [40 GiB])
+  lab(py(16) + 0.45, 16, palette.blue, [Llama 3 8B], tr[每词元 128 KiB][128 KiB per token], [16 GiB])
+  lab(py(8.6) - 0.45, 8.6, palette.mauve, [DeepSeek-V3], tr[每词元 68.6 KiB][68.6 KiB per token], [8.6 GiB])
 
   // where the 8B cache catches up with its own weights
   circle((px(ctx), py(16)), radius: 0.2, fill: none, stroke: (paint: palette.red, thickness: 2pt))

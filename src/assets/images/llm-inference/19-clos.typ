@@ -18,24 +18,24 @@
     content((ox + w / 2, 6.3), anchor: "south", t(title, size: 16pt))
     // spine
     rect((ox, 4.9), (ox + w, 5.6), radius: 0.08, fill: palette.mauve.transparentize(82%), stroke: (paint: palette.mauve, thickness: 1.6pt))
-    content((ox + w / 2, 5.25), t([上层交换机], size: 12pt))
+    content((ox + w / 2, 5.25), t(tr[上层交换机][Spine], size: 12pt))
     // leaf
     rect((ox, 2.3), (ox + w, 3.0), radius: 0.08, fill: palette.teal.transparentize(82%), stroke: (paint: palette.teal, thickness: 1.6pt))
-    content((ox + w / 2, 2.65), t([叶子交换机], size: 12pt))
+    content((ox + w / 2, 2.65), t(tr[叶子交换机][Leaf switch], size: 12pt))
     // servers + downlinks
     for i in range(7) {
       let x = ox + 0.5 + i * 1.0
       rect((x - 0.32, 0), (x + 0.32, 0.6), radius: 0.06, fill: palette.blue.transparentize(80%), stroke: (paint: palette.blue, thickness: 1.2pt))
       line((x, 0.6), (x, 2.3), mark: (end: "stealth"), stroke: (paint: palette.blue, thickness: 1.6pt))
     }
-    content((ox + w / 2, -0.15), anchor: "north", t([7 台服务器同时往外发], size: 12pt, fill: palette.subtext0))
+    content((ox + w / 2, -0.15), anchor: "north", t(tr[7 台服务器同时往外发][7 servers sending at once], size: 12pt, fill: palette.subtext0))
     // uplinks
     if ups == 7 {
       for i in range(7) {
         let x = ox + 0.5 + i * 1.0
         line((x, 3.0), (x, 4.9), mark: (end: "stealth"), stroke: (paint: palette.green, thickness: 1.6pt))
       }
-      content((ox + w + 0.2, 3.95), anchor: "west", t([7 条上行\ 各走各的], size: 12pt, fill: palette.green.darken(10%)))
+      content((ox + w + 0.2, 3.95), anchor: "west", t(tr[7 条上行\ 各走各的][7 uplinks,\ one each], size: 12pt, fill: palette.green.darken(10%)))
     } else {
       let x = ox + w / 2
       line((x, 3.0), (x, 4.9), mark: (end: "stealth"), stroke: (paint: palette.red, thickness: 3pt))
@@ -44,17 +44,17 @@
         let qx = x - 0.73 - k * 0.36
         rect((qx, 3.2), (qx + 0.28, 3.6), fill: palette.red.transparentize(30%), stroke: none)
       }
-      content((x - 0.45, 3.75), anchor: "south-east", t([队列堆满（incast）], size: 12pt, fill: palette.red))
-      content((ox + w + 0.2, 3.95), anchor: "west", t([7 条挤\ 1 条上行], size: 12pt, fill: palette.red))
+      content((x - 0.45, 3.75), anchor: "south-east", t(tr[队列堆满（incast）][Queue fills\ (incast)], size: 12pt, fill: palette.red))
+      content((ox + w + 0.2, 3.95), anchor: "west", t(tr[7 条挤\ 1 条上行][7 share\ 1 uplink], size: 12pt, fill: palette.red))
     }
   }
 
   // the second panel starts after the first panel's side note, and far
   // enough right that its queue label (which hangs left of the uplink) clears it
-  let note1 = tw([7 条上行\ 各走各的], size: 12pt)
-  let qlab = tw([队列堆满（incast）], size: 12pt)
+  let note1 = tw(tr[7 条上行\ 各走各的][7 uplinks,\ one each], size: 12pt)
+  let qlab = tw(tr[队列堆满（incast）][Queue fills\ (incast)], size: 12pt)
   let overhang = calc.max(0, qlab - (7.0 / 2 - 0.45))
   let ox2 = 7.0 + 0.2 + note1 + 0.8 + overhang
-  leaf(0, 7, [收敛比 1:1])
-  leaf(ox2, 1, [收敛比 1:7])
+  leaf(0, 7, tr[收敛比 1:1][Oversubscription 1:1])
+  leaf(ox2, 1, tr[收敛比 1:7][Oversubscription 1:7])
 })

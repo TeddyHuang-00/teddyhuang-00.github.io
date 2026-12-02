@@ -16,25 +16,25 @@
 
   let chip(x, y, s) = {
     rect((x, y), (x + s, y + s), radius: 0.08, fill: palette.blue.transparentize(80%), stroke: (paint: palette.blue, thickness: 2pt))
-    content((x + s / 2, y + s / 2), t([交换\ 芯片], size: 14pt))
+    content((x + s / 2, y + s / 2), t(tr[交换\ 芯片][Switch\ ASIC], size: 14pt))
   }
   let engine(x, y, w, h) = rect((x, y), (x + w, y + h), radius: 0.05, fill: palette.peach.transparentize(45%), stroke: (paint: palette.peach, thickness: 1.4pt))
 
   // ---------- pluggable ----------
   // both boards are wide enough for their title plus the "front panel" tag,
   // and for the loss note under them
-  let titles = ([可插拔光模块], [共封装光学 CPO])
-  let notes = ([电信号要走过整块板：约 22 dB 损耗], [电信号只走几厘米：约 4 dB 损耗])
-  let fp = tw([前面板], size: 12pt)
+  let titles = (tr[可插拔光模块][Pluggable optics], tr[共封装光学 CPO][Co-packaged optics (CPO)])
+  let notes = (tr[电信号要走过整块板：约 22 dB 损耗][Electrical path crosses the board: ≈ 22 dB], tr[电信号只走几厘米：约 4 dB 损耗][Electrical path is a few cm: ≈ 4 dB])
+  let fp = tw(tr[前面板][front panel], size: 12pt)
   let pw = calc.max(9.0, ..titles.map(x => tw(x, size: 16pt) + fp + 0.6), ..notes.map(x => tw(x, size: 13pt) + 0.4))
-  content((0, 6.4), anchor: "south-west", t([可插拔光模块], size: 16pt, fill: palette.peach.darken(15%)))
+  content((0, 6.4), anchor: "south-west", t(tr[可插拔光模块][Pluggable optics], size: 16pt, fill: palette.peach.darken(15%)))
   // board
   rect((0, 0), (pw, 6.0), radius: 0.12, fill: palette.surface0.transparentize(40%), stroke: (paint: palette.overlay1, thickness: 1.2pt))
-  content((0.2, 5.8), anchor: "north-west", t([电路板], size: 12pt, fill: palette.subtext0))
+  content((0.2, 5.8), anchor: "north-west", t(tr[电路板][board], size: 12pt, fill: palette.subtext0))
   // package
   rect((0.8, 1.6), (4.0, 4.8), radius: 0.12, fill: none, stroke: (paint: palette.overlay1, thickness: 1.4pt, dash: "dashed"))
   chip(1.3, 2.1, 2.2)
-  content((2.4, 4.9), anchor: "south", t([芯片封装], size: 12pt, fill: palette.subtext0))
+  content((2.4, 4.9), anchor: "south", t(tr[芯片封装][package], size: 12pt, fill: palette.subtext0))
   // modules at the front panel
   let fx = pw - 1.5
   for k in range(4) {
@@ -44,19 +44,19 @@
     line((fx + 1.35, y + 0.37), (pw + 0.9, y + 0.37), stroke: (paint: palette.sapphire, thickness: 2pt))
   }
   line((pw, 0), (pw, 6.0), stroke: (paint: palette.text, thickness: 2.4pt))
-  content((pw - 0.1, 6.05), anchor: "south-east", t([前面板], size: 12pt, fill: palette.subtext0))
-  content((pw / 2, -0.25), anchor: "north", t([电信号要走过整块板：约 22 dB 损耗], size: 13pt, fill: palette.red))
+  content((pw - 0.1, 6.05), anchor: "south-east", t(tr[前面板][front panel], size: 12pt, fill: palette.subtext0))
+  content((pw / 2, -0.25), anchor: "north", t(tr[电信号要走过整块板：约 22 dB 损耗][Electrical path crosses the board: ≈ 22 dB], size: 13pt, fill: palette.red))
 
   // ---------- CPO ----------
   let ox = pw + 2.6
-  content((ox, 6.4), anchor: "south-west", t([共封装光学 CPO], size: 16pt, fill: palette.green.darken(10%)))
+  content((ox, 6.4), anchor: "south-west", t(tr[共封装光学 CPO][Co-packaged optics (CPO)], size: 16pt, fill: palette.green.darken(10%)))
   rect((ox, 0), (ox + pw, 6.0), radius: 0.12, fill: palette.surface0.transparentize(40%), stroke: (paint: palette.overlay1, thickness: 1.2pt))
-  content((ox + 0.2, 5.8), anchor: "north-west", t([电路板], size: 12pt, fill: palette.subtext0))
+  content((ox + 0.2, 5.8), anchor: "north-west", t(tr[电路板][board], size: 12pt, fill: palette.subtext0))
   // package with engines around the chip
   let px0 = ox + 0.8
   rect((px0, 1.0), (px0 + 4.6, 5.4), radius: 0.12, fill: none, stroke: (paint: palette.green, thickness: 2pt))
   chip(px0 + 1.2, 2.1, 2.2)
-  content((px0 + 1.75, 1.15), anchor: "south", t([同一个封装], size: 12pt, fill: palette.green.darken(10%)))
+  content((px0 + 1.75, 1.15), anchor: "south", t(tr[同一个封装][one package], size: 12pt, fill: palette.green.darken(10%)))
   for k in range(4) {
     let y = 1.35 + k * 0.95
     engine(px0 + 3.65, y, 0.7, 0.7)
@@ -64,8 +64,8 @@
     line((px0 + 4.4, y + 0.35), (ox + pw + 0.9, y + 0.35), stroke: (paint: palette.sapphire, thickness: 2pt))
   }
   line((ox + pw, 0), (ox + pw, 6.0), stroke: (paint: palette.text, thickness: 2.4pt))
-  content((ox + pw - 0.1, 6.05), anchor: "south-east", t([前面板], size: 12pt, fill: palette.subtext0))
-  content((ox + pw / 2, -0.25), anchor: "north", t([电信号只走几厘米：约 4 dB 损耗], size: 13pt, fill: palette.green.darken(10%)))
+  content((ox + pw - 0.1, 6.05), anchor: "south-east", t(tr[前面板][front panel], size: 12pt, fill: palette.subtext0))
+  content((ox + pw / 2, -0.25), anchor: "north", t(tr[电信号只走几厘米：约 4 dB 损耗][Electrical path is a few cm: ≈ 4 dB], size: 13pt, fill: palette.green.darken(10%)))
 
   // legend
   let ly = -1.45
@@ -78,11 +78,11 @@
     content((x + 0.7, ly), anchor: "west", t(body, size: 12pt))
   }
   let lx = legend-xs((
-    [电光转换（光模块 / 光引擎）],
-    [电信号],
-    [光纤],
+    tr[电光转换（光模块 / 光引擎）][electro-optic conversion (module / engine)],
+    tr[电信号][electrical],
+    tr[光纤][fiber],
   ), size: 12pt, swatch: 0.7)
-  item(lx.at(0), [电光转换（光模块 / 光引擎）], palette.peach, "box")
-  item(lx.at(1), [电信号], palette.blue, "wire")
-  item(lx.at(2), [光纤], palette.sapphire, "fiber")
+  item(lx.at(0), tr[电光转换（光模块 / 光引擎）][electro-optic conversion (module / engine)], palette.peach, "box")
+  item(lx.at(1), tr[电信号][electrical], palette.blue, "wire")
+  item(lx.at(2), tr[光纤][fiber], palette.sapphire, "fiber")
 })

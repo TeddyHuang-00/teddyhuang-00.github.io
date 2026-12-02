@@ -67,7 +67,7 @@
   // ---- static
   panel(
     0,
-    [整批处理：先完事的座位空等到最慢那条结束],
+    tr[整批处理：先完事的座位空等到最慢那条结束][Static batching: finished seats idle until the slowest one ends],
     (1,) * 10,
     (
       (("d", "A"), D, D, D) + (E,) * 6,
@@ -80,7 +80,7 @@
   // ---- continuous
   panel(
     -3.6,
-    [连续批处理：空位马上补人，但新人的整段输入让这一步变长],
+    tr[连续批处理：空位马上补人，但新人的整段输入让这一步变长][Continuous batching: seats refill at once, but a whole prompt stretches that step],
     (1, 1, 1, 1, 3, 1, 1, 3, 1, 1),
     (
       (("d", "A"), D, D, D, ("p", "E"), D, D, DW, D, D),
@@ -93,7 +93,7 @@
   // ---- chunked
   panel(
     -7.2,
-    [分块预填充：整段输入切成三块，每步只带一块],
+    tr[分块预填充：整段输入切成三块，每步只带一块][Chunked prefill: the prompt is cut into three, one piece per step],
     (1, 1, 1, 1, 1.5, 1.5, 1.5, 1.5, 1.5, 1.5),
     (
       (("d", "A"), D, D, D, ("c1", "E"), ("c2", "E"), ("c3", "E"), DW, DW, DW),
@@ -106,7 +106,7 @@
   // time axis
   let ay = -7.2 - 3 * (sh + sg) - 0.55
   line((0, ay), (14 * u + 0.3, ay), mark: (end: "stealth"), stroke: (paint: palette.subtext0, thickness: 1.2pt))
-  content((14 * u + 0.45, ay), anchor: "west", t([时间], size: 13pt, fill: palette.subtext0))
+  content((14 * u + 0.45, ay), anchor: "west", t(tr[时间][time], size: 13pt, fill: palette.subtext0))
 
   // legend
   let ly = ay - 0.8
@@ -115,9 +115,9 @@
     content((x + 0.7, ly), anchor: "west", t(body, size: 12pt))
   }
   let items = (
-    (dcol.transparentize(65%), dcol, none, [出一个词元]),
-    (pcol.transparentize(55%), pcol, none, [新请求的整段输入]),
-    (none, palette.overlay0, "dashed", [空着或干等]),
+    (dcol.transparentize(65%), dcol, none, tr[出一个词元][one output token]),
+    (pcol.transparentize(55%), pcol, none, tr[新请求的整段输入][a new request's whole prompt]),
+    (none, palette.overlay0, "dashed", tr[空着或干等][seat idle or stalled]),
   )
   let lx = legend-xs(items.map(i => i.at(3)), size: 12pt, swatch: 0.7)
   for (k, it) in items.enumerate() { sw(lx.at(k), ..it) }

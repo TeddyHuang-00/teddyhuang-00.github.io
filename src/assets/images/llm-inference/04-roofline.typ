@@ -13,8 +13,8 @@
   set-style(stroke: (paint: palette.text, cap: "round", join: "round", thickness: 2pt))
 
   let lsz = 14pt
-  let mem-label = [访存受限\ 斜线 = 带宽\ 3.35 TB/s]
-  let dec-label = [出字（解码）\ 3.35 TFLOPS]
+  let mem-label = tr[访存受限\ 斜线 = 带宽\ 3.35 TB/s][Memory bound\ slope = bandwidth\ 3.35 TB/s]
+  let dec-label = tr[出字（解码）\ 3.35 TFLOPS][Decode\ 3.35 TFLOPS]
   let (wm, hm) = (tw(mem-label, size: lsz), th(mem-label, size: lsz))
   let wd = tw(dec-label, size: lsz)
 
@@ -40,8 +40,8 @@
   // axes
   line((0, 0), (xmax + 0.3, 0), mark: (end: "stealth"), stroke: (paint: palette.subtext0, thickness: 1.8pt))
   line((0, 0), (0, ymax + 0.3), mark: (end: "stealth"), stroke: (paint: palette.subtext0, thickness: 1.8pt))
-  content((xmax / 2, -1.0), anchor: "north", t([每搬一个字节配几次运算（FLOP/Byte）], size: 14pt, fill: palette.subtext0))
-  content((-0.5, ymax / 2), anchor: "south", angle: 90deg, t([每秒运算（TFLOPS）], size: 14pt, fill: palette.subtext0))
+  content((xmax / 2, -1.0), anchor: "north", t(tr[每搬一个字节配几次运算（FLOP/Byte）][Operations per byte moved (FLOP/Byte)], size: 14pt, fill: palette.subtext0))
+  content((-0.5, ymax / 2), anchor: "south", angle: 90deg, t(tr[每秒运算（TFLOPS）][Operations per second (TFLOPS)], size: 14pt, fill: palette.subtext0))
 
   // roofline: slope up to the ridge, then flat
   let rx = px(295)
@@ -53,13 +53,13 @@
   // memory-bound label: right edge against the ridge line, top just under the slope
   let ml = rx - 0.25 - wm
   content((ml, ml + k * calc.log(3.35, base: 10) - 0.3), anchor: "north-west", t(mem-label, size: lsz, fill: palette.blue))
-  content((xmax, ry + 0.25), anchor: "south-east", t([计算受限\ 平顶 = 算力 989 TFLOPS], size: 14pt, fill: palette.blue))
+  content((xmax, ry + 0.25), anchor: "south-east", t(tr[计算受限\ 平顶 = 算力 989 TFLOPS][Compute bound\ roof = 989 TFLOPS], size: 14pt, fill: palette.blue))
 
   // ridge point
   line((rx, ry), (rx, 0), stroke: (paint: palette.blue, thickness: 1.2pt, dash: "dashed"))
   content((rx, -0.2), anchor: "north", t([295], size: 15pt, fill: palette.blue))
   circle((rx, ry), radius: 0.13, fill: palette.blue, stroke: none)
-  content((rx + 0.2, ry - 0.25), anchor: "north-west", t([屋脊点], size: 14pt, fill: palette.blue))
+  content((rx + 0.2, ry - 0.25), anchor: "north-west", t(tr[屋脊点][Ridge point], size: 14pt, fill: palette.blue))
 
   // decode
   let dx = px(1)
@@ -71,5 +71,5 @@
 
   // the gap to the roof
   line((dx, dy + 0.3), (dx, ry - 0.08), mark: (end: "stealth", start: "stealth"), stroke: (paint: palette.red, thickness: 1.6pt))
-  content((dx + 0.25, ry - 0.6), anchor: "north-west", t([离算力上限\ 差约 300 倍], size: 14pt, fill: palette.red))
+  content((dx + 0.25, ry - 0.6), anchor: "north-west", t(tr[离算力上限\ 差约 300 倍][≈ 300× below\ the roof], size: 14pt, fill: palette.red))
 })

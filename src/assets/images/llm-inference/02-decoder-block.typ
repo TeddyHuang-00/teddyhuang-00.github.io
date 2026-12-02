@@ -12,9 +12,9 @@
   set-style(stroke: (paint: palette.text, cap: "round", join: "round", thickness: 2pt))
 
   let labels = (
-    ([看前文], [注意力：和前面每个词元比相关度]),
-    ([自己想], [前馈网络：查表、加权、求和]),
-    ([挑下一个词元], [32 层都走完之后，只做一次]),
+    (tr[看前文][Look back], tr[注意力：和前面每个词元比相关度][Attention: score every earlier token]),
+    (tr[自己想][Think], tr[前馈网络：查表、加权、求和][MLP: look up, weight, sum]),
+    (tr[挑下一个词元][Pick the next token], tr[32 层都走完之后，只做一次][once, after all 32 layers]),
   )
   // all three boxes share the width of the longest label
   let bw = calc.max(9.6, ..labels.map(((a, b)) => calc.max(tw(a, size: 20pt), tw(b, size: 14pt)) + 1.0))
@@ -41,7 +41,7 @@
   let yo = fb - 1.0 - bh / 2 // pick a token
 
   // input
-  content((x + bw / 2, ft + 1.35), t([当前位置的一串数（4096 个）], size: 15pt, fill: palette.subtext0))
+  content((x + bw / 2, ft + 1.35), t(tr[当前位置的一串数（4096 个）][The vector at this position (4096 numbers)], size: 15pt, fill: palette.subtext0))
   down(ft + 0.95, ft + 0.1)
 
   // the layer frame
@@ -52,7 +52,7 @@
     fill: none,
     stroke: (paint: palette.green, thickness: 1.6pt, dash: "dashed"),
   )
-  content((x - 0.5, ft + 0.12), anchor: "south-west", t([一层], size: 15pt, fill: palette.green))
+  content((x - 0.5, ft + 0.12), anchor: "south-west", t(tr[一层][One layer], size: 15pt, fill: palette.green))
 
   box(y1, ..labels.at(0), palette.blue)
   down(y1 - bh / 2 - 0.08, y2 + bh / 2 + 0.12)
@@ -69,7 +69,7 @@
     stroke: (paint: palette.green, thickness: 2.2pt),
   )
   content((lx + 2.25, (y1 + y2) / 2 + 0.4), anchor: "west", t([×32], size: 24pt, fill: palette.green))
-  content((lx + 2.25, (y1 + y2) / 2 - 0.55), anchor: "west", t([每层各有\ 一套参数], size: 14pt, fill: palette.green))
+  content((lx + 2.25, (y1 + y2) / 2 - 0.55), anchor: "west", t(tr[每层各有\ 一套参数][each layer has\ its own weights], size: 14pt, fill: palette.green))
 
   // after the last layer
   down(fb - 0.08, yo + bh / 2 + 0.1)

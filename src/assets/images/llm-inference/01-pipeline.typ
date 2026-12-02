@@ -19,11 +19,11 @@
   let ssz = 13pt
 
   let boxes = (
-    ([文字], [今天天气], palette.peach),
-    ([编号], [47256 …], palette.peach),
-    ([计算], [模型], palette.blue),
-    ([编号], [新的一个], palette.peach),
-    ([文字], [屏幕上的字], palette.peach),
+    (tr[文字][Text], tr[今天天气]["The weather"], palette.peach),
+    (tr[编号][IDs], tr[47256 …][integers], palette.peach),
+    (tr[计算][Compute], tr[模型][the model], palette.blue),
+    (tr[编号][IDs], tr[新的一个][one new ID], palette.peach),
+    (tr[文字][Text], tr[屏幕上的字][on screen], palette.peach),
   )
   // one width for all boxes: the widest label plus padding
   let w = calc.max(3.0, ..boxes.map(((a, b, _)) => calc.max(tw(a, size: tsz), tw(b, size: ssz)) + 2 * pad))
@@ -55,6 +55,6 @@
   content(
     ((cx + ox) / 2, -h / 2 - 1.05),
     anchor: "north",
-    t([接到末尾，再算一圈：每圈多一个词元], size: 15pt, fill: palette.green),
+    t(tr[接到末尾，再算一圈：每圈多一个词元][Append it and go round again: one more token per loop], size: 15pt, fill: palette.green),
   )
 })
