@@ -19,20 +19,44 @@ if (rbs.length !== rts.length) {
   });
   throw new Error("The number of rb and rt must be the same. Current have: " + matched.join(", "));
 }
-const innerHtml = `<rb>${rbs.join("<rb>")}<rp> (<rt>${rts.join("<rt>")}<rp>) `;
+
+// One <ruby> for the whole term, so it stays a single annotated term for
+// assistive technology. Inside it, each base is directly followed by its own
+// closed <rt> (the multi-segment form HTML defines), so browsers pair them and
+// may break lines between segments. Unclosed <rb>/<rt> used to be re-nested by
+// the HTML minifier. A segment with an empty base (the spaces between
+// annotation words) has no base to sit on, so its text joins the previous
+// annotation instead of becoming a second <rt> on the same base.
+const segments: { base: string; text: string }[] = [];
+rbs.forEach((base, i) => {
+  const text = rts[i] ?? "";
+  const last = segments.at(-1);
+  if (base.length === 0 && last !== undefined) {
+    last.text += text;
+  } else {
+    segments.push({ base, text });
+  }
+});
+const innerHtml = segments
+  .map(({ base, text }) => `${base}<rp>(</rp><rt>${text}</rt><rp>)</rp>`)
+  .join("");
+// emitted as one string so no template whitespace ends up inside the term
+const html = `<ruby class="ruby-term">${innerHtml}</ruby>`;
 ---
 
-<>
-  <ruby class="inline text-inherit">
-    <Fragment set:html={innerHtml} />
-  </ruby>
-</>
+<Fragment set:html={html} />
 
 <style is:global>
-  ruby > rt {
-    font-size: 75%;
-  }
-  ruby {
+  ruby.ruby-term {
+    ruby-position: over;
     ruby-align: center;
+  }
+  ruby.ruby-term > rt {
+    /* small, but still readable, and lifted clear of the base text */
+    font-size: 0.65em;
+    line-height: 1.2;
+    padding-block-end: 0.25em;
+    letter-spacing: normal;
+    opacity: 0.8;
   }
 </style>
