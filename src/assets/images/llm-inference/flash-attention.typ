@@ -23,7 +23,7 @@
   let c = 0.46 // cell size
   let gw = n * c
   let names = ([#tr[标准做法][Standard]], [FlashAttention])
-  let mems = (tr[显存 HBM][HBM], tr[片上 SRAM][On-chip SRAM])
+  let mems = (tr[显存 HBM][HBM], tr[片上共享内存][On-chip shared memory])
   let notes = (
     tr[整张表写回显存][Whole table to HBM],
     tr[一次一块，算完即弃][One tile at a time,\ then thrown away],

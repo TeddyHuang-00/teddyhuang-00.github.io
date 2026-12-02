@@ -35,22 +35,22 @@
 
   let rows = (
     (
-      tr[整张表一个刻度][One scale for the whole tensor],
+      tr[整张表一把尺子][One scale for the whole tensor],
       n,
       tr[约 4 位][≈ 4 bits],
       tr[大数把刻度撑开，\ 小数挤进同一格][outliers stretch\ the scale, small\ values collapse],
     ),
     (
-      tr[每 128 个数一个刻度][One scale per 128 numbers],
+      tr[每 128 个数一把尺子][One scale per 128 numbers],
       16,
       tr[4.125 位][4.125 bits],
       tr[常用][the usual choice],
     ),
     (
-      tr[每 32 个数一个刻度][One scale per 32 numbers],
+      tr[每 32 个数一把尺子][One scale per 32 numbers],
       4,
       tr[4.5 位][4.5 bits],
-      tr[刻度自己变贵][the scales\ cost bits],
+      tr[尺子自己变贵][the scales\ cost bits],
     ),
   )
   let pitch = 2.9
@@ -134,7 +134,7 @@
         size: fs.note,
       )
   )
-  let l2text = tr[一块 = 一个 16 位刻度，管它上面那一组][square = one 16-bit scale, shared by the group above it]
+  let l2text = tr[一块 = 一把 16 位的尺子，管它上面那一组][square = one 16-bit scale, shared by the group above it]
   let l2x = x0 + calc.max(9.0, l1w + 0.8)
   let l2 = if l2x + 0.55 + tw(l2text, size: fs.note) <= width + 0.2 {
     (l2x, ly)

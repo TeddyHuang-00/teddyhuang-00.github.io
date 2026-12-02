@@ -135,4 +135,24 @@
     size: fs.note,
     fill: palette.red,
   ))
+
+  // batching: 32 requests share one weight read, so the point slides up the slope
+  let bx = px(32)
+  let by = py(3.35 * 32)
+  line(
+    (dx + 0.6 - 0.3, dy + 0.6 + 0.3),
+    (bx - 0.3 - 0.3, by - 0.3 + 0.3),
+    mark: (end: "stealth"),
+    stroke: (paint: palette.green, thickness: 1.6pt, dash: "dashed"),
+  )
+  circle((bx, by), radius: 0.15, fill: palette.green, stroke: none)
+  content((bx + 0.3, by - 0.1), anchor: "north-west", box(
+    fill: palette.background,
+    inset: 2pt,
+    t(
+      tr[32 条请求一起解码\ 约 107 TFLOPS][32 requests batched\ ≈ 107 TFLOPS],
+      size: lsz,
+      fill: palette.green,
+    ),
+  ))
 })

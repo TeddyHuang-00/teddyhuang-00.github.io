@@ -7,6 +7,7 @@
 // Eight query heads on top; below them, what each scheme keeps per token.
 // MHA: one K/V set per head. GQA: four heads share a set. MLA: one compressed
 // latent for all heads, consumed through head-specific projections.
+// Orange area is proportional to bytes stored per token.
 // The MHA/GQA numbers are Llama 3 8B; the MLA number is DeepSeek-V3.
 #let draw-variants(with-mqa: false) = context cetz.canvas({
   import cetz.draw: *
@@ -96,29 +97,41 @@
         kv(head-x(ox, i), head-x(ox, i) + qs, ky - kh / 2, ky + kh / 2)
       }
     } else if kind == "shared" {
+      // one per-head-sized set per group, so the orange area is 1/4 of MHA
       for j in range(2) {
-        let a = head-x(ox, 4 * j)
-        let b = head-x(ox, 4 * j + 3) + qs
+        let cx = (head-x(ox, 4 * j) + head-x(ox, 4 * j + 3) + qs) / 2
         for i in range(4) {
-          link(head-x(ox, 4 * j + i) + qs / 2, ky + kh / 2)
+          line(
+            (head-x(ox, 4 * j + i) + qs / 2, qy - qs / 2 - 0.05),
+            (cx, ky + kh / 2),
+            stroke: (paint: palette.overlay1, thickness: 1.2pt),
+          )
         }
-        kv(a, b, ky - kh / 2, ky + kh / 2)
+        kv(cx - qs / 2, cx + qs / 2, ky - kh / 2, ky + kh / 2)
       }
     } else if kind == "all-shared" {
+      // one per-head-sized set for all eight heads: 16 / 512 of the MHA area
+      let cx = ox + pw / 2
       for i in range(8) {
-        link(head-x(ox, i) + qs / 2, ky + kh / 2)
+        line(
+          (head-x(ox, i) + qs / 2, qy - qs / 2 - 0.05),
+          (cx, ky + kh / 2),
+          stroke: (paint: palette.overlay1, thickness: 1.2pt),
+        )
       }
-      kv(ox, ox + pw, ky - kh / 2, ky + kh / 2)
+      kv(cx - qs / 2, cx + qs / 2, ky + kh / 2 - kh / 4, ky + kh / 2)
     } else {
       // all heads read from the same compressed latent
       for i in range(8) {
         line(
-          (ox + pw / 2, ky + 0.3),
+          (ox + pw / 2, ky + 0.1),
           (head-x(ox, i) + qs / 2, qy - qs / 2 - 0.05),
           stroke: (paint: palette.overlay1, thickness: 1.2pt, dash: "dashed"),
         )
       }
-      kv(ox, ox + pw, ky - 0.3, ky + 0.3)
+      // area = 68.6 / 512 of the MHA panel's eight blocks
+      let lh = 68.6 / 512 * 8 * qs * kh / pw
+      kv(ox, ox + pw, ky - lh / 2, ky + lh / 2)
     }
     content((ox + pw / 2, qy + 1.25), anchor: "south", t(name, size: fs.title))
     content((ox + pw / 2, qy + 0.5), anchor: "south", t(

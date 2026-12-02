@@ -84,7 +84,7 @@
   // where the weights live
   let hx = xs.at(3) + widths.at(3) / 2
   // centred on the HBM box, but never past its right edge
-  let wl = tr[参数只放得下这里][The weights live here]
+  let wl = tr[Llama 3 8B 的 16 GB 参数只放得下这里][Llama 3 8B’s 16 GB of weights only fit here]
   let wx = calc.min(hx, right - tw(wl, size: fs.note) / 2)
   content((wx, h + 0.75), t(
     wl,

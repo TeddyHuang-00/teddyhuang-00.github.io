@@ -49,7 +49,7 @@
     ),
     (
       tr[片上存储][On-chip\ storage],
-      tr[每个 SM 228 KB][228 KB per SM],
+      tr[每个 SM 228 KiB][228 KiB per SM],
       palette.green,
       (
         tr[内核融合][Kernel\ fusion],

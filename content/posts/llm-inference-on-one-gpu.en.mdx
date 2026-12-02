@@ -316,9 +316,7 @@ Its dense BF16 matrix peak is about 989 TFLOPS[^c-h100-ds], close to a quadrilli
 
 The second is bandwidth: 3.35 TB/s, 3.35 trillion bytes per second[^c-h100-ds]. Enough to read the whole of the card's memory from end to end about forty times a second.
 
-This estimate counts dense matrix weights. A real step also reads and writes activations and KV, and some accesses hit on-chip caches.
-
-Dividing the peaks gives about 295 FLOP/Byte, the H100 SXM roofline ridge point for dense BF16. **Arithmetic intensity** is a property of the workload: the operations it performs for each byte moved[^c-roofline].
+Divide the two and you get about 295: for every byte this card brings in from memory, it needs 295 operations to keep its compute busy. That ratio is the card's **ridge point**. Turned around, the number of operations a task actually performs per byte moved is the task's **arithmetic intensity**[^c-roofline]. The sums below count only the weights; a real step also reads and writes intermediate results and the "notes" introduced later, and on-chip caches absorb some reads, so real figures differ somewhat.
 
 In kitchen terms: the chef can make 989 cuts a second, but only 3.35 plates of ingredients reach the board each second. A plate needing 295 cuts would keep both speeds matched. A plate needing only one cut leaves the chef waiting $99\%$ of the time.
 
@@ -326,11 +324,11 @@ If a matrix weight takes two bytes and participates in one multiply-add, it give
 
 Batching thirty requests can reuse the same weight read across thirty rows. If weight reads still dominate, this increases the card’s total output per second.
 
-A 70B model turns this into a number you can feel. Its parameters are stored in BF16, two bytes each, 140 GB in total[^c-llama3]. For every token, all 140 GB have to be moved from memory to the compute units[^c-nvidia-inference-blog]. 3.35 TB/s divided by 140 GB gives 24 times per second[^c-nvidia-inference-blog].
+Llama 3 8B, which fits on one card, turns this into a number you can feel. Its parameters are stored in BF16, two bytes each, about 16 GB in total[^c-llama3]. For every token, all 16 GB have to be moved from memory to the compute units[^c-nvidia-inference-blog]. 3.35 TB/s divided by 16 GB is about 209 times a second: serving one person, it can produce at most a little over two hundred tokens per second.
 
-The hypothetical bandwidth ceiling is about 24 tokens per second. An H100 SXM has 80 GB and cannot hold the BF16 weights. Quantizing or splitting the model changes what you need to calculate.
+That is only a ceiling; a real step has other reads and overheads. A 70B model has 140 GB of BF16 weights, which an 80 GB card cannot hold at all. It has to be split across several cards or quantized first, and then the sums must be redone with the new capacity, bandwidth and traffic between cards[^c-nvidia-inference-blog].
 
-In one H200 experiment, decode drew about 137 to 300 W across the tested setups, below the 700 W rating[^c-powercap]. Power depends on the model and load. Memory and compute counters help identify the bottleneck.
+One more piece of evidence: in an H200 experiment, decode drew only about 137 to 300 W across the tested setups, far below the 700 W rating[^c-powercap]. With the compute idle, the power goes unused too. The figure varies with model and load, and telling whether bandwidth is the bottleneck still takes measuring actual memory traffic and compute utilization.
 
 ### Why not keep the parameters closer to compute?
 
@@ -354,7 +352,7 @@ Why not build one big on-chip store and put the whole model in it? Every on-chip
 
 Do the sums and the gap is obvious. One layer of the 8B model has about 200 million parameters at two bytes each, 400 MB[^c-llama3]. All the shared memory on the card adds up to under 30 MB, not enough for one layer, never mind 32[^c-hopper-wp].
 
-So the 140 GB of parameters can only live in the furthest and largest tier[^c-llama3]. For every token they are moved from the furthest place, and not a single trip can be skipped. That is what "can't feed it fast enough" concretely means: it is not a shortage of compute, **it is a shortage of data next to the compute**.
+So even the 16 GB of Llama 3 8B can only live in the furthest and largest tier[^c-llama3]. For every token they are moved from the furthest place, and not a single trip can be skipped. That is what "can't feed it fast enough" concretely means: it is not a shortage of compute, **it is a shortage of data next to the compute**.
 
 <Typst filePath="src/assets/images/llm-inference/memory-hierarchy.typ" i18n>
   Four tiers of storage, left to right, getting further from the compute units: bigger and slower as
@@ -373,7 +371,9 @@ Generation sits at the far left. On the horizontal axis it is at 1, 295 times sh
 <Typst filePath="src/assets/images/llm-inference/roofline.typ" i18n>
   Both axes are logarithmic. The red dot is where decoding sits: at 1 on the horizontal axis, on the
   sloped line, at only 3.35 TFLOPS, about 300 times below the roof. How fast it runs here is set by
-  the slope (bandwidth), not by the roof (compute).
+  the slope (bandwidth), not by the roof (compute). Batch 32 requests and the same weights are used
+  32 times, so the point climbs the slope to the green dot: 32 times the operations per second,
+  still short of the roof.
 </Typst>
 
 ## Stop intermediate results from making round trips
@@ -384,7 +384,7 @@ The last chapter showed that the parameters can only live in the farthest memory
 
 So far a layer has been two things: looking back and thinking. On the GPU, each of these breaks into several small steps: an activation function between the two matrix multiplications, a normalisation before each part (scaling a row of numbers to a similar size), and adding the result back onto the original row afterwards.
 
-A **kernel** is a program that runs on the GPU. When adjacent steps run separately, one typically writes its output to a global memory address and the next reads it. Some of those accesses can hit a cache.
+A **kernel** is a program that runs on the GPU. When adjacent small steps each run as their own kernel, the first usually writes its result back to GPU memory and the next reads it back; with luck, some of those trips are caught by a cache.
 
 For a matrix multiplication this hardly matters; one read feeds many operations. But activations, normalisations and additions do only one or two operations per number, so **reading and writing take far longer than computing**. The intermediate results make several pointless trips between memory and the compute units.
 
@@ -398,9 +398,9 @@ It is like tipping chopped ingredients straight into the pan, instead of plating
 
 Fusion pays off most in the look-back step. Written the textbook way, it has three steps: each token gives every earlier token a relevance score; a row of scores is converted into weights that add up to $100\%$; and the earlier contents are added up by those weights.
 
-The trouble is the score table in the middle. For a 4096-token prompt, each head's score table is $4096 \times 4096$, over sixteen million numbers, 32 MiB in BF16. Llama 3 70B has 64 heads per layer[^c-llama3], so the scratch paper for this one layer is 2 GiB. The textbook way writes this table to memory, reads it back to convert it, writes it again, and reads it again for the weighted sum: several round trips per layer.
+The trouble is the score table in the middle. Within a layer, the look-back actually runs as several parallel lanes, each called a head (more on this in the next chapter), and each head has its own score table. For a 4096-token prompt, each head's score table is $4096 \times 4096$, over sixteen million numbers, 32 MiB in BF16. Llama 3 70B has 64 heads per layer[^c-llama3], so the scratch paper for this one layer is 2 GiB. The textbook way writes this table to memory, reads it back to convert it, writes it again, and reads it again for the weighted sum: several round trips per layer.
 
-**FlashAttention**, from 2022, changes the order[^c-flashattn]. It cuts the score table into small tiles, brings just one small block of $Q$ and one of $K$ into on-chip shared memory, computes that tile's scores, converts them right away, multiplies them by the matching $V$ and adds the result in, then throws the tile away and fetches the next. The whole table is never written to memory.
+**FlashAttention**, from 2022, changes the order[^c-flashattn]. First, three symbols: during the look-back each token computes three things, $Q$ for the question it asks, $K$ for others to compare against, and $V$ for the content others take away; the KV cache section returns to them. FlashAttention cuts the score table into small tiles, brings just one small block of $Q$ and one of $K$ into on-chip shared memory, computes that tile's scores, converts them right away, multiplies them by the matching $V$ and adds the result in, then throws the tile away and fetches the next. The whole table is never written to memory.
 
 <Typst filePath="src/assets/images/llm-inference/flash-attention.typ" i18n>
   One head's score table: rows are the tokens doing the looking ($Q$), columns are the tokens being
@@ -445,9 +445,9 @@ First count the re-reading. The first token only looks at itself, the second at 
 
 Writing a hundred tokens means 5,050 looks in total, as if every token were looked at fifty times. A thousand tokens means half a million looks; eight thousand tokens, thirty-two million.
 
-This counts the attention pairs for the new positions. Even with a KV cache, each new query scores the visible history. It can reuse the $K$ and $V$ for old positions.
+To be precise, this counts "who has to be compared with whom". With the notes described below, the current token still compares itself with every earlier one; what is saved is the material each earlier token prepared, which no longer has to be computed again.
 
-Processing the whole prefix from scratch at each step also runs attention and the feed-forward network for old positions again.
+Without notes it is worse: every step sends the whole earlier text through all the layers again, so every earlier token's look-back and thinking both run from scratch.
 
 Since the conclusions are the same, there is no reason to compute them twice. This is not the model being stupid; it is simply the default without notes: every step starts from scratch and throws away all earlier work.
 
@@ -459,7 +459,7 @@ One is for comparing: a later token compares itself against it to decide "how re
 
 The other is for taking: if it is related, the later token takes this content, weighted by that score, and adds it into its own result.
 
-With fixed positions and a causal mask, an old token only depends on itself and what came before it. Appending a token leaves its cached $K$ and $V$ unchanged.
+The key is that these two things depend only on the token itself and what came before it. However many tokens are appended later, they cannot change, so once computed they can be used again and again.
 
 These two stored things are the KV cache. $K$ is the key; $V$ is the value. One is for unlocking, deciding whether to look here at all; the other is what sits behind the lock, taken once found.
 
@@ -574,11 +574,12 @@ DeepSeek-V2 reports better results than MHA in its own ablation[^c-dsv2]. The sp
 The figure below puts the three schemes side by side.
 
 <Typst filePath="src/assets/images/llm-inference/attention-variants.typ" i18n>
-  The row of small blue boxes on top is 8 heads; the orange underneath is the stored $K$ and $V$. In
-  the left panel each head has its own set; in the middle, four heads share one large block; on the
-  right there is just one thin strip, expanded back out to each head when used (dashed lines). The
-  numbers underneath are the space per token, falling from 512 KiB to 68.6 KiB; the first two panels
-  are computed for Llama 3 8B, the right one is DeepSeek-V3.
+  The row of small blue boxes on top is 8 heads; the orange underneath is the stored $K$ and $V$.
+  The orange area is drawn to scale with the bytes stored. In the left panel each head has its own
+  set; in the middle, every four heads share one set, leaving two blocks; on the right there is just
+  one thin strip, expanded back out to each head when used (dashed lines). The numbers underneath
+  are the space per token, falling from 512 KiB to 68.6 KiB; the first two panels are computed for
+  Llama 3 8B, the right one is DeepSeek-V3.
 </Typst>
 
 ### Cut three: rent one cubicle at a time
@@ -909,7 +910,7 @@ If one round can commit several tokens, the target model can run fewer separate 
 **Speculative decoding** does this. A smaller model first guesses a few tokens ahead quickly. The
 small model is cheap; guessing several tokens costs about as much as the big model producing one.
 Then those tokens, together with the original context, are handed to the big model to check all at
-once.
+once. Think of an intern drafting a few sentences and an editor reviewing them in one go: reading five sentences takes the editor hardly longer than reading one.
 
 The big model checks them one by one. This token, I accept, keep it. This one, I would have written differently; rewrite from here. Verification lines up all the candidates in one multiplication, so the parameters are read the same number of times while the number of tokens produced may be several times higher.
 
@@ -920,9 +921,9 @@ The big model checks them one by one. This token, I accept, keep it. This one, I
   after it is thrown away. The big model read its parameters once, and the round keeps three tokens.
 </Typst>
 
-The editor analogy describes greedy decoding, where correct verification returns the same tokens as the target model alone. With sampling, the paper’s acceptance and correction rules preserve the target model’s probability distribution. Individual sampled outputs can differ[^c-specdec].
+Does this make the writing worse than the big model's own? No. If each step takes the highest-scoring token (greedy decoding), verification gives exactly the tokens the big model would have written alone. With sampling, the paper's rules for accepting and redrawing keep the probability of every possible answer the same as the big model's own, though any single sampled answer may differ[^c-specdec].
 
-Good drafts yield several tokens per round. An early rejection still allows the target to produce a token, but the overhead of drafting and verification can eat into the speedup.
+Good drafts keep several tokens per round. Even if the very first draft is rejected, the round still keeps the one token the big model wrote itself, but the cost of drafting and checking can eat up the gain.
 
 DeepSeek-V3 adds an auxiliary module during training to predict an additional token. This is **multi-token prediction (MTP)**. A deployment can draft with that module and verify with the main model[^c-dsv3].
 
@@ -1104,7 +1105,7 @@ Three terms must not be mixed up: prefill and decode are two stages; TTFT and TP
 | router                           | The scoring network that decides which experts each token goes to; its rules are learned                                                                                                       |
 | active parameters                | The parameters a token actually passes through; they decide how many bytes a step reads                                                                                                        |
 | FLOPS                            | Floating-point operations per second; H100: 989 TFLOPS                                                                                                                                         |
-| memory bandwidth                 | Bytes per second moved out of GPU memory; H100: 3.35 TB/s, which divided by 140 GB of weights gives 24 tokens per second                                                                       |
+| memory bandwidth                 | Bytes per second moved out of GPU memory; H100: 3.35 TB/s, which divided by Llama 3 8B's 16 GB of weights caps one user at about 209 tokens per second                                         |
 | arithmetic intensity             | Operations per byte moved; the H100's 989 TFLOPS and 3.35 TB/s meet at 295 FLOP/Byte, while decoding sits at 1                                                                                 |
 | roofline model                   | Uses a compute ceiling and a bandwidth ceiling to tell which side a computation is limited by; the two lines meet at the ridge point                                                           |
 | compute bound                    | Limited by compute; the flat line on the right of the roofline                                                                                                                                 |
