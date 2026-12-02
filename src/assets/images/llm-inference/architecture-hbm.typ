@@ -1,42 +1,65 @@
 #import "common.typ": *
+#import "hardware-bars.typ": (
+  bar-h, bar-w, bar-width, fig-w, fixed, fmt, group-gap, label-gap, plot-bar,
+)
 #show: typst-image
 #show: fig
+// Match hardware-grid's 640pt content width so all three figures scale alike.
+#set page(width: fig-w + 20pt)
 #let p = get-theme-palette()
 
+// Time for each card to read its own full HBM once: capacity / bandwidth.
+// In small-batch decode a full card sweeps most of its memory every step,
+// so this is a rough floor on the time per step.
 #context cetz.canvas({
   import cetz.draw: *
-
   let devices = (
-    ([NVIDIA Rubin], 19.2, true),
-    ([AMD MI455X], 23.3, true),
-    ([Google TPU 8i], 8.601, true),
-    ([Atlas 350], 1.4, false),
+    ([NVIDIA Rubin], 288, 19.2, rgb("#76b900")),
+    ([AMD MI455X], 432, 23.3, rgb("#ed402d")),
+    ([Google TPU 8i], 288, 8.601, rgb("#4285f4")),
+    ([Huawei Atlas 350], 112, 1.4, rgb("#cb1755")),
   )
-  for (i, (label, bw, fits)) in devices.enumerate() {
-    let y = -0.72 * i
-    let ms = 140 / bw
-    let end = ms / 10
-    content((-0.2, y), anchor: "east", t(label, size: 15pt))
-    rect(
-      (0, y - 0.19),
-      (end, y + 0.19),
-      stroke: (
-        paint: if fits { p.blue } else { p.overlay1 },
-        dash: if fits { "solid" } else { "dashed" },
-      ),
-      fill: if fits { p.blue.transparentize(65%) } else { none },
+  let max-ms = 100
+  // The axis runs out to 110 ms (ticks still stop at 100) so the longest bar
+  // and its value keep clear space instead of crowding the axis end.
+  let axis-max = 110
+  let label-w = calc.max(
+    ..devices.map(d => tw(d.first(), size: 15pt)),
+    ..devices.map(d => tw([#d.at(1) GB · #fmt(d.at(2)) TB/s], size: 12pt)),
+  )
+  let left = -(label-w + label-gap.cm())
+  let row = (bar-h + group-gap).cm()
+  for (i, (name, cap, bw, color)) in devices.enumerate() {
+    let y = -row * i
+    let ms = cap / bw
+    content((left, y + 0.225), anchor: "west", t(name, size: 15pt))
+    content(
+      (left, y - 0.225),
+      anchor: "west",
+      t([#cap GB · #fmt(bw) TB/s], size: 12pt, fill: p.subtext0),
     )
-    content((end + 0.15, y), anchor: "west", t(
-      [$#(calc.round(ms, digits: 2))$],
-      size: 15pt,
-    ))
+    let end = bar-width(ms, max-ms)
+    content((0, y), anchor: "west", plot-bar(end, color))
+    content(
+      (end.cm() + 0.19, y),
+      anchor: "west",
+      t([#fixed(ms, 1) ms], size: 15pt),
+    )
   }
-  let axis = -2.61
-  line((0, axis), (10, axis), stroke: 0.7pt + p.overlay0)
-  for value in (0, 25, 50, 75, 100) {
-    let x = value / 10
+  let axis = -row * 3 - 0.9
+  let span = bar-w.cm() * axis-max / max-ms
+  line((0, axis), (span, axis), stroke: 0.7pt + p.overlay0)
+  for value in (0, 20, 40, 60, 80, 100) {
+    let x = value / axis-max * span
     line((x, axis), (x, axis - 0.10), stroke: 0.7pt + p.overlay0)
-    content((x, axis - 0.33), t([$#value$], size: 15pt))
+    content((x, axis - 0.36), t([$#value$], size: 12pt, fill: p.subtext0))
   }
-  content((10.42, axis - 0.33), t([ms], size: 13pt), anchor: "west")
+  content(
+    (span / 2, axis - 0.95),
+    t(
+      tr[读完整张卡的显存一遍 · 毫秒][One full read of the card’s memory · ms],
+      size: 12pt,
+      fill: p.subtext0,
+    ),
+  )
 })

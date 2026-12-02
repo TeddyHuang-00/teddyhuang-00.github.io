@@ -34,6 +34,9 @@
 )
 #hardware-grid(
   ([Rubin], [MI455X], [TPU 8i], [Atlas 350]),
-  tr[实色：公开规格 · 虚线：估计][Solid: published · Dashed: estimate],
+  (
+    tr[实色：公开规格][Solid: published],
+    tr[斜纹：估计][Hatched: estimate],
+  ),
   specs,
 )

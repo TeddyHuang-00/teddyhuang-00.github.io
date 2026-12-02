@@ -5,7 +5,11 @@
 
 #hardware-grid(
   ([Rubin], [Helios], [TPU 8], [Atlas 950]),
-  tr[实色：公开规格或展出配置 · 虚线：设计值或折算][Solid: specified or exhibited · Dashed: design or derived],
+  (
+    tr[实色：公开规格或展出配置][Solid: specified or exhibited],
+    tr[斜纹：设计值或折算][Hatched: design or derived],
+    tr[箭头 = 只给下界][Arrow = lower bound only],
+  ),
   (
     (
       tr[本地互联 · 设备数][Local fabric · devices],
@@ -23,8 +27,8 @@
       (
         (40, true),
         (31.104, true, [31.1]),
-        (1000, true, [>1,000]),
-        (520, true, [>520]),
+        (1000, true, [>1,000], true),
+        (520, true, [>520], true),
       ),
     ),
     (
