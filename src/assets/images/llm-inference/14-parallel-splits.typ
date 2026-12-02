@@ -4,77 +4,70 @@
 #show: typst-image
 #let palette = get-theme-palette()
 
+// One model, four ways to cut it. The block is a stack of four layer bands;
+// each colour is one split.
 #cetz.canvas({
   import cetz.draw: *
 
-  set-style(stroke: (paint: palette.text, cap: "round", join: "round", thickness: 1.2pt))
+  set-style(stroke: (paint: palette.text, cap: "round", join: "round", thickness: 2.4pt))
 
-  let lab(x, y, body, anchor: "center") = content((x, y), text(size: 14pt, body), anchor: anchor)
-  let R(x, y, w, h, fill: none, paint: palette.overlay0, th: 1pt) = rect(
-    (x, y), (x + w, y + h), fill: fill, stroke: (paint: paint, thickness: th),
-  )
+  let x0 = 6.0
+  let y0 = 2.4
+  let s = 9.0
+  let band = s / 4
 
-  let c = 0.42
-  let cells() = range(9).map(i => (calc.rem(i, 3) * c, calc.floor(i / 3) * c))
+  // the stack of layers
+  for k in range(4) {
+    rect(
+      (x0, y0 + k * band),
+      (x0 + s, y0 + (k + 1) * band),
+      fill: if calc.odd(k) { palette.surface1.transparentize(30%) } else { palette.surface0.transparentize(30%) },
+      stroke: (paint: palette.overlay0, thickness: 1pt),
+    )
+  }
+  rect((x0, y0), (x0 + s, y0 + s), stroke: (paint: palette.text, thickness: 2.4pt))
 
-  let thumb(cx, top, kind, paint) = {
-    let x0 = cx - 1.5 * c
-    if kind == "dp" {
-      for (dx, dy) in cells() {
-        R(x0 + dx + 0.36, top - dy - c - 0.36, c, c, paint: paint.transparentize(45%))
-      }
-      for (dx, dy) in cells() {
-        R(x0 + dx, top - dy - c, c, c, fill: paint.transparentize(55%), paint: paint)
-      }
-    } else if kind == "tp" {
-      for (dx, dy) in cells() {
-        let i = calc.round(dx / c)
-        R(x0 + dx, top - dy - c, c, c, fill: paint.transparentize(15% + i * 25%), paint: paint)
-      }
-    } else if kind == "pp" {
-      for (dx, dy) in cells() {
-        let i = calc.round(dy / c)
-        R(x0 + dx, top - dy - c, c, c, fill: paint.transparentize(15% + i * 25%), paint: paint)
-      }
-    } else if kind == "ep" {
-      for (dx, dy) in cells() {
-        R(x0 + dx + 0.05, top - dy - c + 0.05, c - 0.1, c - 0.1, fill: paint.transparentize(55%), paint: paint)
-      }
-    } else {
-      for (dx, dy) in cells() {
-        R(x0 + dx + 0.03, top - dy - c, c / 2 - 0.07, c, fill: paint.transparentize(25%), paint: paint)
-        R(x0 + dx + c / 2 + 0.02, top - dy - c, c / 2 - 0.05, c, fill: paint.transparentize(70%), paint: paint)
-      }
+  // DP: cut the batch (blue, dashed, across)
+  line((x0, y0 + 1.1), (x0 + s, y0 + 1.1),
+    stroke: (paint: palette.blue, thickness: 4pt, dash: "dashed"))
+
+  // TP: cut the width (green, dashed, down)
+  line((x0 + s / 2, y0), (x0 + s / 2, y0 + s),
+    stroke: (paint: palette.green, thickness: 4pt, dash: "dashed"))
+
+  // PP: cut the layers (mauve, solid, through the middle)
+  line((x0, y0 + s / 2), (x0 + s, y0 + s / 2),
+    stroke: (paint: palette.mauve, thickness: 5pt))
+
+  // EP: carve out a grid of experts, inside one layer band so nothing straddles
+  for i in range(3) {
+    for j in range(2) {
+      rect(
+        (11.55 + i * 1.07, 4.78 + j * 1.07),
+        (12.5 + i * 1.07, 5.73 + j * 1.07),
+        fill: palette.peach.transparentize(35%),
+        stroke: (paint: palette.peach, thickness: 2.4pt),
+      )
     }
   }
 
-  let xs = (1.55, 3.85, 6.15, 8.45, 10.75)
-  let kinds = ("dp", "tp", "pp", "ep", "cp")
-  let names = ("DP", "TP", "PP", "EP", "CP")
-  let dims = ("(batch)", "(width)", "(layers)", "(experts)", "(sequence)")
-  let colors = (palette.blue, palette.green, palette.mauve, palette.peach, palette.teal)
-
-  for (i, x) in xs.enumerate() {
-    thumb(x, 7.45, kinds.at(i), colors.at(i))
-    lab(x, 8.8, names.at(i), anchor: "south")
-    lab(x, 8.2, dims.at(i), anchor: "north")
-  }
-
-  lab(0.45, 5.2, [each block: 3 layers x 3 width tiles], anchor: "west")
-  lab(0.45, 4.5, [colour shows what one rank owns], anchor: "west")
-
-  lab(12.9, 8.8, [traffic per step], anchor: "south-west")
+  // legend, bottom left
+  let lab(y, body, col) = content((1.9, y), anchor: "west", text(size: 19pt, fill: col, body))
   let rows = (
-    ("DP", palette.blue, "no traffic, replicas"),
-    ("TP", palette.green, "4 all-reduces per layer"),
-    ("PP", palette.mauve, "1 send per layer boundary"),
-    ("EP", palette.peach, "2 all-to-all per MoE layer"),
-    ("CP", palette.teal, "ring of KV blocks per layer"),
+    ("DP", "batch", palette.blue),
+    ("TP", "width", palette.green),
+    ("PP", "layers", palette.mauve),
+    ("EP", "experts", palette.peach),
   )
-  for (i, (n, col, txt)) in rows.enumerate() {
-    let y = 7.55 - i * 0.78
-    R(12.9, y - 0.15, 0.3, 0.3, fill: col.transparentize(40%), paint: col)
-    lab(13.4, y, n, anchor: "west")
-    lab(14.4, y, txt, anchor: "west")
+  for (i, (name, dim, col)) in rows.enumerate() {
+    let y = 6.1 - i * 1.15
+    if name == "TP" {
+      line((1.05, y - 0.32), (1.05, y + 0.32), stroke: (paint: col, thickness: 4pt, dash: "dashed"))
+    } else if name == "EP" {
+      rect((0.75, y - 0.16), (1.35, y + 0.16), fill: col.transparentize(35%), stroke: (paint: col, thickness: 2.4pt))
+    } else {
+      line((0.65, y), (1.45, y), stroke: (paint: col, thickness: 4pt, dash: if name == "DP" { "dashed" } else { none }))
+    }
+    lab(y, name + " " + dim, col)
   }
 })
