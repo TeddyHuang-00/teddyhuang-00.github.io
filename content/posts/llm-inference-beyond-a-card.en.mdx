@@ -121,7 +121,7 @@ The 8 cards are connected in a ring, and each card's data is cut into 8 blocks. 
   four GPUs send one chunk to the next GPU at the same time.
 </Typst>
 
-The beauty of the ring is that **every link is in use at once**, and no card becomes the bottleneck. Working it out, with $N$ cards each holding $S$ bytes, each card sends $2(N-1)S/N$ bytes in total[^c-nccl-blog]. With many cards this approaches $2S$: **one settlement is like moving your own data twice**, and that does not shrink as cards are added.
+The beauty of the ring is that **every link is in use at once**, and no card becomes the bottleneck. Working it out, with $N$ cards each holding $S$ bytes, each card sends $2(N-1)S/N$ bytes in total. With many cards this approaches $2S$: **one settlement is like moving your own data twice**, and that does not shrink as cards are added.
 
 Now we can do a concrete sum. For the same 4096-token prompt, each all-reduce message is 4096 × 8192 × 2 bytes = 64 MiB. With 8 cards each card sends 1.75 times that, 112 MiB; two per layer, 80 layers, about **19 GB** in total.
 
@@ -283,7 +283,7 @@ NCCL (NVIDIA's collective communication library) offered the fix in version 2.4 
   only logarithmic.
 </Typst>
 
-Trees have a weakness too: they are sensitive to topology, and bandwidth drops when they cross the top tier of switches. So NCCL does not pick one for good; **it chooses at run time by message size and topology**: rings for large messages, trees for small messages at large scale[^c-nccl-blog].
+Trees have a weakness too: they are sensitive to topology, and bandwidth drops when they cross the top tier of switches. So NCCL does not commit to one: trees are used mostly where they win, small messages at large scale, and **it switches back to rings automatically whenever rings give more bandwidth**[^c-nccl-blog].
 
 By this point training clusters could reach tens of thousands of cards. The next change came from the models themselves.
 
@@ -326,7 +326,7 @@ The other change was longer prompts. A prompt of hundreds of thousands of tokens
 
 The hard part is attention: every segment has to look at the K and V of all earlier segments. Ring Attention passes each card's KV around a ring, computing while it rotates and hiding the transfers inside the computation[^c-ring-attn]; DeepSpeed-Ulysses instead uses all-to-all to switch between "cut by sequence" and "cut by attention head"[^c-ulysses].
 
-**CP only helps prefill.** Decode has just 1 token per step, and there is nothing to cut along the sequence.
+**CP mainly helps prefill.** In decode each step has just 1 new token, so there is no computation to cut along the sequence; what can still be cut is the KV cache it reads, spread over cards by length, which pays off only for extremely long contexts.
 
 ### Inference's own traffic: separating prefill and decode
 
@@ -370,9 +370,9 @@ If the most expensive traffic has to stay inside the domain, make the domain big
 
 The GB200 NVL72, announced in 2024, puts 72 Blackwell GPUs in one rack and connects them with NVLink into one domain of 130 TB/s[^c-gb200].
 
-It works just like the 8-GPU server, only bigger: the rack has 9 NVLink switch trays with 18 switch chips, each chip with 144 ports at 100 GB/s; each GPU has 18 links, one to each of the 18 chips[^x-net-nvl72blog]. Each card gets 18 × 100 GB/s = 1.8 TB/s, and the 72 cards together about 130 TB/s[^c-nvlink].
+It works just like the 8-GPU server, only bigger: the rack has 9 NVLink switch trays, each with 2 switch chips and 144 ports at 100 GB/s, so 72 ports per chip; each GPU has 18 links, one to each of the 18 chips[^x-net-nvl72blog]. Each card gets 18 × 100 GB/s = 1.8 TB/s, and the 72 cards together about 130 TB/s[^c-nvlink].
 
-The port count adds up too, and it shows why a domain cannot grow forever: 72 cards × 18 links = 1296 links, exactly half of the 18 chips' 2592 ports, with the other half linking the chips to each other. Making the domain bigger means more chips, or fewer links per card, and **fewer links means less bandwidth per card**.
+The port count adds up too, and it shows why a domain cannot grow forever: 72 cards × 18 links = 1296 links, exactly the 9 trays × 144 = 1296 ports, with not one left over. Making the domain bigger means more chips, or fewer links per card, and **fewer links means less bandwidth per card**.
 
 With a 72-card domain, the ceiling for TP and EP jumps from 8 to 72. A 671B model is 1.34 TB in BF16; split over 72 cards it is 18.6 GB each, the whole model sits in one domain, and neither of the two expensive kinds of settlement ever leaves the rack.
 
@@ -432,7 +432,7 @@ If most of the cost is in carrying the electrical signal to the front panel and 
   optical.
 </Typst>
 
-According to NVIDIA, the electrical loss along the way drops from 22 dB to about 4 dB (dB is a logarithmic unit; every 3 dB halves the signal power)[^x-opt-nvcpo], and the equalisation and drive circuitry saved turn into 3.5 times the power efficiency and 4 times fewer lasers[^x-opt-nvpr]. Its Quantum-X switch has 144 ports at 800G, is liquid-cooled, and is scheduled for the first half of 2026; the Ethernet Spectrum-X follows in the second half[^x-opt-nvcpo][^x-opt-nvpr]. Broadcom's Bailly is 51.2 Tbps with 128 ports at 400G and 70% lower optical interconnect power[^x-opt-bailly].
+According to NVIDIA, the electrical loss along the way drops from 22 dB to about 4 dB (dB is a logarithmic unit; every 3 dB halves the signal power)[^x-opt-nvcpo], and the equalisation and drive circuitry saved turn into 3.5 times the power efficiency and 4 times fewer lasers[^x-opt-nvpr]. Its Quantum-X switch has 144 ports at 800G, and is liquid-cooled; in August 2025 NVIDIA scheduled it for early 2026, with the Ethernet Spectrum-X in the second half of 2026[^x-opt-nvcpo][^x-opt-nvpr]. Broadcom's Bailly is 51.2 Tbps with 128 ports at 400G and 70% lower optical interconnect power[^x-opt-bailly].
 
 The costs are structural. **Cooling**: the optical engines sit right next to a chip drawing a kilowatt or more, so they have to be liquid-cooled together. **Maintenance**: lasers are the parts most likely to fail, so every vendor moves them out into separate pluggable laser modules[^x-opt-nvcpo2][^x-opt-bailly]; but the optical engine is bonded to the chip, and if it fails the whole board is replaced. **Standards**: pluggable modules come from many vendors, while each company's CPO package is its own.
 
@@ -471,7 +471,7 @@ First, look at how the power jumped. A DGX H100 is one 8-GPU server at 10.2 kW m
 | DGX B200    | 8    | about 14.3 kW[^c-b200]  | Server maximum          |
 | GB200 NVL72 | 72   | 264 kW[^c-superpod]     | Rack installed capacity |
 
-Per card, NVL72 is only about half again as much as DGX H100. **The density jumped not because chips got hotter, but because one rack holds nine times as many cards**: the power and heat that used to be spread over nine servers are now in one place.
+Per card, NVL72's installed capacity is 3.7 kW, about three times DGX H100's 1.3 kW; per rack it is 26 times as much. **The bigger part of the jump comes not from hotter chips but from one rack holding nine times as many cards**: the power and heat that used to be spread over nine servers are now in one place.
 
 On the building side, in Uptime Institute's 2024 survey the average rack was still under 8 kW, and most datacenters had no rack above 30 kW[^c-uptime].
 
@@ -488,7 +488,7 @@ Plugging a 264 kW rack into a building designed for 8 kW is not a matter of buyi
 
 The limit of air cooling is not total power but **how much heat must leave a given volume**. For the same volume and the same temperature rise, water carries away more than three thousand times as much heat as air. Turn 264 kW into airflow: with a 10-degree rise between intake and exhaust, about 22 cubic metres of air must pass every second; across the front of one rack that is a wind of more than ten metres per second, and neither the fans' power nor their noise is bearable.
 
-As a rule of thumb, **20 to 30 kW per rack is the limit for air cooling**[^c-dgx-dcd]. Beyond that you switch to liquid. The mainstream approach is **cold plates**: metal plates pressed onto the GPUs and CPUs, with coolant circulating through pipes to carry the heat out of the building. The more radical one is **immersion**, sinking the whole server in an insulating liquid. The GB200 NVL72 uses cold plates[^c-gb200].
+An industry rule of thumb is that **20 to 30 kW per rack is the limit for air cooling**. Beyond that you switch to liquid. The mainstream approach is **cold plates**: metal plates pressed onto the GPUs and CPUs, with coolant circulating through pipes to carry the heat out of the building. The more radical one is **immersion**, sinking the whole server in an insulating liquid. The GB200 NVL72 uses cold plates[^c-gb200].
 
 Cold plates are not all-liquid either: optical modules, network cards and power supplies are still air-cooled, so the building still needs some air handling.
 
@@ -504,7 +504,7 @@ The 264 kW also has to get in. From the grid to the GPU, power passes through tr
   power supplies guard against one supply module failing.
 </Typst>
 
-More power means more current, and more current means thicker wires. For the same power, doubling the voltage halves the current and cuts the heat lost in the wiring to a quarter. 264 kW at 208 V single-phase takes about 1270 amps; at 415 V three-phase it takes only about 370 amps. That is why NVIDIA requires 415 V three-phase power for high-density deployments[^c-dgx-dcd].
+More power means more current, and more current means thicker wires. For the same power, doubling the voltage halves the current and cuts the heat lost in the wiring to a quarter. 264 kW at 208 V single-phase takes about 1270 amps; at 415 V three-phase it takes only about 370 amps. That is why NVIDIA's preferred supply for high-density deployments is 415 V three-phase[^c-dgx-dcd].
 
 Redundancy is layered too: diesel generators cover a grid outage, with the UPS holding on until they start; the A and B feeds cover the failure of one feed; and the server's 6 power supplies run 4+2, still carrying full load with two failed[^c-dgx-h100-ug]. **Leave out any layer, and one kind of failure takes the machines straight down.**
 
@@ -540,9 +540,9 @@ All the wires, racks and power above end up as one number: **how much it costs t
 
 ### An example you can recompute
 
-Take Lambda's public H100 price, 6.16 dollars per GPU-hour[^c-lambda]. A group of 8 cards costs 49.28 dollars an hour.
+Take Lambda's public H100 cluster price (16-GPU 1-Click Cluster, 2-week to 1-year term), 6.16 dollars per GPU-hour[^c-lambda]. A group of 8 cards costs 49.28 dollars an hour.
 
-Electricity: a DGX H100 averages 10.2 kW, 1.275 kW per card[^c-dgx-dcd]; take the US industrial average of 9.64 cents per kWh[^c-eia] and a PUE of 1.2. Eight cards cost 1.275 × 8 × 0.0964 × 1.2 ≈ 1.18 dollars an hour in electricity.
+Electricity: take a DGX H100's 10.2 kW maximum as if it ran flat out, 1.275 kW per card[^c-dgx-h100-ug]; take the US industrial average of 9.64 cents per kWh[^c-eia] and a PUE of 1.2. Eight cards cost 1.275 × 8 × 0.0964 × 1.2 ≈ 1.18 dollars an hour in electricity.
 
 That is 50.46 dollars an hour in total, and **electricity is only 2.3%**.
 
@@ -566,7 +566,7 @@ The throughputs in the table are assumptions, not measurements of any particular
 
 ### Electricity is not the star; throughput is
 
-Worsening PUE from 1.2 to 1.56 raises the unit cost from 7.0 to 7.06 dollars, **under 1%**. Raising throughput by 20% instead brings it from 7.0 down to 5.83 dollars, **17% less**.
+Worsening PUE from 1.2 to 1.56 raises the unit cost from 7.0 to 7.06 dollars, **under 1%**. Raising throughput by 20% instead brings it from 7.0 down to 5.84 dollars, **17% less**.
 
 The reason is simple: GPUs are paid by the hour, and the rent is the same whether they generate 500 tokens or 4000 in that hour. **Throughput is the denominator, and the only thing software can change**. The batching, KV management and quantisation of the previous post, and the parallel splits and interconnects of this one, all pay off in this denominator.
 
@@ -594,7 +594,7 @@ So this post's conclusion is one sentence: **once a model no longer fits on one 
 | TP, tensor parallelism                | Cuts every layer, each card taking a column; a single request really gets faster, at the cost of two all-reduces per layer, so it must stay in the NVLink domain. |
 | DP, data parallelism                  | Several complete copies of the model, each serving its own requests; almost no communication in inference, at the cost of storing the weights many times.         |
 | EP, expert parallelism                | Spreads an MoE model's experts over different cards; two all-to-alls per MoE layer, with traffic that grows with the batch and is uneven.                         |
-| CP, context parallelism               | Cuts one long sequence across several cards; useful only for prefill of long prompts.                                                                             |
+| CP, context parallelism               | Cuts one long sequence across several cards; mainly for prefill of long prompts.                                                                                  |
 | All-reduce                            | Adds up every card's share and gives every card the total; with the ring algorithm each card sends about $2(N-1)S/N$ bytes.                                       |
 | Reduce-scatter                        | The first half of all-reduce: sum while passing, until each card holds the total of one block.                                                                    |
 | All-gather                            | The second half of all-reduce: pass each completed block to every card.                                                                                           |
@@ -634,7 +634,7 @@ So this post's conclusion is one sentence: **once a model no longer fits on one 
 
 [^c-baidu-ring]: HPCwire, "HPC Technique Propels Deep Learning at Scale", 2017-02-21 (Baidu SVAIL brings ring all-reduce to deep-learning training) https://www.hpcwire.com/aiwire/2017/02/21/hpc-technique-propels-deep-learning-scale/
 
-[^c-nccl-blog]: NVIDIA Technical Blog, "Massively Scale Your Deep Learning Training with NCCL 2.4" (ring 2(N-1)S/N per GPU, double binary trees, 180× at 24k GPUs) https://developer.nvidia.com/blog/massively-scale-deep-learning-training-nccl-2-4/
+[^c-nccl-blog]: NVIDIA Technical Blog, "Massively Scale Your Deep Learning Training with NCCL 2.4" (double binary trees, 180× at 24k GPUs, automatic fallback to rings) https://developer.nvidia.com/blog/massively-scale-deep-learning-training-nccl-2-4/
 
 [^c-gpu-interconnect]: Li et al., "Evaluating Modern GPU Interconnect: PCIe, NVLink, NV-SLI, NVSwitch and GPUDirect", IEEE TPDS 2020, arXiv:1903.04611 (hybrid cube-mesh in P100/V100 DGX-1, 16-GPU NVSwitch in DGX-2) https://arxiv.org/abs/1903.04611
 
@@ -698,12 +698,12 @@ So this post's conclusion is one sentence: **once a model no longer fits on one 
 
 [^c-dgx-h100-ug]: NVIDIA, "NVIDIA DGX H100 User Guide" (10.2 kW server maximum, six 3.3 kW supplies in 4+2 redundancy) https://docs.nvidia.com/dgx/dgxh100-user-guide/introduction-to-dgxh100.html
 
-[^c-dgx-dcd]: NVIDIA, "DGX SuperPOD Data Center Design" (415 VAC three-phase, dual rPDUs, 10,200 W, air-cooling rule of thumb) https://docs.nvidia.com/nvidia-dgx-superpod-data-center-design-dgx-h100.pdf
+[^c-dgx-dcd]: NVIDIA, "DGX SuperPOD Data Center Design" (415 VAC three-phase preferred, dual rPDUs, 10,200 W) https://docs.nvidia.com/nvidia-dgx-superpod-data-center-design-dgx-h100.pdf
 
 [^c-b200]: NVIDIA, "DGX B200" specification page (about 14.3 kW) https://www.nvidia.com/en-us/data-center/dgx-b200/
 
 [^c-wue]: The Green Grid, "Water Usage Effectiveness (WUE): A Green Grid Data Center Sustainability Metric" (unit L/kWh) https://www.thegreengrid.org/system/files/store/WUE_v1.pdf
 
-[^c-lambda]: Lambda, "GPU Cloud Pricing" (H100 6.16 USD/GPU·hr) https://lambda.ai/pricing
+[^c-lambda]: Lambda, "GPU Cloud Pricing" (H100 1-Click Cluster, 16 GPUs, 2 weeks–1 year: 6.16 USD/GPU·hr) https://lambda.com/pricing
 
 [^c-eia]: U.S. EIA, "Electric Power Monthly" (industrial average retail price of 9.64 cents/kWh, August 2026) https://www.eia.gov/electricity/monthly/update/end-use.php

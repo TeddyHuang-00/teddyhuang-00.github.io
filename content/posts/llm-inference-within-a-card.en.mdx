@@ -317,9 +317,9 @@ This is also why a server never gives one card to one user. If one move can only
 
 A 70B model turns this into a number you can feel. Its parameters are stored in BF16, two bytes each, 140 GB in total[^c-llama3]. For every token, all 140 GB have to be moved from memory to the compute units[^c-nvidia-inference-blog]. 3.35 TB/s divided by 140 GB gives 24 times per second[^c-nvidia-inference-blog].
 
-That is **24 tokens per second**. A hundred-token sentence takes four seconds. And that is the ceiling with one H100 serving only you; in practice it is slower.
+That is **24 tokens per second**. A hundred-token sentence takes four seconds. And that is an idealised ceiling: it assumes one H100 could hold all 140 GB and serve only you. In reality its 80 GB cannot even hold the weights (the next post comes back to this), and in practice it is slower.
 
-Look at it on another scale. One card running flat out for a whole day produces just over two million tokens, roughly one long novel. Twenty-four hours of non-stop moving, and that is the ceiling on output.
+Look at it on another scale. One card running flat out for a whole day produces just over two million tokens, roughly two and a half copies of War and Peace. Twenty-four hours of non-stop moving, and that is the ceiling on output.
 
 A side piece of evidence: if generation were really compute-bound, the GPU would run very hot. Measurements show it drawing only 20% to 40% of its rated power, because the memory is running flat out while the arithmetic units idle[^c-powercap].
 
@@ -574,11 +574,11 @@ The figure below puts the three schemes side by side.
 
 A restaurant takes a booking but does not know how long the party will stay, so it holds the table all evening, and later guests stand and wait.
 
-Early GPU memory was allocated the same way: each conversation was given one contiguous stretch of memory sized for the longest it could possibly get. Three wastes followed: space reserved but never used; conversations that ended short, leaving a long tail unused; and gaps left between allocations of different sizes. Together, only 20% to 30% of the space actually held useful content; put the other way, 60% to 80% of memory was wasted[^c-vllm-blog].
+Early GPU memory was allocated the same way: each conversation was given one contiguous stretch of memory sized for the longest it could possibly get. Three wastes followed: space reserved but never used; conversations that ended short, leaving a long tail unused; and gaps left between allocations of different sizes. Measured on real systems, only 20% to 40% of the space actually held useful content[^c-vllm-paper]; put the other way, 60% to 80% of memory was wasted[^c-vllm-blog].
 
 The fix is to cut the records into fixed-size blocks, each holding 16 tokens' worth[^c-vllm-paper]. Blocks do not have to sit next to each other; a separate table records where each block is. Rent one block at a time; when it fills, rent the next. This is called **PagedAttention**, borrowing the operating system's old trick for managing memory.
 
-The only waste left is the unfilled part of each conversation's last block, measured at **under 4%**[^c-vllm-paper]. Of every ten dollars of memory rent, six used to pay for empty space; now it is under forty cents.
+The only waste left is the unfilled part of each conversation's last block, measured at **under 4%**[^c-vllm-blog]. Of every ten dollars of memory rent, six used to pay for empty space; now it is under forty cents.
 
 The figure below shows this structure.
 
@@ -594,7 +594,7 @@ Sharing blocks brings another benefit. If several conversations start the same w
 
 All this depends on blocks being free to sit anywhere. Without a table, two conversations' records could not point to the same place.
 
-The price is one more table lookup when fetching records, which makes the fetching kernel slightly slower[^c-vllm-blog]. But many more conversations fit at once, so the machine's total output goes up, not down.
+The price is one more table lookup when fetching records, which makes the attention kernel 20% to 26% slower[^c-vllm-paper]. But many more conversations fit at once, so the machine's total output goes up, not down.
 
 ### Cut four: not every layer needs all the earlier text
 
@@ -694,7 +694,7 @@ The smallest part is not a letter.
 
 There are thousands of writing systems in the world, and Chinese alone has tens of thousands of characters. An initial parts list built from characters would itself run to a hundred-odd thousand rows. Instead, a lower-level unit is used: **the byte**. Any text in a computer ends up as a sequence of bytes, and a byte has only 256 possible values[^c-gpt2].
 
-That brings its own trouble. In UTF-8, a Chinese character takes three bytes, so a Chinese character has to be merged three times before it can become one number[^c-hf-tok].
+That brings its own trouble. In UTF-8, a Chinese character takes three bytes, so the three bytes of a Chinese character have to be merged twice before they can become one number[^c-hf-tok].
 
 Punctuation and spaces are parts too. The leading space counts, so " hello" and "hello" are cut differently, and neither can be dropped.
 
@@ -744,7 +744,7 @@ Which to use depends on whether the range is enough. If it is, finer markings ar
 
 Below that is 8 bits, called FP8[^c-fp8]. 8 bits have 256 values in total; split into three fields, both range and precision are tight[^c-fp8]. In practice two splits are used, one giving more bits to the exponent, the other to the mantissa. At inference time weights and per-layer intermediate results use the latter; in training, gradients use the former, because gradients need room for large values.
 
-4 bits go further and drop the fields entirely, treating the value as an integer; this integer storage is called **fixed point**[^c-vllm-quant-formats]. Its range is minus eight to plus seven, sixteen points in all. For sixteen points to represent a value in the tens of thousands, everything depends on a scale multiplied on from outside.
+The most common 4-bit format goes further and drops the fields entirely, treating the value as an integer; this integer storage is called **fixed point**[^c-vllm-quant-formats]. Its range is minus eight to plus seven, sixteen points in all. For sixteen points to represent a value in the tens of thousands, everything depends on a scale multiplied on from outside. (A 4-bit floating-point format, FP4, also exists, with 2 exponent bits and 1 mantissa bit; newer GPUs such as Blackwell support it, and it leans on outside scales just as heavily.)
 
 <Typst filePath="src/assets/images/llm-inference/number-formats.typ" i18n>
   Box widths are drawn to bit count: purple is the sign (plus or minus), blue the exponent (range),
@@ -801,7 +801,7 @@ So two techniques exist specifically to make 4 bits hurt less.
 
 One is GPTQ: quantise one column at a time, and after each column, push that column's error onto the columns not yet quantised, so the error is spread out.
 
-The other is AWQ: first find the most sensitive one percent of channels (columns of numbers), give them finer scales, and compress the rest as usual.
+The other is AWQ: use the size of the activations to find the most important one percent of channels (columns of numbers), scale them up before quantising so their rounding error shrinks relative to their size, and scale the matching activations down by the same factor, so the product is unchanged.
 
 The effect is measurable. A 175-billion-parameter model has a perplexity of 8.34 at 16 bits, and 8.37 after GPTQ compresses it to 4 bits[^c-gptq]. **Perplexity** is the average "surprise" the model feels at the next token, lower being better; a difference of 0.03 is not something a reader would notice.
 
@@ -813,7 +813,7 @@ It is not only the parameters that get compressed. The stored records can use na
 
 This is a separate switch, set independently from weight quantisation, with each side's scales computed separately. At 8 bits, that eight-thousand-token conversation goes from one GiB to half a GiB[^c-vllm-kv]. The same card fits twice as many conversations at once.
 
-The records cannot simply reuse the weights' scales. The two are distributed differently, and forcing one onto the other wastes precision. K and V are even handled separately: K is quantised per channel, V per position.
+The records cannot simply reuse the weights' scales. The two are distributed differently, and forcing one onto the other wastes precision. K and V get separate scales too: in vLLM each has its own, either one per tensor or one per attention head[^c-vllm-kv].
 
 With long conversations and many people chatting at once, this bill is worth more than the weights. **The weights are constant; the records grow.**
 
@@ -964,7 +964,7 @@ Picture an eight-seat minibus with only two passengers. It still runs the whole 
 
 With a large batch, things change. In one step, each token picks its own experts; with enough tokens, all eight get picked one after another. The amount moved rises with the number of experts hit and stops rising once all eight are hit.
 
-Plug in Mixtral's layer count and its two experts per layer. With BF16 weights and ignoring KV reads, one request moves 22.5 GB per step[^c-mixtral]. Once enough requests cover all eight experts, each step moves 90 GB and stops there[^c-mixtral]. Both numbers are derived from these assumptions, not measured (derived in this post).
+Plug in Mixtral's layer count and its two experts per layer. Counting only the expert weights in BF16 (attention and the other weights add about 3 GB more per step, and KV reads are ignored), one request moves 22.5 GB per step[^c-mixtral]. Once enough requests cover all eight experts, the expert weights moved per step reach 90 GB and stop there[^c-mixtral]. Both numbers are derived from these assumptions, not measured (derived in this post).
 
 **Once it stops, the time per step no longer changes, but the number of tokens served keeps rising.** That is the first range worth being in.
 
@@ -972,11 +972,11 @@ Plug in Mixtral's layer count and its two experts per layer. With BF16 weights a
   The router scores all eight experts and keeps the top two, whose outputs are added, weighted by
   score. On the left, only the two orange experts out of eight are picked by the router; the other
   six just take up space this step and are not read. On the right, the orange line: the horizontal
-  axis is the number of requests handled in one step, the vertical axis the weights moved per step.
-  With one request it is 22.5 GB; it climbs to 90 GB and flattens, because all eight experts have
-  been hit (grey dashed line). Further right, the red dashed line is the second knee, after which
-  compute can no longer keep up. The curve's shape is schematic; the two end values are derived in
-  the text.
+  axis is the number of requests handled in one step, the vertical axis the expert weights moved per
+  step. With one request it is 22.5 GB; it climbs to 90 GB and flattens, because all eight experts
+  have been hit (grey dashed line). Further right, the red dashed line is the second knee, after
+  which compute can no longer keep up. The curve's shape is schematic; the two end values are
+  derived in the text.
 </Typst>
 
 A dense model has no such plateau. Its moving cost is spread from the very first request, and the curve climbs steadily until it hits the compute limit.
@@ -1057,7 +1057,7 @@ MoE separates "how much one step computes" from "how much is stored in total", w
 
 As soon as the total parameters exceed one card's capacity, or the requests to serve exceed one card's bandwidth, the work has to be spread over several cards. The first cost of spreading is not compute; **it is communication**. Data has to travel between cards, and the wires between cards are much slower than the memory inside one.
 
-That is all that can be done inside one card. From here on, the question changes from **"how fast can it compute"** to **"can we afford to move it"**: memory moves 3.35 TB per second, the direct link between cards 900 GB/s per card[^c-h100-ds], so the same bytes take three and a half times as long over that link.
+That is all that can be done inside one card. From here on, the question changes from **"how fast can it compute"** to **"can we afford to move it"**: memory moves 3.35 TB per second, the direct link between cards 900 GB/s per card counting both directions, 450 GB/s each way[^c-h100-ds], so the same bytes take more than seven times as long over that link.
 
 ## Appendix: glossary
 
@@ -1120,7 +1120,7 @@ The next post, "[Beyond One GPU: From NVLink to the Power Grid](../llm-inference
 
 [^c-nvidia-inference-blog]: NVIDIA Technical Blog, "Mastering LLM Techniques: Inference Optimization" (prefill is parallel, decode is memory-bound) https://developer.nvidia.com/blog/mastering-llm-techniques-inference-optimization
 
-[^c-powercap]: "Power Capping and Clock Locking for LLM Decode" measurements (decode draws only 137–300 W on a 700 W H200; clock locking recovers up to 32% of energy), arXiv:2605.11999 https://arxiv.org/html/2605.11999v1
+[^c-powercap]: "The Illusion of Power Capping in LLM Decode: A Phase-Aware Energy Characterisation Across Attention Architectures" (decode draws only 137–300 W on a 700 W H200; clock locking recovers up to 32% of energy), arXiv:2605.11999 https://arxiv.org/html/2605.11999v1
 
 [^c-hopper-wp]: NVIDIA, "NVIDIA Hopper Architecture In-Depth" whitepaper (SM, 256 KB combined L1/SMEM, 228 KB, 50 MB L2) https://www.hpctech.co.jp/assets/images/info/catalog/pdf/gtc22-whitepaper-hopper_v1.02.pdf
 
@@ -1130,7 +1130,7 @@ The next post, "[Beyond One GPU: From NVLink to the Power Grid](../llm-inference
 
 [^c-dsv2]: DeepSeek-AI, "DeepSeek-V2: A Strong, Economical, and Efficient Mixture-of-Experts Language Model", 2024, arXiv:2405.04434 https://arxiv.org/abs/2405.04434
 
-[^c-vllm-blog]: vLLM Blog, "vLLM: Easy, Fast, and Cheap LLM Serving with PagedAttention" (2023-06-20; basis for the 24× / 3.5× figures) https://blog.vllm.ai/2023/06/20/vllm.html
+[^c-vllm-blog]: vLLM Blog, "vLLM: Easy, Fast, and Cheap LLM Serving with PagedAttention" (2023-06-20; 60–80% memory waste in earlier systems, under 4% with PagedAttention) https://blog.vllm.ai/2023/06/20/vllm.html
 
 [^c-vllm-paper]: Kwon et al., "Efficient Memory Management for Large Language Model Serving with PagedAttention", SOSP 2023, arXiv:2309.06180 https://arxiv.org/abs/2309.06180
 

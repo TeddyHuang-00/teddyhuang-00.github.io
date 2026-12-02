@@ -113,7 +113,7 @@ TP 恰好补上了 PP 的短板：**同一个请求，八张卡同时在算**，
   步，把这四块总和传遍所有卡。下面的环是其中任意一步：四张卡同时各传一块给下一张。
 </Typst>
 
-环算法妙在**所有的线同时都在用**，没有哪张卡成为瓶颈。算下来，$N$ 张卡、每张手里 $S$ 字节，每张卡一共要发出 $2(N-1)S/N$ 字节[^c-nccl-blog]。卡数一多，这个数就接近 $2S$：**对一次账，差不多等于把自己手里的数据搬两遍**，而且不会因为卡多而减少。
+环算法妙在**所有的线同时都在用**，没有哪张卡成为瓶颈。算下来，$N$ 张卡、每张手里 $S$ 字节，每张卡一共要发出 $2(N-1)S/N$ 字节。卡数一多，这个数就接近 $2S$：**对一次账，差不多等于把自己手里的数据搬两遍**，而且不会因为卡多而减少。
 
 现在可以算一笔具体的账了。还是那段 4096 token 的 prompt，每次 all-reduce 的消息是 4096 × 8192 × 2 字节，即 64 MiB。8 张卡时，每张卡要发出它的 1.75 倍，也就是 112 MiB；每层两次，80 层一共约 **19 GB**。
 
@@ -263,7 +263,7 @@ NVIDIA 的集合通信库 NCCL 在 2019 年的 2.4 版里给出了办法：**双
   整体平移一号，角色正好互换。每棵树承担一半数据；中间节点要收、要加、还要往上转发，叶子只收发自己那一份。所以每张卡的收发量和环相当，轮数却只有对数级。
 </Typst>
 
-树也有短处：它对拓扑很敏感，一跨过顶层交换机，带宽就会掉。所以 NCCL 并不是二选一，而是**在运行时按消息大小和拓扑来挑**：大消息用环，规模大、消息小时用树[^c-nccl-blog]。
+树也有短处：它对拓扑很敏感，一跨过顶层交换机，带宽就会掉。所以 NCCL 并不死守一种：树主要用在规模大、消息小的场合，**一旦环能跑出更高的带宽，就自动切回环**[^c-nccl-blog]。
 
 到了这一步，训练集群已经能做到上万张卡。下一个变化，来自模型本身。
 
@@ -305,7 +305,7 @@ DeepSeek-V3 的报告给出了一个直观的代价：跨机器做 EP 时，通�
 
 难点在注意力：每一段都要看前面所有段的 K 和 V。Ring Attention 让各张卡的 KV 沿着环轮转，边转边算，把传输藏进计算里[^c-ring-attn]；DeepSpeed-Ulysses 则用 all-to-all 在「按序列切」和「按注意力头切」之间来回切换[^c-ulysses]。
 
-**CP 只对 prefill 有用。**decode 每步只有 1 个 token，序列这一维上没什么可切的。
+**CP 主要帮的是 prefill。**decode 每步只有 1 个新 token，序列这一维上没有计算可切；能切的只剩它要读的 KV 缓存，按长度摊到几张卡上，只在上下文极长时才划算。
 
 ### 推理独有的流量：把 prefill 和 decode 分开
 
@@ -347,9 +347,9 @@ DeepSeek-V3 的报告给出了一个直观的代价：跨机器做 EP 时，通�
 
 2024 年发布的 GB200 NVL72，把 72 张 Blackwell GPU 装进一个机柜，用 NVLink 连成一个域，整个域的带宽是 130 TB/s[^c-gb200]。
 
-它的做法和 8 卡机一样，只是规模更大：机柜里有 9 个 NVLink 交换托盘、18 颗交换芯片，每颗芯片 144 个 100 GB/s 的端口；每张 GPU 有 18 条链路，分别接到这 18 颗芯片上[^x-net-nvl72blog]。每张卡是 18 × 100 GB/s = 1.8 TB/s，72 张卡合起来约 130 TB/s[^c-nvlink]。
+它的做法和 8 卡机一样，只是规模更大：机柜里有 9 个 NVLink 交换托盘，每个托盘 2 颗交换芯片、144 个 100 GB/s 的端口，摊到每颗芯片是 72 个；每张 GPU 有 18 条链路，分别接到这 18 颗芯片上[^x-net-nvl72blog]。每张卡是 18 × 100 GB/s = 1.8 TB/s，72 张卡合起来约 130 TB/s[^c-nvlink]。
 
-端口的账也对得上，而且能看出域为什么不能无限做大：72 张卡 × 18 条链路 = 1296 条，正好用掉 18 颗芯片 2592 个端口的一半，另一半用来让芯片彼此相连。想把域再做大，要么加芯片，要么减少每张卡的链路数，而**少一条链路，每张卡的带宽就少一截**。
+端口的账也对得上，而且能看出域为什么不能无限做大：72 张卡 × 18 条链路 = 1296 条，正好等于 9 个托盘 × 144 = 1296 个端口，一个不剩。想把域再做大，要么加芯片，要么减少每张卡的链路数，而**少一条链路，每张卡的带宽就少一截**。
 
 有了 72 张卡的域，TP 和 EP 的上限一下子从 8 跳到了 72。一个 671B 的模型在 BF16 下是 1.34 TB，切到 72 张卡上，每张 18.6 GB，整个模型落在一个域里，最贵的那两种对账都不必出机柜。
 
@@ -405,7 +405,7 @@ DeepSeek-V3 的报告给出了一个直观的代价：跨机器做 EP 时，通�
   dB。橙色标出电光转换发生的位置。
 </Typst>
 
-按 NVIDIA 的说法，电信号一路上的损耗从 22 dB 降到约 4 dB（dB 是对数单位，每 3 dB 信号功率减半）[^x-opt-nvcpo]，省下来的均衡和驱动电路，换来 3.5 倍的能效和少 4 倍的激光器[^x-opt-nvpr]。它的 Quantum-X 交换机有 144 个 800G 端口，采用液冷，计划 2026 年上半年上市；以太网的 Spectrum-X 排在下半年[^x-opt-nvcpo][^x-opt-nvpr]。Broadcom 的 Bailly 则是 51.2 Tbps、128 个 400G 端口，光互连功耗降低 70%[^x-opt-bailly]。
+按 NVIDIA 的说法，电信号一路上的损耗从 22 dB 降到约 4 dB（dB 是对数单位，每 3 dB 信号功率减半）[^x-opt-nvcpo]，省下来的均衡和驱动电路，换来 3.5 倍的能效和少 4 倍的激光器[^x-opt-nvpr]。它的 Quantum-X 交换机有 144 个 800G 端口，采用液冷；NVIDIA 在 2025 年 8 月给出的时间表是 2026 年初上市，以太网的 Spectrum-X 排在 2026 年下半年[^x-opt-nvcpo][^x-opt-nvpr]。Broadcom 的 Bailly 则是 51.2 Tbps、128 个 400G 端口，光互连功耗降低 70%[^x-opt-bailly]。
 
 代价是结构性的。**散热**：光引擎紧挨着上千瓦的芯片，只能一起液冷。**维护**：激光器是最容易坏的部件，所以各家都把它做成外置、可插拔的激光模块[^x-opt-nvcpo2][^x-opt-bailly]；可光引擎本身和芯片封在一起，坏了就得换整块板。**标准**：可插拔模块有多家供货，CPO 的封装却是各家自己的。
 
@@ -443,7 +443,7 @@ Google 自研的 AI 芯片 TPU 用得更彻底。TPU v4 的 4096 颗芯片分成
 | DGX B200    | 8      | 约 14.3 kW[^c-b200]     | 整机最大     |
 | GB200 NVL72 | 72     | 264 kW[^c-superpod]     | 机柜装机容量 |
 
-摊到每张卡上，NVL72 只比 DGX H100 多五成左右。**密度猛涨，主要不是因为芯片更烫，而是一个机柜里塞进了九倍的卡**，原本分散在九台机器上的电和热，现在都集中到了一处。
+摊到每张卡上，NVL72 的装机容量是 3.7 kW，约为 DGX H100（1.3 kW）的三倍；按机柜算，却足足涨了 26 倍。**涨得更多的那一截，不是因为芯片更烫，而是一个机柜里塞进了九倍的卡**，原本分散在九台机器上的电和热，现在都集中到了一处。
 
 再看机房这一边。Uptime Institute 2024 年的调查显示，机柜的平均功率还不到 8 kW，大多数机房里没有一个机柜超过 30 kW[^c-uptime]。
 
@@ -458,7 +458,7 @@ Google 自研的 AI 芯片 TPU 用得更彻底。TPU v4 的 4096 颗芯片分成
 
 风冷的上限不在总功率，而在**单位体积里要带走多少热**。同样的体积、同样的温差，水能带走的热量是空气的三千多倍。把 264 kW 换算成风量：进出风温差按 10 度算，每秒得吹过约 22 立方米的空气，落到一个机柜的迎风面上，就是每秒十几米的风速，风机的耗电和噪音都受不了。
 
-按经验，**单个机柜 20 到 30 kW 是风冷的上限**[^c-dgx-dcd]，再往上就得换成液体。主流做法是**冷板**：把金属冷板压在 GPU、CPU 上，冷却液在管路里循环，把热量带出机房。更激进的是**浸没**，把整台服务器泡进绝缘液体里。GB200 NVL72 走的是冷板路线[^c-gb200]。
+业内的经验值是，**单个机柜 20 到 30 kW 是风冷的上限**，再往上就得换成液体。主流做法是**冷板**：把金属冷板压在 GPU、CPU 上，冷却液在管路里循环，把热量带出机房。更激进的是**浸没**，把整台服务器泡进绝缘液体里。GB200 NVL72 走的是冷板路线[^c-gb200]。
 
 冷板也不是全液冷：光模块、网卡和电源还是靠风扇，机房里仍得留一部分空调能力。
 
@@ -472,7 +472,7 @@ Google 自研的 AI 芯片 TPU 用得更彻底。TPU v4 的 4096 颗芯片分成
   防单个电源模块失效。
 </Typst>
 
-功率一大，电流就大，线就得粗。同样的功率，电压提高一倍，电流减半，线路上的发热只剩四分之一。264 kW 用 208 V 单相电要约 1270 安培，用 415 V 三相电只要约 370 安培。这就是 NVIDIA 要求高密度部署用 415 V 三相电的原因[^c-dgx-dcd]。
+功率一大，电流就大，线就得粗。同样的功率，电压提高一倍，电流减半，线路上的发热只剩四分之一。264 kW 用 208 V 单相电要约 1270 安培，用 415 V 三相电只要约 370 安培。这就是 NVIDIA 把 415 V 三相电列为高密度部署首选的原因[^c-dgx-dcd]。
 
 冗余也是分层做的：柴油发电机兜住电网停电，UPS 撑到发电机启动；A、B 两路配电，防止一路出故障就全停；服务器里 6 个电源按 4+2 配置，坏两个也能满载运行[^c-dgx-h100-ug]。**少了哪一层，就有一类故障会直接导致停机。**
 
@@ -508,9 +508,9 @@ Llama 3 405B 的训练用了 16,384 张 GPU，54 天里发生了 419 次计划�
 
 ### 一个可以自己复算的例子
 
-取 Lambda 公开的 H100 租价，每卡每小时 6.16 美元[^c-lambda]。8 张卡一组，每小时 49.28 美元。
+取 Lambda 公开的 H100 集群租价（16 卡 1-Click Cluster，租期 2 周到 1 年），每卡每小时 6.16 美元[^c-lambda]。8 张卡一组，每小时 49.28 美元。
 
-再算电费：DGX H100 的平均功率是 10.2 kW，每卡 1.275 kW[^c-dgx-dcd]；电价取美国工业平均每度 9.64 美分[^c-eia]；PUE 取 1.2。8 张卡每小时的电费是 1.275 × 8 × 0.0964 × 1.2 ≈ 1.18 美元。
+再算电费：DGX H100 按满载的 10.2 kW 最大功率算，每卡 1.275 kW[^c-dgx-h100-ug]；电价取美国工业平均每度 9.64 美分[^c-eia]；PUE 取 1.2。8 张卡每小时的电费是 1.275 × 8 × 0.0964 × 1.2 ≈ 1.18 美元。
 
 合计每小时 50.46 美元，**电费只占 2.3%**。
 
@@ -532,7 +532,7 @@ Llama 3 405B 的训练用了 16,384 张 GPU，54 天里发生了 419 次计划�
 
 ### 电费不是主角，吞吐才是
 
-把 PUE 从 1.2 恶化到 1.56，单位成本只从 7.0 涨到 7.06 美元，**不到 1%**。反过来，吞吐提高 20%，单位成本就从 7.0 降到 5.83 美元，**降了 17%**。
+把 PUE 从 1.2 恶化到 1.56，单位成本只从 7.0 涨到 7.06 美元，**不到 1%**。反过来，吞吐提高 20%，单位成本就从 7.0 降到 5.84 美元，**降了 17%**。
 
 道理很简单：GPU 按小时收钱，这一小时里它生成 500 个还是 4000 个 token，租金都一样。**吞吐是分母，也是唯一能靠软件改变的量**。上一篇讲的批处理、KV 管理、量化，这一篇讲的并行切分和互联，最后都体现在这个分母上。
 
@@ -560,7 +560,7 @@ Llama 3 405B 的训练用了 16,384 张 GPU，54 天里发生了 419 次计划�
 | 张量并行              | TP, tensor parallelism                | 每一层都切，每张卡拿一列；单个请求真的变快，代价是每层两次 all-reduce，只能留在 NVLink 域里。 |
 | 数据并行              | DP, data parallelism                  | 复制多份完整模型，各自服务一批请求；推理时几乎不用通信，代价是权重存多份。                    |
 | 专家并行              | EP, expert parallelism                | 把 MoE 的专家分到不同的卡上；每个 MoE 层两次 all-to-all，流量随 batch 涨、分布不均。          |
-| 上下文并行            | CP, context parallelism               | 把一段长序列切到几张卡上；只对长 prompt 的 prefill 有用。                                     |
+| 上下文并行            | CP, context parallelism               | 把一段长序列切到几张卡上；主要用于长 prompt 的 prefill。                                      |
 | 全归约                | all-reduce                            | 把每张卡手里的一份加起来，再让每张卡都拿到总和；环算法下每张卡发出约 $2(N-1)S/N$ 字节。       |
 | 归约散射              | reduce-scatter                        | all-reduce 的前半段：边传边加，每张卡凑齐一块的总和。                                         |
 | 全收集                | all-gather                            | all-reduce 的后半段：把各自凑齐的那块传遍所有卡。                                             |
@@ -600,7 +600,7 @@ Llama 3 405B 的训练用了 16,384 张 GPU，54 天里发生了 419 次计划�
 
 [^c-baidu-ring]: HPCwire, "HPC Technique Propels Deep Learning at Scale", 2017-02-21（百度 SVAIL 把 ring all-reduce 引入深度学习训练） https://www.hpcwire.com/aiwire/2017/02/21/hpc-technique-propels-deep-learning-scale/
 
-[^c-nccl-blog]: NVIDIA Technical Blog, "Massively Scale Your Deep Learning Training with NCCL 2.4"（ring 每卡 2(N-1)S/N、双二叉树、24k 卡 180 倍） https://developer.nvidia.com/blog/massively-scale-deep-learning-training-nccl-2-4/
+[^c-nccl-blog]: NVIDIA Technical Blog, "Massively Scale Your Deep Learning Training with NCCL 2.4"（双二叉树、24k 卡 180 倍、自动切回环） https://developer.nvidia.com/blog/massively-scale-deep-learning-training-nccl-2-4/
 
 [^c-gpu-interconnect]: Li et al., "Evaluating Modern GPU Interconnect: PCIe, NVLink, NV-SLI, NVSwitch and GPUDirect", IEEE TPDS 2020, arXiv:1903.04611（P100/V100 DGX-1 的 hybrid cube-mesh、DGX-2 的 16 卡 NVSwitch） https://arxiv.org/abs/1903.04611
 
@@ -664,12 +664,12 @@ Llama 3 405B 的训练用了 16,384 张 GPU，54 天里发生了 419 次计划�
 
 [^c-dgx-h100-ug]: NVIDIA, "NVIDIA DGX H100 User Guide"（整机 10.2 kW、6 个 3.3 kW 电源 4+2 冗余） https://docs.nvidia.com/dgx/dgxh100-user-guide/introduction-to-dgxh100.html
 
-[^c-dgx-dcd]: NVIDIA, "DGX SuperPOD Data Center Design"（415 VAC 三相、双路 rPDU、10,200 W、风冷经验上限） https://docs.nvidia.com/nvidia-dgx-superpod-data-center-design-dgx-h100.pdf
+[^c-dgx-dcd]: NVIDIA, "DGX SuperPOD Data Center Design"（首选 415 VAC 三相、双路 rPDU、10,200 W） https://docs.nvidia.com/nvidia-dgx-superpod-data-center-design-dgx-h100.pdf
 
 [^c-b200]: NVIDIA, "DGX B200" 规格页（约 14.3 kW） https://www.nvidia.com/en-us/data-center/dgx-b200/
 
 [^c-wue]: The Green Grid, "Water Usage Effectiveness (WUE): A Green Grid Data Center Sustainability Metric"（单位 L/kWh） https://www.thegreengrid.org/system/files/store/WUE_v1.pdf
 
-[^c-lambda]: Lambda, "GPU Cloud Pricing"（H100 6.16 美元/GPU·hr） https://lambda.ai/pricing
+[^c-lambda]: Lambda, "GPU Cloud Pricing"（H100 1-Click Cluster，16 卡、租期 2 周至 1 年：6.16 美元/GPU·hr） https://lambda.com/pricing
 
 [^c-eia]: U.S. EIA, "Electric Power Monthly"（2026 年 8 月工业平均零售电价 9.64 美分/kWh） https://www.eia.gov/electricity/monthly/update/end-use.php
