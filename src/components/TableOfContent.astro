@@ -1,5 +1,6 @@
 ---
 import type { MarkdownHeading } from "astro";
+import { Icon } from "astro-icon/components";
 
 import { getLangFromUrl, getTranslations } from "@/i18n/utils";
 
@@ -17,62 +18,149 @@ const filteredHeadings = headings.filter(
 
 const locale = getLangFromUrl(Astro.url);
 const localeString = getTranslations(locale);
+
+// Each entry remembers the top-level section it belongs to, so the side rail
+// can fold every section except the one being read
+let section = "";
+const sections = filteredHeadings.map((heading) => {
+  if (heading.depth === 2) section = heading.slug;
+  return section || heading.slug;
+});
+
+const indent = (depth: number) => ({
+  "pl-3": depth === 2,
+  "pl-6": depth === 3,
+  "pl-9": depth === 4,
+});
+const label = localeString("nav.table-of-contents");
 ---
 
 {filteredHeadings.length > 0 && (
-  <aside class="relative list-none xl:sticky xl:top-1/4 xl:-mx-6 xl:h-0 xl:w-full">
-    <div class="border-border hidden max-h-[50vh] w-fit max-w-[calc(50vw-400px)] overflow-y-auto rounded-md border px-2 py-2 xl:block xl:-translate-x-full">
-      <h2 class="font-semibold">{localeString("nav.table-of-contents")}</h2>
-
-      <nav>
-        {filteredHeadings.map((heading) => (
-          <li
-            class:list={[
-              {
-                "pl-0": heading.depth === 2,
-                "pl-4": heading.depth === 3,
-                "pl-8": heading.depth === 4,
-              },
-            ]}
-          >
+  <aside class="relative xl:sticky xl:top-24 xl:-mx-8 xl:h-0 xl:w-full" data-pagefind-ignore>
+    {/* Wide screens: quiet rail in the left margin */}
+    <nav
+      aria-label={label}
+      class="hidden w-56 max-w-[calc(50vw-26rem)] xl:block xl:-translate-x-full"
+    >
+      <p class="mb-3 text-xs tracking-wider uppercase opacity-60">{label}</p>
+      <ol
+        data-toc
+        class="border-foreground/15 max-h-[calc(100vh-10rem)] overflow-y-auto overscroll-contain border-l text-sm"
+      >
+        {filteredHeadings.map((heading, index) => (
+          <li data-section={sections[index]} data-sub={heading.depth > 2 ? "" : undefined}>
             <a
               href={`#${heading.slug}`}
-              class="text-foreground hover:text-accent block py-1 text-sm"
+              data-toc-link={heading.slug}
+              class:list={[
+                "-ml-px block border-l-2 border-transparent py-1 pr-2 leading-snug opacity-65",
+                "hover:opacity-100 data-in-section:opacity-100 data-active:border-accent data-active:text-accent data-active:opacity-100",
+                indent(heading.depth),
+              ]}
             >
               {heading.text}
             </a>
           </li>
         ))}
-      </nav>
-    </div>
+      </ol>
+    </nav>
 
-    <details class="border-border rounded-md border px-4 py-2 xl:hidden">
-      <summary class="flex cursor-pointer items-center justify-between font-semibold">
-        {localeString("nav.table-of-contents")}
-        <span class="text-foreground text-sm">▾</span>
+    {/* Narrow screens: one quiet line that folds open */}
+    <details class="group border-foreground/15 mt-6 border-y xl:hidden">
+      <summary class="flex cursor-pointer list-none items-center justify-between py-3 text-sm [&::-webkit-details-marker]:hidden">
+        <span>
+          <span class="font-semibold">{label}</span>
+          <span class="ms-2 tabular-nums opacity-60">{filteredHeadings.length}</span>
+        </span>
+        <Icon
+          name="tabler:chevron-down"
+          aria-hidden="true"
+          class="size-4 opacity-60 transition-transform group-open:rotate-180"
+        />
       </summary>
-      <nav>
-        <ul class="pl-6">
-          {filteredHeadings.map((heading) => (
-            <li
+      <ol class="border-foreground/15 mb-4 border-l text-sm">
+        {filteredHeadings.map((heading) => (
+          <li>
+            <a
+              href={`#${heading.slug}`}
               class:list={[
-                {
-                  "pl-0": heading.depth === 2,
-                  "pl-4": heading.depth === 3,
-                  "pl-8": heading.depth === 4,
-                },
+                "-ml-px block border-l-2 border-transparent py-1 opacity-75 hover:border-accent hover:text-accent hover:opacity-100",
+                indent(heading.depth),
               ]}
             >
-              <a
-                href={`#${heading.slug}`}
-                class="text-foreground hover:text-accent block py-1 text-sm"
-              >
-                {heading.text}
-              </a>
-            </li>
-          ))}
-        </ul>
-      </nav>
+              {heading.text}
+            </a>
+          </li>
+        ))}
+      </ol>
     </details>
   </aside>
 )}
+
+<script>
+  /* Mark the section being read in the side rail */
+  let controller: AbortController | undefined;
+
+  type Rail = { list: HTMLElement; links: Map<string, HTMLAnchorElement> };
+
+  /** Highlight one entry, its parent section, and unfold only that section */
+  function highlight({ list, links }: Rail, id: string) {
+    const active = links.get(id);
+    const section = active?.parentElement?.dataset.section;
+    for (const [slug, link] of links) {
+      link.toggleAttribute("data-active", slug === id);
+      link.toggleAttribute("data-in-section", slug === section && slug !== id);
+    }
+    for (const item of list.querySelectorAll<HTMLElement>("[data-sub]")) {
+      item.hidden = item.dataset.section !== section;
+    }
+    if (!active) return;
+    // Keep the active entry in view inside the rail, without moving the page
+    const top = active.offsetTop - list.offsetTop;
+    if (top < list.scrollTop || top > list.scrollTop + list.clientHeight - active.offsetHeight) {
+      list.scrollTo({ top: top - list.clientHeight / 3, behavior: "smooth" });
+    }
+  }
+
+  /** The last heading above the upper third of the viewport */
+  function currentHeading(headings: HTMLElement[]) {
+    const line = window.innerHeight / 3;
+    let current = headings[0];
+    for (const h of headings) {
+      if (h.getBoundingClientRect().top > line) break;
+      current = h;
+    }
+    return current.id;
+  }
+
+  function trackActiveHeading() {
+    controller?.abort();
+    const list = document.querySelector<HTMLElement>("[data-toc]");
+    if (!list) return;
+    const anchors = list.querySelectorAll<HTMLAnchorElement>("[data-toc-link]");
+    const rail: Rail = { list, links: new Map([...anchors].map((a) => [a.dataset.tocLink!, a])) };
+    const headings = [...rail.links.keys()]
+      .map((id) => document.querySelector<HTMLElement>(`[id="${CSS.escape(id)}"]`))
+      .filter((el): el is HTMLElement => el !== null);
+    if (headings.length === 0) return;
+
+    // Scroll events, not IntersectionObserver: a jump across many headings must still update
+    let activeId = "";
+    let queued = false;
+    const update = () => {
+      queued = false;
+      const id = currentHeading(headings);
+      if (id !== activeId) highlight(rail, (activeId = id));
+    };
+    const schedule = () => {
+      if (!queued) queued = Boolean(requestAnimationFrame(update));
+    };
+    controller = new AbortController();
+    const options = { passive: true, signal: controller.signal };
+    window.addEventListener("scroll", schedule, options);
+    window.addEventListener("resize", schedule, options);
+    update();
+  }
+
+  document.addEventListener("astro:page-load", trackActiveHeading);
+</script>
