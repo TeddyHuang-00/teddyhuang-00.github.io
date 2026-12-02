@@ -127,7 +127,7 @@
     stroke: (paint: palette.red, thickness: 1.6pt),
   )
   content((dx + 0.25, ry - 0.6), anchor: "north-west", t(
-    tr[离算力上限\ 差约 300 倍][≈ 300× below\ the roof],
+    tr[离算力上限\ 差约 300 倍][$approx 300 times$ below\ the roof],
     size: 14pt,
     fill: palette.red,
   ))

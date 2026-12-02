@@ -42,12 +42,12 @@
     let top = 0
     content((x0 + pw / 2, top + 1.05), t(names.at(k), size: 16pt))
     content((left - 0.25, top - gw / 2), anchor: "east", t(
-      [Q],
+      [$Q$],
       size: 13pt,
       fill: palette.subtext0,
     ))
     content((left + gw / 2, top + 0.3), t(
-      [K],
+      [$K$],
       size: 13pt,
       fill: palette.subtext0,
     ))

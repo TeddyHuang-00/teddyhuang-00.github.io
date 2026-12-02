@@ -29,7 +29,7 @@
     let h = vals.len() * cell
     for (i, v) in vals.enumerate() {
       content((x + cell / 2, y + h / 2 - (i + 0.5) * cell), t(
-        [#v],
+        [$#v$],
         size: nsz,
         fill: col,
       ))
@@ -87,7 +87,7 @@
       stroke: none,
     )
     for (i, v) in c.enumerate() {
-      content((x + cell / 2, y1 + cell - i * cell), t([#v], size: nsz))
+      content((x + cell / 2, y1 + cell - i * cell), t([$#v$], size: nsz))
     }
   }
   op(sx.at(1) - 0.5, y1, sym.times)
@@ -102,7 +102,7 @@
     )
   }
   vec(ix, y1, input)
-  op(sx.at(2) - 0.5, y1, [=])
+  op(sx.at(2) - 0.5, y1, [$=$])
   vec(ixs.at(2), y1, out, col: palette.green)
 
   // ---- bottom: column by column
@@ -123,16 +123,16 @@
       stroke: none,
     )
     vec(x + 1.2, y2, cols.at(j))
-    op(x + 1.2 + cell + 0.4, y2, [=])
+    op(x + 1.2 + cell + 0.4, y2, [$=$])
     vec(x + 1.2 + cell + 0.8, y2, sc, col: if m == 0 { palette.overlay1 } else {
       tint.at(j)
     })
     let nx = x + 1.2 + 2 * cell + 0.8
     if j < 2 {
-      op(nx + 0.45, y2, [+])
+      op(nx + 0.45, y2, [$+$])
     }
     x = nx + 0.9
   }
-  op(x - 0.45 + 0.45, y2, [=])
+  op(x - 0.45 + 0.45, y2, [$=$])
   vec(x + 0.4, y2, out, col: palette.green)
 })

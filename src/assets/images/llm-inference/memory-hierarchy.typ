@@ -24,7 +24,7 @@
     tr[L2 缓存][L2 cache],
     tr[显存 HBM][HBM],
   )
-  let caps = ([256 KB], [228 KB], [50 MB], [80 GB])
+  let caps = ([256 KiB], [228 KiB], [50 MB], [80 GB])
   let scopes = (
     tr[每个 SM][per SM],
     tr[每个 SM][per SM],

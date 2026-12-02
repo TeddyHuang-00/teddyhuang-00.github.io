@@ -45,8 +45,8 @@
     tr[共封装光学 CPO][Co-packaged optics (CPO)],
   )
   let notes = (
-    tr[电信号要走过整块板：约 22 dB 损耗][Electrical path crosses the board: ≈ 22 dB],
-    tr[电信号只走几厘米：约 4 dB 损耗][Electrical path is a few cm: ≈ 4 dB],
+    tr[电信号要走过整块板：约 22 dB 损耗][Electrical path crosses the board: $approx 22$ dB],
+    tr[电信号只走几厘米：约 4 dB 损耗][Electrical path is a few cm: $approx 4$ dB],
   )
   let fp = tw(tr[前面板][front panel], size: 12pt)
   let pw = calc.max(
@@ -105,7 +105,7 @@
     fill: palette.subtext0,
   ))
   content((pw / 2, -0.25), anchor: "north", t(
-    tr[电信号要走过整块板：约 22 dB 损耗][Electrical path crosses the board: ≈ 22 dB],
+    tr[电信号要走过整块板：约 22 dB 损耗][Electrical path crosses the board: $approx 22$ dB],
     size: 13pt,
     fill: palette.red,
   ))
@@ -163,7 +163,7 @@
     fill: palette.subtext0,
   ))
   content((ox + pw / 2, -0.25), anchor: "north", t(
-    tr[电信号只走几厘米：约 4 dB 损耗][Electrical path is a few cm: ≈ 4 dB],
+    tr[电信号只走几厘米：约 4 dB 损耗][Electrical path is a few cm: $approx 4$ dB],
     size: 13pt,
     fill: palette.green.darken(10%),
   ))

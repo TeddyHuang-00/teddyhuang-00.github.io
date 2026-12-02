@@ -126,7 +126,7 @@
   // label under the shared block
   let (sx, sy) = pos(3)
   content((sx + bw + 0.3, sy), anchor: "west", t(
-    tr[A、B 开头相同\ 共用这一格\ 引用计数 = 2][A and B share\ the same prefix\ refcount = 2],
+    tr[A、B 开头相同\ 共用这一格\ 引用计数 $= 2$][A and B share\ the same prefix\ refcount $= 2$],
     size: 13pt,
     fill: shared,
   ))

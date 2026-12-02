@@ -37,7 +37,7 @@
     (
       tr[整张表一个刻度][One scale for the whole tensor],
       n,
-      tr[约 4 位][≈ 4 bits],
+      tr[约 4 位][$approx 4$ bits],
       tr[大数把刻度撑开，\ 小数挤进同一格][outliers stretch the scale,\ small values collapse],
     ),
     (

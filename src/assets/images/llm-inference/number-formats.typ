@@ -30,7 +30,7 @@
   // name, sign bits, exponent bits, mantissa bits, max value
   let rows = (
     ([FP16], 1, 5, 10, [65504]),
-    ([BF16], 1, 8, 7, tr[约 3.4×10#super[38]][≈ 3.4×10#super[38]]),
+    ([BF16], 1, 8, 7, tr[约 $3.4 times 10^38$][$approx 3.4 times 10^38$]),
     ([FP8（E4M3）], 1, 4, 3, [448]),
     ([INT4], 0, 4, 0, tr[7（范围 −8 到 7）][7 (range −8 to 7)]),
   )

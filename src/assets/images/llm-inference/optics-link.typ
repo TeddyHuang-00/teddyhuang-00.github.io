@@ -37,9 +37,9 @@
   let elec = tr[电][electrical]
   let tx-box = tr[激光\ 调制][laser +\ modulator]
   let rx-box = tr[光电\ 探测][photo-\ detector]
-  let module = tr[光模块 约 16 W][module ≈ 16 W]
+  let module = tr[光模块 约 16 W][module $approx 16$ W]
   let fiber = tr[光纤 500 m][500 m of fiber]
-  let fiber-note = tr[每米约 5 ns，\ 几乎不耗电][≈ 5 ns per meter,\ almost no power]
+  let fiber-note = tr[每米约 5 ns，\ 几乎不耗电][$approx 5$ ns per meter,\ almost no power]
 
   let wc = bwidth(chip)
   let wd = bwidth([DSP])
@@ -121,7 +121,7 @@
 
   // headline numbers
   content(((f0 + f1) / 2, h / 2 + 1.5), anchor: "south", t(
-    tr[800G DR8：8 路 100G，每传 1 bit 约 20 pJ][800G DR8: 8 lanes of 100G, ≈ 20 pJ per bit],
+    tr[800G DR8：8 路 100G，每传 1 bit 约 20 pJ][800G DR8: 8 lanes of 100G, $approx 20$ pJ per bit],
     size: 14pt,
   ))
 })

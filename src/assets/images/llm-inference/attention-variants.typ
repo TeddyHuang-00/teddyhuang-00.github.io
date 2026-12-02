@@ -6,9 +6,9 @@
 
 // Eight query heads on top; below them, what each scheme keeps per token.
 // MHA: one K/V set per head. GQA: four heads share a set. MLA: one compressed
-// latent for all heads, expanded back per head at use time.
+// latent for all heads, consumed through head-specific projections.
 // The MHA/GQA numbers are Llama 3 8B; the MLA number is DeepSeek-V3.
-#context cetz.canvas({
+#let draw-variants(with-mqa: false) = context cetz.canvas({
   import cetz.draw: *
 
   set-style(stroke: (
@@ -47,6 +47,15 @@
       "latent",
     ),
   )
+  if with-mqa {
+    panels.insert(2, (
+      [MQA],
+      tr[所有头共用一套][one set for all heads],
+      tr[每词元 $16$ KiB][16 KiB per token],
+      tr[Llama 3 8B 若全部共享][Llama 3 8B, if fully shared],
+      "all-shared",
+    ))
+  }
   // panels sit far enough apart that their widest label never touches the next
   let widest = calc.max(..panels.map(((n, s, b, m, k)) => calc.max(
     tw(s, size: 13pt),
@@ -57,7 +66,9 @@
 
   let head-x(ox, i) = ox + i * (qs + qg)
 
-  let panel(ox, name, sub, bytes, model, kind) = {
+  let panel(ox, offset, name, sub, bytes, model, kind) = {
+    let qy = qy + offset
+    let ky = ky + offset
     for i in range(8) {
       rect(
         (head-x(ox, i), qy - qs / 2),
@@ -93,8 +104,13 @@
         }
         kv(a, b, ky - kh / 2, ky + kh / 2)
       }
+    } else if kind == "all-shared" {
+      for i in range(8) {
+        link(head-x(ox, i) + qs / 2, ky + kh / 2)
+      }
+      kv(ox, ox + pw, ky - kh / 2, ky + kh / 2)
     } else {
-      // a thin latent, fanned back out to every head when used
+      // all heads read from the same compressed latent
       for i in range(8) {
         line(
           (ox + pw / 2, ky + 0.3),
@@ -123,7 +139,9 @@
   }
 
   for (i, args) in panels.enumerate() {
-    panel(i * pitch, ..args)
+    let column = if with-mqa { calc.rem(i, 2) } else { i }
+    let row = if with-mqa { calc.floor(i / 2) } else { 0 }
+    panel(column * pitch, -7.0 * row, ..args)
   }
 
   // row legend on the left
@@ -133,8 +151,10 @@
     fill: palette.blue,
   ))
   content((-0.35, ky), anchor: "east", t(
-    tr[存下的\ K 和 V][Stored\ K and V],
+    tr[存下的\ $K$ 和 $V$][Stored\ $K$ and $V$],
     size: 14pt,
     fill: palette.peach.darken(10%),
   ))
 })
+
+#draw-variants()

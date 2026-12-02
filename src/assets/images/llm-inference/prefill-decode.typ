@@ -4,7 +4,7 @@
 #show: fig
 #let palette = get-theme-palette()
 
-// Top: prefill multiplies a tall input (one row per prompt token) by the d×d
+// Top: prefill multiplies a tall input (one row per prompt token) by the $d times d$
 // weights. Middle: decode multiplies a single row by the same weights. The
 // weights are read in full both times. (The timeline of the two waits has
 // its own figure earlier in the post.)
@@ -55,9 +55,16 @@
     size: 13pt,
     fill: pcol,
   ))
-  op(1.6, y - rows / 2, [×])
-  mat(2.2, y - (rows - d) / 2, d, d, wcol, tr[权重\ d×d][weights\ d×d])
-  op(5.4, y - rows / 2, [=])
+  op(1.6, y - rows / 2, [$times$])
+  mat(
+    2.2,
+    y - (rows - d) / 2,
+    d,
+    d,
+    wcol,
+    tr[权重\ $d times d$][weights\ $d times d$],
+  )
+  op(5.4, y - rows / 2, [$=$])
   mat(6.0, y, 1.0, rows, pcol, [])
   content((7.5, y - rows / 2), anchor: "west", t(
     tr[读一遍权重\ 算 n 个词元][one read of the weights,\ n tokens computed],
@@ -78,9 +85,9 @@
     tr[1 行][1 row],
     size: 13pt,
   ))
-  op(1.6, y2 - d / 2, [×])
-  mat(2.2, y2, d, d, wcol, tr[权重\ d×d][weights\ d×d])
-  op(5.4, y2 - d / 2, [=])
+  op(1.6, y2 - d / 2, [$times$])
+  mat(2.2, y2, d, d, wcol, tr[权重\ $d times d$][weights\ $d times d$])
+  op(5.4, y2 - d / 2, [$=$])
   mat(6.0, y2 - (d - rh) / 2, 1.0, rh, dcol, [])
   content((7.5, y2 - d / 2), anchor: "west", t(
     tr[同样读一遍权重\ 只算 1 个词元][the same full read,\ only 1 token],

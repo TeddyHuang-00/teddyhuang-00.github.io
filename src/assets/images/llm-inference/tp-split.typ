@@ -87,13 +87,13 @@
       fill: col.darken(10%),
     ))
     // X: the same full input on every GPU
-    mat(ix.at(0), y, xw, xh, col, [X], solid: false)
+    mat(ix.at(0), y, xw, xh, col, [$X$], solid: false)
     op(between(0), y, sym.times)
     // A, whole, with column i filled
     ghost(ix.at(1), y, 2 * aw, xh)
-    mat(ix.at(1) + i * aw, y, aw, xh, col, [A#sub[#(i + 1)]])
-    op(between(1), y, [=])
-    mat(ix.at(2), y, aw, xh, col, [Y#sub[#(i + 1)]])
+    mat(ix.at(1) + i * aw, y, aw, xh, col, [$A_#(i + 1)$])
+    op(between(1), y, [$=$])
+    mat(ix.at(2), y, aw, xh, col, [$Y_#(i + 1)$])
     line((ix.at(2) + aw + 0.08, y), (ix.at(3) - 0.08, y), mark: (
       end: "stealth",
       scale: 0.7,
@@ -110,13 +110,13 @@
       end: "stealth",
       scale: 0.7,
     ))
-    mat(ix.at(4), y, aw, xh, col, [Y#sub[#(i + 1)]])
+    mat(ix.at(4), y, aw, xh, col, [$Y_#(i + 1)$])
     op(between(4), y, sym.times)
     // B, whole, with row i filled
     ghost(ix.at(5), y, xw, 2 * aw)
-    mat(ix.at(5), y + aw / 2 - i * aw, xw, aw, col, [B#sub[#(i + 1)]])
-    op(between(5), y, [=])
-    mat(ix.at(6), y, xw, xh, col, [Z#sub[#(i + 1)]])
+    mat(ix.at(5), y + aw / 2 - i * aw, xw, aw, col, [$B_#(i + 1)$])
+    op(between(5), y, [$=$])
+    mat(ix.at(6), y, xw, xh, col, [$Z_#(i + 1)$])
   }
 
   // column headers: what each cut is
@@ -160,7 +160,7 @@
     end: "stealth",
     scale: 0.7,
   ))
-  mat(x-out, ym, xw, xh, palette.green, [Z])
+  mat(x-out, ym, xw, xh, palette.green, [$Z$])
   content((x-out + xw / 2, ym + xh / 2 + 0.3), anchor: "south", t(
     tr[每张卡都拿到][on every GPU],
     size: 13pt,

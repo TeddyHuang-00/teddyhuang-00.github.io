@@ -71,7 +71,7 @@
     }
   }
   content((ox + s / 2 + off.at(0) / 2, oy - 0.3), anchor: "north", t(
-    tr[4×4×4 = 64 颗芯片][4×4×4 = 64 chips],
+    tr[$4 times 4 times 4 = 64$ 颗芯片][$4 times 4 times 4 = 64$ chips],
     size: 14pt,
   ))
 

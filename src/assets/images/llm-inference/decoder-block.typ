@@ -95,7 +95,7 @@
     stroke: (paint: palette.green, thickness: 2.2pt),
   )
   content((lx + 2.25, (y1 + y2) / 2 + 0.4), anchor: "west", t(
-    [×32],
+    [$times 32$],
     size: 24pt,
     fill: palette.green,
   ))

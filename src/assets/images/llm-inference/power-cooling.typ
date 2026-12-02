@@ -22,7 +22,11 @@
   let rows = (
     (tr[机房平均机柜][Average rack], 8, tr[不到 8 kW][under 8 kW]),
     (tr[DGX H100 整机][DGX H100 server], 10.2, [10.2 kW]),
-    (tr[DGX B200 整机][DGX B200 server], 14.3, tr[约 14.3 kW][≈ 14.3 kW]),
+    (
+      tr[DGX B200 整机][DGX B200 server],
+      14.3,
+      tr[约 14.3 kW][$approx 14.3$ kW],
+    ),
     (
       tr[GB200 NVL72 机柜][GB200 NVL72 rack],
       264,
@@ -110,7 +114,7 @@
     ))
   }
   content(((x0 + xend) / 2, ay - 0.85), anchor: "north", t(
-    tr[功率（对数刻度，每一格差 10 倍）][Power (log scale, 10× per step)],
+    tr[功率（对数刻度，每一格差 10 倍）][Power (log scale, $10 times$ per step)],
     size: 12pt,
     fill: palette.subtext0,
   ))

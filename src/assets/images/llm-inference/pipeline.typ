@@ -26,8 +26,8 @@
   let boxes = (
     (tr[文字][Text], tr[今天天气]["The weather"], palette.peach),
     (tr[编号][IDs], tr[47256 …][integers], palette.peach),
-    (tr[计算][Compute], tr[模型][the model], palette.blue),
-    (tr[编号][IDs], tr[新的一个][one new ID], palette.peach),
+    (tr[计算][Compute], tr[模型打分][score candidates], palette.blue),
+    (tr[编号][IDs], tr[选出新编号][pick new ID], palette.peach),
     (tr[文字][Text], tr[屏幕上的字][on screen], palette.peach),
   )
   // one width for all boxes: the widest label plus padding
