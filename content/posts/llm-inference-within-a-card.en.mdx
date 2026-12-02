@@ -67,6 +67,12 @@ The model does the same thing, only more thoroughly. Hand it a string of tokens 
 
 Its interface fits in one line: the input is a string of tokens, the output is a list of probabilities, one for each candidate token. Nothing else goes in and nothing else comes out. The long answers you read are this interface called many times over: pick a token, append it, ask again.
 
+<Typst filePath="src/assets/images/llm-inference/next-token.typ" i18n>
+  This is what the model hands back at every step: given all the tokens so far, a probability for
+  every candidate in the vocabulary, adding up to 100%. The green one has the highest probability
+  and is picked and appended. The numbers are illustrative.
+</Typst>
+
 ### Why this produces fluent text
 
 Because every step looks at everything before it. Write "because it is raining today" and it guesses "so"; write "so I will not go" and it guesses "running". Each token narrows the options for the next. One step looks like nothing much, but many steps chained together become a paragraph with a beginning and an end. If it writes "The weather today is", the most likely next token might be "very"; after "very", "nice". You cannot tell it is guessing, because each step's candidates are so natural.
@@ -103,6 +109,12 @@ Take "The weather today". Step one: it sees those words and picks "is", appendin
 
 The key point is that every step sees all the text so far, including the token it has just written. So what it writes first affects what it writes second, and that affects the third. The answer is not formed in one go; **each token pushes the next one into being**.
 
+<Typst filePath="src/assets/images/llm-inference/generation-steps.typ" i18n>
+  Each row is one step. The blue line marks everything the step reads, which is every cell so far;
+  the model emits one green new token, which follows the dashed line to the end of the next row. So
+  each row is one cell longer than the last, and has to wait for it to finish.
+</Typst>
+
 This is also why it cannot go faster. It cannot write the fifth token and then come back for the fourth, because the fifth depends on the fourth. **The order is locked, and it can only move forward one token at a time.** If you want it to write several pieces at once, it cannot; it must settle the previous piece before it can think about the next.
 
 It also explains what you see. The screen does not wait for the whole answer before lighting up; each token is sent out as soon as it is computed. While you read the first half of a sentence, the second half may not exist yet. The pieces trickling out are just the intermediate results of this loop, shown to you early.
@@ -122,6 +134,14 @@ After the first token, the average wait for each further token is called **time 
 It is an average. Some tokens come out fast, some slowly. Punctuation, rare words and long sentences can all make one step wait a little longer. The overall rhythm is all of these mixed together, so the beginning and the middle of the same answer can feel different, but one number summarises them.
 
 The two come from different places. Before the first token, the model has to process your whole prompt from start to finish, and it walks that road only once. After that, each new token adds only one more piece. So **TTFT is usually much longer than the gap between two tokens**.
+
+<Typst filePath="src/assets/images/llm-inference/wait-timeline.typ" i18n>
+  One request on a time axis. After you press Enter it queues, then the whole prompt goes through
+  once (prefill); when the first token appears, the time to first token is over. The green tokens
+  along the top are what appears on screen, one by one. Each small box after that is one decode step
+  producing one token, and the gap between two neighbouring tokens is the time per output token.
+  Lengths are illustrative.
+</Typst>
 
 Think of a kitchen. The cooks first have to read the whole order to know what you want, and they do that once. After that, each dish only means getting on with the next one. Reading the order is slower than sending out one dish, so the wait before the first dish is usually longer than the gap between two dishes. TTFT and TPOT measure exactly these two waits.
 
@@ -150,6 +170,12 @@ Worse, there is only one dictionary, and it has to be fetched again for every wo
 
 That is exactly what the model faces. For every token it produces, the entire parameter set is read once; for a paragraph, it is read many times over. The parameters do not change; what changes is how many times they are moved.
 
+<Typst filePath="src/assets/images/llm-inference/weight-reads.typ" i18n>
+  Each row is one token. The whole parameter set in storage on the left is moved in full to the
+  compute units on the right, used once and dropped; three tokens means three identical trips, and
+  all they buy is the one green cell on the right.
+</Typst>
+
 This is the first waste: **the arithmetic itself is not slow, _moving_ the parameters is**. The longer the answer, the higher the moving bill. That bill is counted in bytes, and how many bytes one trip moves depends on how many numbers there are in total.
 
 ## Opening the model: one stage repeated many times
@@ -172,6 +198,12 @@ You look back at earlier text all the time. Reading "she put the keys on the tab
 
 It does not look evenly. For every earlier word it computes a relevance score: related to me, high score; unrelated, close to zero. Then it adds up the earlier content weighted by those scores. So at "them", "keys" gets the most weight, "table" gets a fair amount, and "she" at the start gets little.
 
+<Typst filePath="src/assets/images/llm-inference/attention-weights.typ" i18n>
+  How "them" looks back. Each arc goes to one earlier token; the thicker the line and the taller the
+  bar below, the more relevant that token is to "them": "keys" scores highest, "table" next, and
+  "she" at the start barely counts. The numbers are illustrative.
+</Typst>
+
 After looking comes "thinking on its own", which is the **multilayer perceptron (MLP)**, also called the feed-forward network. The look-back step has told it there are "keys" and a "table"; this step turns what it saw into its own judgement: the next word is more likely "drawer" than "aeroplane".
 
 Each layer does both things once, then hands over to the next layer. The next layer starts from the previous layer's result, looks back again, and digests again. 32 layers means 32 rounds of this processing[^c-llama3].
@@ -191,6 +223,12 @@ First, how a word is represented. Inside the model, each word is not a word but 
 Now picture a big table where each column stands for one "direction" an answer could take. You take one of your numbers and multiply it by a column to get a contribution: a large number gives a large contribution, a negative number pulls the other way. With four thousand-odd numbers you look up four thousand-odd columns and add the results position by position, giving a new list of numbers.
 
 Try it small. Say the table has only three columns and your three numbers are 1, 0 and 2. The first column is (1,0,0); times 1 gives (1,0,0). The second column times 0 gives nothing. The third column is (0,1,1); times 2 gives (0,2,2). Add them up and the output is (1,2,2). The whole thing is multiplication and addition, with no "if" anywhere.
+
+<Typst filePath="src/assets/images/llm-inference/matmul-example.typ" i18n>
+  Top: the small example from the text, a three-column table times your three numbers 1, 0 and 2.
+  Bottom: the same thing taken apart. The 1 keeps the first column as it is, the 0 wipes out the
+  second, the 2 doubles the third, and the three add up to the output (1, 2, 2).
+</Typst>
 
 Real tables have thousands of columns, and every output number is thousands of such multiply-adds. Four thousand-odd numbers go in, four thousand-odd come out.
 
@@ -365,6 +403,13 @@ It is an **exact intermediate result**, not a disposable speed-up copy. Throw it
 Only these two are stored, not every intermediate result of a layer, because only the look-back step is being recomputed. The thinking step runs once per layer and is used up immediately; nobody comes back looking for it. So the notes only need to hold what the look-back step looks at.
 
 Note what the notes save. They save recomputing the earlier text, not reading the notes. For every token, the whole notebook is still read from start to finish; only the 32 layers of recomputation are skipped[^c-llama3]. So long conversations getting slower does not go away; it just changes **from "more and more to compute" into "more and more to read"**. The byte-counting still applies to this notebook.
+
+<Typst filePath="src/assets/images/llm-inference/reread-triangle.typ" i18n>
+  Each row is one step, and step n looks at n tokens. On the left, without notes, every step
+  recomputes the earlier text from scratch, and the work piles up into a triangle. On the right,
+  with the KV cache, each step computes only the newest cell and reads the rest from the notes. The
+  triangle does not go away; it turns from computing into reading.
+</Typst>
 
 ### How much each token adds
 
