@@ -29,6 +29,13 @@
   theme
 }
 
+// Language of the page the figure is shown on ("en" or "zh"). Set only for
+// figures marked `i18n` on the Typst component; English otherwise.
+#let lang = sys.inputs.at("lang", default: "en")
+
+// Pick a label by language: `tr[中文][English]`.
+#let tr(zh, en) = if lang == "zh" { zh } else { en }
+
 // Get the color palette based on the current theme (light or dark).
 #let get-theme-palette = () => {
   let theme = get-theme()

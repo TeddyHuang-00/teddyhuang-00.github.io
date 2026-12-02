@@ -1,15 +1,29 @@
 ---
 import fs from "node:fs";
 
+import { getLangFromUrl } from "@/i18n/utils";
 import { processTypstFile } from "@/utils/generateTypstSvg";
 
 type Props = {
   filePath: string;
   workspace?: string;
   fontPaths?: string[];
+  /**
+   * The figure has text in more than one language. When set, it is compiled
+   * once per page language: the page's locale is passed as `sys.inputs.lang`
+   * (labels are picked with `tr[中文][English]`, see config.typ) and the output
+   * file gets a `.<lang>` suffix. When unset, one language-neutral file is built.
+   */
+  i18n?: boolean;
 };
 
-const { filePath, workspace = "src/assets/images", fontPaths = [".cache/fonts"] } = Astro.props;
+const {
+  filePath,
+  workspace = "src/assets/images",
+  fontPaths = [".cache/fonts"],
+  i18n = false,
+} = Astro.props;
+const lang = i18n ? getLangFromUrl(Astro.url) : undefined;
 if (!filePath.endsWith(".typ")) {
   throw new Error("Typst component only supports .typ files");
 }
@@ -25,13 +39,15 @@ const slug = filePath
   .replace(/\.typ$/u, "")
   .replaceAll("/", " ")
   .trim()
-  .replaceAll(/\s+/gu, "-");
+  .replaceAll(/\s+/gu, "-")
+  .concat(lang === undefined ? "" : `.${lang}`);
 
 const { light, dark } = processTypstFile({
   filePath,
   slug,
   workspace,
   fontPaths,
+  lang,
 });
 ---
 

@@ -41,11 +41,13 @@ export function processTypstFile({
   slug,
   workspace,
   fontPaths,
+  lang,
 }: {
   filePath: string;
   slug: string;
   workspace?: string;
   fontPaths?: string[];
+  lang?: string;
 }): { light: string; dark: string } {
   const outDir = getOutputDirectory();
   ensureDirectory(outDir);
@@ -55,7 +57,7 @@ export function processTypstFile({
   // In DEV: public/assets/... -> /assets/...
   const urlBase = `/${ASSET_SUBDIR}`;
 
-  const [svgLight, svgDark] = compileTypst(filePath, workspace, fontPaths);
+  const [svgLight, svgDark] = compileTypst(filePath, lang, workspace, fontPaths);
 
   if (svgLight === svgDark) {
     // Write single SVG file
@@ -95,6 +97,7 @@ export function processTypstFile({
  */
 function compileTypst(
   filePath: string,
+  lang: string | undefined,
   workspace?: string,
   fontPaths?: string[]
 ): [string, string] {
@@ -104,13 +107,19 @@ function compileTypst(
   });
   const compile = (theme: string) => {
     try {
-      return compiler.plainSvg({ mainFilePath: filePath, inputs: { theme } });
+      return compiler.plainSvg({
+        mainFilePath: filePath,
+        inputs: lang === undefined ? { theme } : { theme, lang },
+      });
     } catch (err) {
       const code = typeof err === "object" && err !== null && "code" in err ? err.code : undefined;
       const detail = typeof code === "string" && code ? code : String(err);
-      throw new Error(`Typst compilation failed: ${filePath} (${theme})\n${detail}`, {
-        cause: err,
-      });
+      throw new Error(
+        `Typst compilation failed: ${filePath} (${theme}${lang === undefined ? "" : `, ${lang}`})\n${detail}`,
+        {
+          cause: err,
+        }
+      );
     }
   };
   return [compile("light"), compile("dark")];
