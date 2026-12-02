@@ -24,11 +24,11 @@
   } else { ([is], [nice], [,], [good], [for], [a], [walk]) }
   let qlabel = tr[排队][queue]
   let plabel = tr[预填充][prefill]
-  let sw = calc.max(1.0, ..toks.map(k => tw(k, size: fs.label) + 0.35))
+  let sw = calc.max(1.0, ..toks.map(k => tw(k, size: fs.label) + 0.2))
   // segment widths come from their labels; decode steps fit the widest token
   let qw = tw(qlabel, size: lsz) + 0.6
   // prefill is drawn long on purpose: it is the long wait
-  let pw = calc.max(tw(plabel, size: lsz) + 0.8, 4.0 * sw)
+  let pw = calc.max(tw(plabel, size: lsz) + 0.8, 2.6 * sw)
   // slight jitter: not every token takes exactly as long
   let steps = (1.05, 0.95, 1.1, 1.0, 0.92, 1.05).map(f => f * sw)
 

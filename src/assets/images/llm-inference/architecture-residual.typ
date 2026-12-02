@@ -116,8 +116,8 @@
     bar-w + f-gap + f-w,
     ..titles.map(b => tw(b, size: fs.title)),
   )
-  let col-gap = 1.1
-  let xs = range(3).map(i => label-w + 0.7 + i * (col-w + col-gap))
+  let col-gap = 0.7
+  let xs = range(3).map(i => label-w + 0.5 + i * (col-w + col-gap))
   for (x, title) in xs.zip(titles) {
     content((x + col-w / 2, 0), t(title, size: fs.title))
   }

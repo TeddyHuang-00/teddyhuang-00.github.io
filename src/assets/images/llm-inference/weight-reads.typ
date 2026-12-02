@@ -28,7 +28,7 @@
 
   // storage column: one tall box holding the parameters
   let sx = lw
-  let slabel = tr[存储（显存）][Storage (GPU memory)]
+  let slabel = tr[存储（显存）][GPU memory]
   let sw = calc.max(tw(slabel, size: fs.label) + 0.6, 4.6)
   let top = 1.4
   let bottom = -(rows - 1) * row - bh / 2 - 0.4
@@ -51,7 +51,7 @@
       + 0.6
   )
   // the trip in between is labelled, so leave room for the text
-  let trip = tr[整套参数搬一遍][the whole parameter set, moved]
+  let trip = tr[整套参数搬一遍][every weight,\ moved again]
   // the label wraps above the first arrow instead of widening the gap
   // two lines at most: wrap at a bit over half the label width
   let tripw = tw(trip, size: fs.note) * 0.7

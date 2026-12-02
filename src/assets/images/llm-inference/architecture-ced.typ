@@ -5,13 +5,15 @@
 
 #context cetz.canvas({
   import cetz.draw: *
+  // towers are as wide as their widest cell; titles may overhang into the gap
   let w = calc.max(
     4.65,
-    tw(tr[因果编码器][Causal encoder], size: fs.title) + 0.62,
+    tw(tr[因果自注意力][Causal attention], size: fs.label) + 0.4,
   )
-  let global-kv = tr[全局 KV][Global KV]
+  let title-w = tw(tr[因果编码器][Causal encoder], size: fs.title)
+  let global-kv = tr[全局 KV][Global\ KV]
   let gap = calc.max(3.75, 2 * tw(global-kv, size: fs.note) + 0.75)
-  let left = w / 2 + 0.6
+  let left = calc.max(w, title-w) / 2 + 0.1
   let right = left + w + gap
   let edge = w / 2
   let wire = (paint: p.overlay1, thickness: 1.1pt, cap: "round", join: "round")

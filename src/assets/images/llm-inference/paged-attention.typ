@@ -35,7 +35,7 @@
   let tx = calc.max(..convs.map(c => tw(c.at(0), size: fs.label))) + 0.4
   let cw = 2.0
   let ch = 1.0
-  let thead = tr[目录：\ 每页放在几号格][Block table:\ where each page lives]
+  let thead = tr[目录：\ 每页放在几号格][Block table:\ where each\ page lives]
   content((tx, 1.3), anchor: "south-west", t(
     thead,
     size: fs.note,
@@ -78,7 +78,7 @@
   // ---- physical blocks: two rows of four, in GPU memory
   let phead = tr[显存里的格子\ 每格存 16 个词元][Blocks in GPU memory,\ 16 tokens each]
   // the pool starts after the table, or after the table header if that is longer
-  let bx = calc.max(tx + 2 * cw + 1.4, tx + tw(thead, size: fs.note) + 0.8)
+  let bx = calc.max(tx + 2 * cw + 1.0, tx + tw(thead, size: fs.note) + 0.5)
   let bw = 1.35
   let bh = 1.0
   let bgap = 0.3
@@ -126,13 +126,13 @@
   // label under the shared block
   let (sx, sy) = pos(3)
   content((sx + bw + 0.3, sy), anchor: "west", t(
-    tr[A、B 开头相同\ 共用这一格\ 引用计数 = 2][A and B share\ the same prefix\ refcount = 2],
+    tr[A、B 开头相同\ 共用这一格\ 引用计数 = 2][A and B\ share this block,\ refcount = 2],
     size: fs.note,
     fill: shared,
   ))
   let (ex, ey) = pos(7)
   content((ex + bw + 0.3, ey), anchor: "west", t(
-    tr[虚线 = 空格\ 用到再租][dashed = free,\ taken on demand],
+    tr[虚线 = 空格\ 用到再租][dashed: free,\ taken on demand],
     size: fs.note,
     fill: palette.overlay1,
   ))

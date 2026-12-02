@@ -34,7 +34,7 @@
   let lsz = fs.label
 
   // one width per draft slot: fits the draft token and, for the rejected slot, its fix
-  let cw(tok) = calc.max(1.0, tw(tok, size: csz) + 0.6)
+  let cw(tok) = calc.max(1.0, tw(tok, size: csz) + 0.5)
   let ctxw = ctx.map(cw)
   let slotw = range(draft.len()).map(i => calc.max(cw(draft.at(i)), if i == ok {
     cw(fix)
@@ -43,7 +43,7 @@
   let labels = (
     tr[小模型起草][Small model\ drafts],
     tr[大模型一次验完][Big model checks,\ one pass],
-    tr[这一轮留下][Kept this round],
+    tr[这一轮留下][Kept this\ round],
   )
   // long English labels carry explicit line breaks rather than widen the label column
   let lw = calc.max(..labels.map(l => tw(l, size: lsz))) + 0.6

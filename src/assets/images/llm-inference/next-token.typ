@@ -28,11 +28,12 @@
   let lsz = fs.label
   let ssz = fs.note
   let row = 0.95
-  let barmax = 7.0
-  let pad = 0.5
+  let barmax = 5.0
+  let pad = 0.35
 
   // left: the text so far, as one box
-  let cw = tw(ctx, size: fs.label) + 2 * pad
+  let sub = tr[前面所有的词元][all the tokens so far]
+  let cw = calc.max(tw(ctx, size: fs.label), tw(sub, size: ssz)) + 2 * pad
   let ch = 1.6
   let top = 0
   let n = cands.len()
@@ -46,13 +47,13 @@
   )
   content((cw / 2, mid + 0.18), t(ctx, size: fs.label))
   content((cw / 2, mid - 0.45), t(
-    tr[前面所有的词元][all the tokens so far],
+    sub,
     size: ssz,
     fill: palette.subtext0,
   ))
 
   // model in the middle
-  let mx = cw + 1.0
+  let mx = cw + 0.8
   let mlabel = tr[模型][Model]
   let mw = tw(mlabel, size: fs.label) + 2 * pad
   line((cw + 0.1, mid), (mx - 0.1, mid), mark: (end: "stealth"))
@@ -66,7 +67,7 @@
   content((mx + mw / 2, mid), t(mlabel, size: fs.label))
 
   // right: one bar per candidate
-  let lx = mx + mw + 1.0
+  let lx = mx + mw + 0.8
   let labw = calc.max(..cands.map(((c, _)) => tw(c, size: lsz))) + 0.4
   let bx = lx + labw
   for (i, (c, p)) in cands.enumerate() {

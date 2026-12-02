@@ -21,7 +21,7 @@
   let h = 2.2
   let bsz = fs.label
   // a box is as wide as its label (2 cm at least)
-  let bwidth(body) = calc.max(1.9, tw(body, size: bsz) + 0.5)
+  let bwidth(body) = calc.max(1.4, tw(body, size: bsz) + 0.35)
   let box(x, w, col, body, fill: 82%) = {
     rect(
       (x, -h / 2),
@@ -34,32 +34,38 @@
   }
 
   let chip = tr[交换\ 芯片][Switch\ ASIC]
-  let elec = tr[电][electrical]
-  let tx-box = tr[激光\ 调制][laser +\ modulator]
-  let rx-box = tr[光电\ 探测][photo-\ detector]
+  let elec = tr[电][copper]
+  let tx-box = tr[激光\ 调制][laser]
+  let rx-box = tr[光电\ 探测][photo-\ diode]
   let module = tr[光模块 约 16 W][module ≈ 16 W]
-  let fiber = tr[光纤 500 m][500 m of fiber]
-  let fiber-note = tr[每米约 5 ns，\ 几乎不耗电][≈ 5 ns per meter,\ almost no power]
+  let fiber = tr[光纤 500 m][fiber 500 m]
+  let fiber-note = tr[每米约 5 ns，\ 几乎不耗电][≈ 5 ns/m,\ tiny power]
 
   let wc = bwidth(chip)
   let wd = bwidth([DSP])
   let wt = bwidth(tx-box)
   let wr = bwidth(rx-box)
-  let lane = calc.max(1.1, tw(elec, size: fs.note) + 0.3) // electrical lanes, wide enough for their label
+  // electrical lanes; their label sits above the module outline, so it may be
+  // wider than the lanes
+  let lane = 1.0
   let fl = calc.max(
-    4.4,
-    tw(fiber, size: fs.label) + 0.8,
+    3.6,
+    tw(fiber, size: fs.label) + 0.5,
     tw(fiber-note, size: fs.note) + 0.8,
   )
   let mpad = 0.15 // module outline around its two boxes
-  let mw = wd + 0.25 + wt // module contents, left side
+  // the gap between a module's two boxes widens until the module label fits
+  let mlab = tw(module, size: fs.note) + 0.1
+  let mgap = calc.max(0.25, mlab - wd - wt)
+  let mgap2 = calc.max(0.25, mlab - wr - wd)
+  let mw = wd + mgap + wt // module contents, left side
 
   let lanes(x0, x1) = {
     for k in range(4) {
       let y = -0.6 + k * 0.4
       line((x0, y), (x1, y), stroke: (paint: palette.blue, thickness: 1.4pt))
     }
-    content(((x0 + x1) / 2, h / 2 + 0.1), anchor: "south", t(
+    content(((x0 + x1) / 2, h / 2 + 0.4), anchor: "south", t(
       elec,
       size: fs.note,
       fill: palette.blue,
@@ -86,7 +92,7 @@
   lanes(wc + 0.05, m1 - mpad - 0.05)
   outline(m1, mw)
   box(m1, wd, palette.peach, [DSP], fill: 60%)
-  box(m1 + wd + 0.25, wt, palette.peach, tx-box)
+  box(m1 + wd + mgap, wt, palette.peach, tx-box)
 
   // fiber
   let f0 = m1 + mw + mpad
@@ -111,10 +117,10 @@
 
   // right module (detector + DSP), lanes, chip: the mirror image
   let m2 = f1 + mpad
-  let mw2 = wr + 0.25 + wd
+  let mw2 = wr + mgap2 + wd
   outline(m2, mw2)
   box(m2, wr, palette.peach, rx-box)
-  box(m2 + wr + 0.25, wd, palette.peach, [DSP], fill: 60%)
+  box(m2 + wr + mgap2, wd, palette.peach, [DSP], fill: 60%)
   let c2 = m2 + mw2 + mpad
   lanes(c2 + 0.05, c2 + lane - 0.05)
   box(c2 + lane, wc, palette.blue, chip)

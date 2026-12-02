@@ -5,8 +5,8 @@
 #let palette = get-theme-palette()
 
 // The power chain from the grid to the GPU, in the order the text gives:
-// grid, transformer, MV distribution, UPS (backed by a generator), then two
-// independent paths A and B through floor PDUs and rack rPDUs, into the
+// grid, transformer, MV distribution, UPS (backed by a generator); then, on a
+// second row, two independent paths A and B through floor PDUs and rack rPDUs, into the
 // server's power supplies (4+2) and the GPUs. Brackets underneath mark the
 // three redundancy layers and the failure each one covers.
 #context cetz.canvas({
@@ -60,35 +60,42 @@
   }
   let ux = txs.at(3)
   let uw = tws.at(3)
-  // the generator backs the UPS from below
+  // the generator backs the UPS from above
   let gen = tr[柴发][Generator]
   let gw = bw(gen)
-  node(ux + uw / 2 - gw / 2, -2 * lanes - 0.4, gen, palette.green)
-  arrow(
-    (ux + uw / 2, -2 * lanes - 0.4 + bh / 2 + 0.08),
-    (ux + uw / 2, -bh / 2 - 0.08),
-  )
+  let gy = 1.7
+  node(ux + uw / 2 - gw / 2, gy, gen, palette.green)
+  arrow((ux + uw / 2, gy - bh / 2 - 0.08), (ux + uw / 2, bh / 2 + 0.08))
   // the generator is itself the first redundancy layer, so its label sits beside it
-  content((ux + uw / 2 + gw / 2 + 0.3, -2 * lanes - 0.4), anchor: "west", t(
+  content((ux + uw / 2 - gw / 2 - 0.3, gy), anchor: "east", t(
     tr[防市电中断][for grid outages],
     size: fs.note,
     fill: palette.green.darken(10%),
   ))
 
-  // ---- two independent paths A and B
+  // ---- two independent paths A and B, on a second row that starts at the left
+  let y2 = -3.4
   let pdu = (tr[PDU A][PDU A], tr[PDU B][PDU B])
   let rpdu = (tr[rPDU A][rPDU A], tr[rPDU B][rPDU B])
   let pw = calc.max(..pdu.map(bw))
   let rw = calc.max(..rpdu.map(bw))
-  let px = ux + uw + gap + 0.4
+  let px = 0.5
   let rx = px + pw + gap
-  let ys = (lanes, -lanes)
+  let ys = (y2 + lanes, y2 - lanes)
+  // the UPS output returns to the start of the second row
+  let yc = (-bh / 2 + y2 + lanes + bh / 2) / 2
+  line(
+    (ux + uw / 2, -bh / 2 - 0.08),
+    (ux + uw / 2, yc),
+    (0, yc),
+    (0, y2),
+    stroke: (paint: palette.overlay1, thickness: 1.6pt),
+  )
   for (i, y) in ys.enumerate() {
     // the UPS feeds both paths
     line(
-      (ux + uw + 0.08, 0),
-      (ux + uw + 0.4, 0),
-      (ux + uw + 0.4, y),
+      (0, y2),
+      (0, y),
       (px - 0.08, y),
       mark: (end: "stealth", scale: 0.7),
       stroke: (paint: palette.overlay1, thickness: 1.6pt),
@@ -106,20 +113,20 @@
     line(
       (rx + rw + 0.08, y),
       (sx - 0.4, y),
-      (sx - 0.4, 0),
-      (sx - 0.08, 0),
+      (sx - 0.4, y2),
+      (sx - 0.08, y2),
       mark: (end: "stealth", scale: 0.7),
       stroke: (paint: palette.overlay1, thickness: 1.6pt),
     )
   }
-  node(sx, 0, psu, palette.peach)
+  node(sx, y2, psu, palette.peach)
   let gpu = [GPU]
   let gx = sx + sw + gap
-  arrow((sx + sw + 0.08, 0), (gx - 0.08, 0))
-  node(gx, 0, gpu, palette.red)
+  arrow((sx + sw + 0.08, y2), (gx - 0.08, y2))
+  node(gx, y2, gpu, palette.red)
 
   // ---- what the other two redundancy layers cover
-  let by = -2 * lanes - 0.4 - bh / 2 - 0.5
+  let by = y2 - lanes - bh / 2 - 0.35
   let br(a, b, body, col) = {
     line((a, by + 0.2), (a, by), (b, by), (b, by + 0.2), stroke: (
       paint: col,

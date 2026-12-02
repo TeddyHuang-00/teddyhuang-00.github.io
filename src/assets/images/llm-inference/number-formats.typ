@@ -17,7 +17,7 @@
     thickness: 1.6pt,
   ))
 
-  let u = 0.62 // one bit
+  let u = 0.58 // one bit
   let bh = 1.1
   let x0 = 0
   let pitch = 1.75
@@ -32,7 +32,7 @@
     ([FP16], 1, 5, 10, [65504]),
     ([BF16], 1, 8, 7, tr[约 $3.4 times 10^38$][$approx 3.4 times 10^38$]),
     ([FP8（E4M3）], 1, 4, 3, [448]),
-    ([INT4], 0, 4, 0, tr[7（范围 −8 到 7）][7 (range −8 to 7)]),
+    ([INT4], 0, 4, 0, tr[7\ （范围 −8 到 7）][7\ (range −8 to 7)]),
   )
 
   // column headers

@@ -48,19 +48,24 @@
   }
 
   let titles = (
-    tr[开始：各有一份部分值][Start:\ partial values only],
-    tr[每卡凑齐一块总和][Each GPU owns\ one full sum],
-    tr[每卡都有四块总和][Every GPU has\ all four sums],
+    tr[开始：\ 各有一份部分值][Start:\ partials only],
+    tr[每卡凑齐\ 一块总和][Each GPU owns\ one full sum],
+    tr[每卡都有\ 四块总和][Every GPU has\ all four sums],
   )
   let arrows = (
     (tr[归约散射][reduce-scatter], tr[3 步][3 steps]),
     (tr[全收集][all-gather], tr[3 步][3 steps]),
   )
-  // each grid sits centred in a slot as wide as its title; the gaps between
-  // slots are wide enough for the arrow labels
-  let slots = titles.map(x => calc.max(4 * c, tw(x, size: fs.label)))
-  let gaps = arrows.map(((a, b)) => calc.max(2.4, tw(a, size: fs.note) + 0.9))
-  let sx = (1.4,)
+  // grids are spaced by the arrow labels between them; titles may overhang
+  // their grid, but never reach the next title
+  let slots = (4 * c,) * 3
+  let tws = titles.map(x => tw(x, size: fs.label))
+  let gaps = range(2).map(i => calc.max(
+    2.8,
+    tw(arrows.at(i).at(0), size: fs.note) + 0.7,
+    (tws.at(i) + tws.at(i + 1)) / 2 + 0.5 - 4 * c,
+  ))
+  let sx = (calc.max(1.4, tws.at(0) / 2 - 2 * c),)
   for i in range(2) { sx.push(sx.at(i) + slots.at(i) + gaps.at(i)) }
   let gx = range(3).map(i => sx.at(i) + (slots.at(i) - 4 * c) / 2)
   let gy = 0

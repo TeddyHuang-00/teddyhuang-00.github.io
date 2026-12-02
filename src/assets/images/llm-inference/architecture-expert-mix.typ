@@ -72,7 +72,7 @@
   let keys = (
     tr[本词元选中][Chosen for this token],
     tr[共享，始终参与][Shared, always on],
-    tr[零专家，没有权重][Zero expert, no weights],
+    tr[零专家，没有权重][Zero expert,\ no weights],
   )
   let ly = mix-bottom - 0.2 - sh - 0.6
   for (i, k) in keys.enumerate() {
@@ -88,8 +88,8 @@
   )
 
   // DeepSeek-V3, top right
-  let ds-x = left-w + 0.9
-  let ds-sub = tr[256 选 8，另有 1 位共享 · 每位 44 M][8 of 256, plus 1 shared · 44 M each]
+  let ds-x = left-w + 0.7
+  let ds-sub = tr[256 选 8，另有 1 位共享 · 每位 44 M][8 of 256 + 1 shared · 44 M each]
   label(ds-x, 0, [DeepSeek-V3], size: title)
   draw(
     ds-x,

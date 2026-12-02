@@ -34,18 +34,18 @@
 
   // boxes
   let bh = 1.4
-  let bw-m = tw(tr[模型][Model], size: size) + 1.4
+  let bw-m = tw(tr[模型][Model], size: size) + 0.7
   let bw-r = (
     calc.max(
-      tw(tr[按模式校验][Check schema], size: size),
+      tw(tr[按模式校验][Validate], size: size),
       tw(tr[执行][Run], size: size),
     )
-      + 1.0
+      + 0.8
   )
-  let arrow-w = call-w + 1.4
+  let arrow-w = call-w + 1.0
   let xm = 0
   let xv = xm + bw-m + arrow-w
-  let xe = xv + bw-r + 1.2
+  let xe = xv + bw-r + 0.7
   let y = 0
 
   let node(x, w, body, col) = {
@@ -76,7 +76,7 @@
     fill: orange,
   ))
   node(xm, bw-m, tr[模型][Model], blue)
-  node(xv, bw-r, tr[按模式校验][Check schema], orange)
+  node(xv, bw-r, tr[按模式校验][Validate], orange)
   node(xe, bw-r, tr[执行][Run], orange)
 
   let arr(a, b, col) = line(

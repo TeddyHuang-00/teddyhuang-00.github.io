@@ -48,8 +48,8 @@
   let n = toks.len()
   let csz = fs.label
   let ch = 0.9
-  let gap = 0.18
-  let widths = toks.map(((k, _)) => calc.max(0.9, tw(k, size: csz) + 0.5))
+  let gap = 0.12
+  let widths = toks.map(((k, _)) => calc.max(0.8, tw(k, size: csz) + 0.3))
   let xs = lay-out-row(widths, gap: gap)
   let mids = range(n).map(i => xs.at(i) + widths.at(i) / 2)
   let me = n - 1

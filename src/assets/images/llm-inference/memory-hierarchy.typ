@@ -44,14 +44,14 @@
           size: fs.note,
         ),
       )
-        + 0.8
+        + 0.5
     )
-    let prev = if i == 0 { 2.6 } else { widths.last() + 0.4 }
-    let w = calc.max(need, prev, if i == 3 { 6.0 } else { 0 })
+    let prev = if i == 0 { 2.6 } else { widths.last() + 0.1 }
+    let w = calc.max(need, prev, if i == 3 { 4.6 } else { 0 })
     widths.push(w)
   }
   let cols = (palette.red, palette.peach, palette.yellow, palette.blue)
-  let gap = 0.5
+  let gap = 0.4
 
   let x = 0
   let xs = ()
@@ -83,8 +83,11 @@
 
   // where the weights live
   let hx = xs.at(3) + widths.at(3) / 2
-  content((hx, h + 0.75), t(
-    tr[参数只放得下这里][The weights live here],
+  // centred on the HBM box, but never past its right edge
+  let wl = tr[参数只放得下这里][The weights live here]
+  let wx = calc.min(hx, right - tw(wl, size: fs.note) / 2)
+  content((wx, h + 0.75), t(
+    wl,
     size: fs.note,
     fill: palette.blue,
   ))

@@ -20,10 +20,10 @@
     thickness: 1.6pt,
   ))
 
-  let bw = 1.0
+  let bw = 0.75
   let bh = 1.5
   let x0 = 0
-  let ex(i) = x0 + i * (bw + 0.16) + bw / 2
+  let ex(i) = x0 + i * (bw + 0.1) + bw / 2
   let cx = (ex(0) + ex(7)) / 2
   let hot = (1, 5)
 
@@ -33,7 +33,7 @@
     tr[加权合并][Weighted sum],
   )
   // the three boxes share one width, wide enough for the longest label
-  let boxw = calc.max(6.8, ..boxes.map(b => tw(b, size: fs.label) + 0.8))
+  let boxw = calc.max(5.6, ..boxes.map(b => tw(b, size: fs.label) + 0.8))
   let box(x, y, w, h, col, label) = {
     rect(
       (x - w / 2, y - h / 2),
@@ -74,7 +74,8 @@
       palette.text
     } else { palette.overlay1 }))
   }
-  content((ex(7) + bw / 2 + 0.2, bh / 2), anchor: "west", t(
+  // the label sits under the unchosen experts on the right, clear of the arrows
+  content((ex(7) + bw / 2, -0.15), anchor: "north-east", t(
     tr[专家][experts],
     size: fs.note,
     fill: palette.subtext0,
@@ -99,22 +100,19 @@
 
   // ---- bytes per step against requests per step
   // the chart starts after whatever is furthest right on the left half
-  let left-edge = calc.max(
-    ex(7) + bw / 2 + 0.2 + tw(tr[专家][experts], size: fs.note),
-    cx + boxw / 2,
-  )
-  let gx = left-edge + 1.6
+  let left-edge = calc.max(ex(7) + bw / 2, cx + boxw / 2)
+  let gx = left-edge + 1.3
   let gy = -2.2
   let gh = 7.0
   let yv(v) = gy + v / 100 * gh
 
   // the chart's three stretches (rising, plateau before knee 2, after knee 2)
   // are as wide as the labels that sit in them
-  let start-label = tr[1 条请求：22.5 GB][1 request:\ 22.5 GB]
-  let knee1 = tr[拐点一：\ 8 个专家\ 全被点到][Knee 1:\ all 8 experts\ are hit]
+  let start-label = tr[1 条请求：\ 22.5 GB][1 request:\ 22.5 GB]
+  let knee1 = tr[拐点一：\ 8 个专家\ 全被点到][Knee 1:\ all 8\ experts hit]
   let knee2 = tr[拐点二：\ 算力占满][Knee 2:\ compute\ saturates]
-  let s1 = calc.max(3.6, tw(start-label, size: fs.note) + 0.7)
-  let s2 = calc.max(3.4, tw(knee1, size: fs.note) + 0.5)
+  let s1 = calc.max(3.0, tw(start-label, size: fs.note) + 0.7)
+  let s2 = calc.max(2.8, tw(knee1, size: fs.note) + 0.5)
   let s3 = calc.max(1.4, tw(knee2, size: fs.note) + 0.3)
   let k1 = gx + s1 // all experts hit
   let k2 = k1 + s2 // compute saturates

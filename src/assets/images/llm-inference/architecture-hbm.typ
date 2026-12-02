@@ -4,7 +4,7 @@
 )
 #show: typst-image
 #show: fig
-// Match hardware-grid's 640pt content width so all three figures scale alike.
+// Match hardware-bars' content width so all three figures scale alike.
 #set page(width: fig-w + 20pt)
 #let p = get-theme-palette()
 

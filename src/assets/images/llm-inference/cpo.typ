@@ -41,23 +41,23 @@
   )
 
   // ---------- pluggable ----------
-  // both boards are wide enough for their title plus the "front panel" tag,
-  // and for the loss note under them
+  // both boards are wide enough for their loss note; the "front panel" tag
+  // sits on its own line under the title
   let titles = (
     tr[可插拔光模块][Pluggable optics],
-    tr[共封装光学 CPO][Co-packaged optics (CPO)],
+    tr[共封装光学 CPO][Co-packaged (CPO)],
   )
   let notes = (
-    tr[电信号要走过整块板：约 22 dB 损耗][Electrical path crosses the board: ≈ 22 dB],
-    tr[电信号只走几厘米：约 4 dB 损耗][Electrical path is a few cm: ≈ 4 dB],
+    tr[电信号要走过整块板：\ 约 22 dB 损耗][Electrical path crosses\ the board: ≈ 22 dB],
+    tr[电信号只走几厘米：\ 约 4 dB 损耗][Electrical path is\ a few cm: ≈ 4 dB],
   )
   let fp = tw(tr[前面板][front panel], size: fs.note)
   let pw = calc.max(
-    9.0,
-    ..titles.map(x => tw(x, size: fs.title) + fp + 0.6),
+    7.0,
+    ..titles.map(x => tw(x, size: fs.title)),
     ..notes.map(x => tw(x, size: fs.note) + 0.4),
   )
-  content((0, 6.4), anchor: "south-west", t(
+  content((0, 6.75), anchor: "south-west", t(
     tr[可插拔光模块][Pluggable optics],
     size: fs.title,
     fill: palette.peach.darken(15%),
@@ -107,16 +107,19 @@
     size: fs.note,
     fill: palette.subtext0,
   ))
-  content((pw / 2, -0.25), anchor: "north", t(
-    tr[电信号要走过整块板：约 22 dB 损耗][Electrical path crosses the board: ≈ 22 dB],
-    size: fs.note,
-    fill: palette.red,
+  content((pw / 2, -0.25), anchor: "north", align(
+    center,
+    t(
+      tr[电信号要走过整块板：\ 约 22 dB 损耗][Electrical path crosses\ the board: ≈ 22 dB],
+      size: fs.note,
+      fill: palette.red,
+    ),
   ))
 
   // ---------- CPO ----------
-  let ox = pw + 2.6
-  content((ox, 6.4), anchor: "south-west", t(
-    tr[共封装光学 CPO][Co-packaged optics (CPO)],
+  let ox = pw + 2.0
+  content((ox, 6.75), anchor: "south-west", t(
+    tr[共封装光学 CPO][Co-packaged (CPO)],
     size: fs.title,
     fill: palette.green.darken(10%),
   ))
@@ -165,14 +168,17 @@
     size: fs.note,
     fill: palette.subtext0,
   ))
-  content((ox + pw / 2, -0.25), anchor: "north", t(
-    tr[电信号只走几厘米：约 4 dB 损耗][Electrical path is a few cm: ≈ 4 dB],
-    size: fs.note,
-    fill: palette.green.darken(10%),
+  content((ox + pw / 2, -0.25), anchor: "north", align(
+    center,
+    t(
+      tr[电信号只走几厘米：\ 约 4 dB 损耗][Electrical path is\ a few cm: ≈ 4 dB],
+      size: fs.note,
+      fill: palette.green.darken(10%),
+    ),
   ))
 
   // legend
-  let ly = -1.45
+  let ly = -2.0
   let item(x, body, col, kind) = {
     if kind == "box" {
       rect(
@@ -191,7 +197,7 @@
   }
   let lx = legend-xs(
     (
-      tr[电光转换（光模块 / 光引擎）][electro-optic conversion (module / engine)],
+      tr[电光转换（光模块 / 光引擎）][optical module / engine],
       tr[电信号][electrical],
       tr[光纤][fiber],
     ),
@@ -200,7 +206,7 @@
   )
   item(
     lx.at(0),
-    tr[电光转换（光模块 / 光引擎）][electro-optic conversion (module / engine)],
+    tr[电光转换（光模块 / 光引擎）][optical module / engine],
     palette.peach,
     "box",
   )

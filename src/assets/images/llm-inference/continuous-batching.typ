@@ -26,28 +26,15 @@
     tr[连续批处理][Continuous batching],
     tr[分块预填充][Chunked prefill],
   )
-  // the grid is 14 units wide; stretch the unit so the grid is as wide as the
-  // legend or the longest title, instead of a small grid under long text
-  let legend-labels = (
-    tr[出一个词元][one output token],
-    tr[新请求的整段输入][a new request's whole prompt],
-    tr[空着或干等][seat idle or stalled],
-  )
-  let legend-w = (
-    legend-xs(legend-labels, size: fs.note, swatch: 0.7).last()
-      + 0.7
-      + tw(legend-labels.last(), size: fs.note)
-  )
-  let k = calc.max(
-    1.0,
-    calc.max(legend-w, ..titles.map(x => tw(x, size: fs.title))) / (14 * 0.78),
-  )
-  let u = 0.78 * k
+  // the grid is 14 units wide; a chunk step (1.5 units) is wide enough for
+  // its label ("F 3/3") at the series tick size
+  let csz = fs.tick
+  let u = calc.max(0.78, (tw([F 3/3], size: csz) + 0.45) / 1.5)
+  let k = u / 0.78
   // rows grow less than columns, so the panels stay wide rather than tall
   let kh = calc.min(k, 1.3)
   let sh = 0.46 * kh
   let sg = 0.12 * kh
-  let csz = calc.min(10pt * kh, 13pt)
   let pstep = 4 * (sh + sg) + 1.3
   let dcol = palette.blue
   let pcol = palette.mauve
@@ -182,14 +169,14 @@
     mark: (end: "stealth"),
     stroke: (paint: palette.subtext0, thickness: 1.2pt),
   )
-  content((14 * u + 0.45, ay), anchor: "west", t(
+  content((14 * u + 0.3, ay - 0.2), anchor: "north-east", t(
     tr[时间][time],
     size: fs.note,
     fill: palette.subtext0,
   ))
 
   // legend
-  let ly = ay - 0.8
+  let ly = ay - 1.15
   let sw(x, fill, paint, dash, body) = {
     rect(
       (x, ly - 0.2),
@@ -210,6 +197,22 @@
     ),
     (none, palette.overlay0, "dashed", tr[空着或干等][seat idle or stalled]),
   )
+  // one legend row if it fits under the grid, otherwise wrap the last item
   let lx = legend-xs(items.map(i => i.at(3)), size: fs.note, swatch: 0.7)
-  for (k, it) in items.enumerate() { sw(lx.at(k), ..it) }
+  let fits = (
+    lx.last() + 0.7 + tw(items.last().at(3), size: fs.note) <= 14 * u + 0.3
+  )
+  for (k, it) in items.enumerate() {
+    if fits or k < 2 { sw(lx.at(k), ..it) } else {
+      let ly = ly - 0.6
+      rect(
+        (0, ly - 0.2),
+        (0.55, ly + 0.2),
+        radius: 0.05,
+        fill: it.at(0),
+        stroke: (paint: it.at(1), thickness: 1.2pt, dash: it.at(2)),
+      )
+      content((0.7, ly), anchor: "west", t(it.at(3), size: fs.note))
+    }
+  }
 })

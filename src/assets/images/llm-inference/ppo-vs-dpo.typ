@@ -25,18 +25,18 @@
     (tr[价值模型][Value\ model], tr[训练][trained], trained),
   )
   let data = (
-    tr[现场采样回答][Answers\ sampled live],
-    tr[现成的偏好对][A fixed set\ of pairs],
+    tr[现场采样\ 的回答][Live\ samples],
+    tr[现成的\ 偏好对][Fixed\ pairs],
   )
   let row-names = ([PPO], [DPO])
 
   // every model box has the same size, set by the widest label
-  let bw = calc.max(..cols.map(c => tw(c.at(0), size: size))) + 0.8
+  let bw = calc.max(..cols.map(c => tw(c.at(0), size: size))) + 0.5
   let name-h = calc.max(..cols.map(c => th(c.at(0), size: size)))
   let sub-h = th(cols.at(0).at(1), size: small)
   let bh = name-h + sub-h + 1.0
-  let gap = 0.5
-  let name-w = calc.max(..row-names.map(n => tw(n, size: size))) + 0.6
+  let gap = 0.3
+  let name-w = calc.max(..row-names.map(n => tw(n, size: size))) + 0.4
   let data-w = calc.max(..data.map(d => tw(d, size: small))) + 0.6
   let x0 = name-w
   let xs = range(cols.len()).map(i => x0 + i * (bw + gap))

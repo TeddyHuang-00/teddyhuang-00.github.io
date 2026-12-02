@@ -24,44 +24,44 @@
     (
       [—],
       tr[一张卡][One GPU],
-      tr[权重装不下][Weights don't fit],
-      tr[拆开模型：TP · PP][Split the model: TP · PP],
+      tr[权重装不下][Won't fit],
+      tr[拆模型：TP · PP][Split: TP · PP],
     ),
     (
-      [2016–2018],
-      tr[一台 8 卡机][One 8-GPU server],
-      tr[PCIe 太窄][PCIe too narrow],
+      [2016–18],
+      tr[一台 8 卡机][8-GPU server],
+      tr[PCIe 太窄][Slow PCIe],
       [NVLink · NVSwitch],
     ),
     (
-      [2017–2020],
-      tr[几十台机器][Dozens of servers],
-      tr[网络要过 CPU][Network goes via CPU],
+      [2017–20],
+      tr[几十台机器][Tens of nodes],
+      tr[网络要过 CPU][CPU in path],
       tr[RDMA：IB · RoCE][RDMA: IB · RoCE],
     ),
     (
-      [2019–2023],
+      [2019–23],
       tr[上万张卡][10,000+ GPUs],
-      tr[布线与拥塞][Wiring, congestion],
-      tr[Clos · 树形归约][Clos · tree all-reduce],
+      tr[布线与拥塞][Congestion],
+      tr[Clos · 树形归约][Clos, tree reduce],
     ),
     (
-      [2020–2025],
-      tr[MoE 与长上下文][MoE, long context],
-      tr[全对全跨机][All-to-all\ across servers],
+      [2020–25],
+      tr[MoE、长上下文][MoE, long seq],
+      tr[全对全跨机][All-to-all],
       tr[超节点][Superpods],
     ),
     (
       [2024–],
-      tr[一柜 72 卡][72 GPUs per rack],
-      tr[铜线够不着][Copper runs out],
+      tr[一柜 72 卡][72-GPU rack],
+      tr[铜线够不着][Copper reach],
       tr[光：CPO · OCS][Optics: CPO · OCS],
     ),
     (
       [2024–],
-      tr[十万卡机房][100k-GPU sites],
-      tr[一柜 264 kW][264 kW per rack],
-      tr[液冷 · 新配电][Liquid cooling, new power],
+      tr[十万卡机房][100k-GPU site],
+      tr[一柜 264 kW][264 kW/rack],
+      tr[液冷 · 新配电][Liquid · new grid],
     ),
   )
   let heads = (
@@ -71,14 +71,22 @@
     tr[解法][Fix],
   )
 
-  let pad = 0.5 // horizontal padding inside a box
-  let gap = 1.3 // between columns (room for the arrows)
-  let col-w(i) = calc.max(..rows.map(r => tw(r.at(i), size: sz)), tw(
-    heads.at(i),
-    size: hsz,
-  ))
-  let ws = (col-w(0), col-w(1) + 2 * pad, col-w(2) + 0.5, col-w(3) + 2 * pad)
+  let pad = 0.3 // horizontal padding inside a box
+  let gap = 0.75 // between columns (room for the arrows)
+  let col-w(i) = calc.max(
+    ..rows.map(r => tw(r.at(i), size: if i == 0 {
+      fs.note
+    } else { sz })),
+    tw(
+      heads.at(i),
+      size: hsz,
+    ),
+  )
+  let ws = (col-w(0), col-w(1) + 2 * pad, col-w(2) + 0.35, col-w(3) + 2 * pad)
+  // the years column has no arrow after it, so it sits closer
   let xs = lay-out-row(ws, gap: gap)
+    .enumerate()
+    .map(((i, x)) => if i == 0 { x } else { x - 0.35 })
   let cx(i) = xs.at(i) + ws.at(i) / 2
 
   let bh = 0.85 // box height

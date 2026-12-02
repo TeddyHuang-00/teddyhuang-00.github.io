@@ -19,7 +19,7 @@
   ))
 
   let n = 64
-  let bw = 0.24
+  let bw = 0.19
   let x0 = 0
   let width = n * bw
   let hmax = 1.0
@@ -37,8 +37,8 @@
     (
       tr[整张表一个刻度][One scale for the whole tensor],
       n,
-      tr[约 4 位][$approx 4$ bits],
-      tr[大数把刻度撑开，\ 小数挤进同一格][outliers stretch the scale,\ small values collapse],
+      tr[约 4 位][≈ 4 bits],
+      tr[大数把刻度撑开，\ 小数挤进同一格][outliers stretch\ the scale, small\ values collapse],
     ),
     (
       tr[每 128 个数一个刻度][One scale per 128 numbers],
@@ -50,7 +50,7 @@
       tr[每 32 个数一个刻度][One scale per 32 numbers],
       4,
       tr[4.5 位][4.5 bits],
-      tr[刻度自己变贵][scales get expensive],
+      tr[刻度自己变贵][the scales\ cost bits],
     ),
   )
   let pitch = 2.9
@@ -109,7 +109,7 @@
     ))
     content((width + 0.6, y + 0.2), anchor: "north-west", t(
       note,
-      size: fs.tick,
+      size: fs.note,
       fill: palette.subtext0,
     ))
   }

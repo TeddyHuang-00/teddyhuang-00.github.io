@@ -13,8 +13,8 @@
 // ---- geometry (article column width) ---------------------------------------
 #let max-label-w = 150pt
 #let label-gap = 12pt
-#let bar-w = 332pt
-#let fig-w = 640pt
+#let bar-w = 270pt
+#let fig-w = 530pt
 #let value-gap = 6pt
 #let bar-h = 18pt
 #let group-gap = 40pt

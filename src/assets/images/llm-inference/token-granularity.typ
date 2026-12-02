@@ -25,7 +25,7 @@
   let row = 1.4
   let lw = 0.62 // one letter
   let lg = 0.08 // between letters of a word
-  let wg = 0.4 // between words
+  let wg = 0.3 // between words
 
   let words = ("the", "runners", "loved", "it")
   // x of every letter, words separated by a wider gap
@@ -68,7 +68,7 @@
       ),
     ),
   )
-  let x0 = calc.max(..rows.map(((n, _)) => tw(n, size: lsz))) + 0.6
+  let x0 = calc.max(..rows.map(((n, _)) => tw(n, size: lsz))) + 0.4
   let right = x0 + lx.last() + lw
 
   for (r, (name, cuts)) in rows.enumerate() {
@@ -96,7 +96,7 @@
       ))
     }
     // how many tokens this cut takes, in one column on the right
-    content((right + 0.5, y), anchor: "west", t(
+    content((right + 0.3, y), anchor: "west", t(
       tr[#cuts.len() 个][#cuts.len() tokens],
       size: fs.note,
       fill: palette.blue,

@@ -19,9 +19,9 @@
   )
   let lab-size = fs.label
   let num = fs.note
-  let cw = tw([−0.38], size: num) + 0.45
+  let cw = tw([−0.38], size: num) + 0.3
   let ch = 0.95
-  let gap = 0.15
+  let gap = 0.12
   let label-w = (
     calc.max(
       ..rows.map(r => tw(r.at(0), size: lab-size)),

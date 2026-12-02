@@ -19,7 +19,8 @@
   ))
 
   let leaf(ox, ups, title) = {
-    let w = 7.0
+    let sp = 0.86 // server pitch
+    let w = 7 * sp
     content((ox + w / 2, 6.3), anchor: "south", t(title, size: fs.title))
     // spine
     rect(
@@ -41,10 +42,10 @@
     content((ox + w / 2, 2.65), t(tr[叶子交换机][Leaf switch], size: fs.label))
     // servers + downlinks
     for i in range(7) {
-      let x = ox + 0.5 + i * 1.0
+      let x = ox + sp / 2 + i * sp
       rect(
-        (x - 0.32, 0),
-        (x + 0.32, 0.6),
+        (x - 0.3, 0),
+        (x + 0.3, 0.6),
         radius: 0.06,
         fill: palette.blue.transparentize(80%),
         stroke: (paint: palette.blue, thickness: 1.2pt),
@@ -64,7 +65,7 @@
     // uplinks
     if ups == 7 {
       for i in range(7) {
-        let x = ox + 0.5 + i * 1.0
+        let x = ox + sp / 2 + i * sp
         line(
           (x, 3.0),
           (x, 4.9),
@@ -96,7 +97,7 @@
         )
       }
       content((x - 0.45, 3.75), anchor: "south-east", t(
-        tr[队列堆满（incast）][Queue fills\ (incast)],
+        tr[队列堆满\ （incast）][Queue fills\ (incast)],
         size: fs.note,
         fill: palette.red,
       ))
@@ -111,9 +112,9 @@
   // the second panel starts after the first panel's side note, and far
   // enough right that its queue label (which hangs left of the uplink) clears it
   let note1 = tw(tr[7 条上行\ 各走各的][7 uplinks,\ one each], size: fs.note)
-  let qlab = tw(tr[队列堆满（incast）][Queue fills\ (incast)], size: fs.note)
-  let overhang = calc.max(0, qlab - (7.0 / 2 - 0.45))
-  let ox2 = 7.0 + 0.2 + note1 + 0.8 + overhang
-  leaf(0, 7, tr[收敛比 1:1][Oversubscription 1:1])
-  leaf(ox2, 1, tr[收敛比 1:7][Oversubscription 1:7])
+  let qlab = tw(tr[队列堆满\ （incast）][Queue fills\ (incast)], size: fs.note)
+  let overhang = calc.max(0, qlab - (7 * 0.86 / 2 - 0.45))
+  let ox2 = 7 * 0.86 + 0.2 + note1 + 0.4 + overhang
+  leaf(0, 7, tr[收敛比 1:1][Non-blocking 1:1])
+  leaf(ox2, 1, tr[收敛比 1:7][Oversubscribed 1:7])
 })

@@ -102,7 +102,7 @@
       "batch",
       (0, 1, 2, 3),
       (r, c) => c == 0,
-      tr[每层 2 次 all-reduce\ 次数 = 层数，必须在机内][2 all-reduces per layer\ count = layers, keep in-node],
+      tr[每层 2 次 all-reduce\ 次数 = 层数，必须在机内][2 all-reduces per layer,\ so stay in one node],
     ),
     (
       tr[流水线并行 PP][Pipeline parallel PP],
@@ -110,7 +110,7 @@
       "batch",
       (0, 1, 2, 3),
       (r, c) => r == 0,
-      tr[每个阶段边界发一次激活\ 能跨机，代价是气泡][one send per stage boundary\ crosses nodes, costs bubbles],
+      tr[每个阶段边界发一次激活\ 能跨机，代价是气泡][one send per stage edge;\ crosses nodes, bubbles],
     ),
     (
       tr[专家并行 EP][Expert parallel EP],
@@ -118,7 +118,7 @@
       "batch",
       (0, 1, 2, 3),
       (r, c) => c == 1,
-      tr[每个 MoE 层 2 次 all-to-all\ 量随请求数涨][2 all-to-alls per MoE layer\ grows with requests],
+      tr[每个 MoE 层 2 次 all-to-all\ 量随请求数涨][2 all-to-alls per layer,\ grows with requests],
     ),
     (
       tr[上下文并行 CP][Context parallel CP],
@@ -126,7 +126,7 @@
       "seq",
       (1,),
       (r, c) => true,
-      tr[每层 KV 块绕环转一圈\ 只在预填充时有用][KV blocks circle the ring\ per layer, prefill only],
+      tr[每层 KV 块绕环转一圈\ 只在预填充时有用][KV circles the ring\ per layer, prefill only],
     ),
   )
 
@@ -136,10 +136,10 @@
       r.at(1),
       size: fs.note,
     ))))
-      + 0.7
+      + 0.4
   )
-  let mx = ix + 2.5
-  let tx = mx + mw + 0.8
+  let mx = ix + 1.8
+  let tx = mx + mw + 0.5
   content((ix + 0.6, 1.25), anchor: "south", t(
     tr[输入][Input],
     size: fs.note,

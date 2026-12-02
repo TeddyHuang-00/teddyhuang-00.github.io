@@ -28,21 +28,21 @@
     (
       [MHA],
       tr[每个头一套][one set per head],
-      tr[每词元 512 KiB][512 KiB per token],
-      tr[Llama 3 8B 若不分组][Llama 3 8B, if ungrouped],
+      tr[每词元 512 KiB][512 KiB/token],
+      tr[Llama 3 8B 若不分组][Llama 3 8B, no GQA],
       "per-head",
     ),
     (
       [GQA],
-      tr[四个头共用一套][four heads share a set],
-      tr[每词元 128 KiB][128 KiB per token],
+      tr[四个头共用一套][4 heads per set],
+      tr[每词元 128 KiB][128 KiB/token],
       [Llama 3 8B],
       "shared",
     ),
     (
       [MLA],
-      tr[只存一条压缩摘要][one compressed latent],
-      tr[每词元 68.6 KiB][68.6 KiB per token],
+      tr[只存一条压缩摘要][compressed latent],
+      tr[每词元 68.6 KiB][68.6 KiB/token],
       [DeepSeek-V3],
       "latent",
     ),
@@ -50,9 +50,9 @@
   if with-mqa {
     panels.insert(2, (
       [MQA],
-      tr[所有头共用一套][one set for all heads],
-      tr[每词元 16 KiB][16 KiB per token],
-      tr[Llama 3 8B 若全部共享][Llama 3 8B, if fully shared],
+      tr[所有头共用一套][1 set, all heads],
+      tr[每词元 16 KiB][16 KiB/token],
+      tr[Llama 3 8B 若全部共享][Llama 3 8B as MQA],
       "all-shared",
     ))
   }
@@ -62,7 +62,7 @@
     tw(b, size: fs.label),
     tw(m, size: fs.tick),
   )))
-  let pitch = calc.max(pw, widest) + 1.2
+  let pitch = calc.max(pw, widest) + 0.7
 
   let head-x(ox, i) = ox + i * (qs + qg)
 

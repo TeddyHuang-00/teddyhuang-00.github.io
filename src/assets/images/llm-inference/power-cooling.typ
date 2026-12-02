@@ -17,10 +17,10 @@
     thickness: 1.6pt,
   ))
 
-  let dec = 4.0 // cm per decade
+  let dec = 3.3 // cm per decade
 
   let rows = (
-    (tr[机房平均机柜][Average rack], 8, tr[不到 8 kW][under 8 kW]),
+    (tr[机房平均机柜][Average rack], 8, tr[不到 8 kW][< 8 kW]),
     (tr[DGX H100 整机][DGX H100 server], 10.2, [10.2 kW]),
     (
       tr[DGX B200 整机][DGX B200 server],
@@ -30,7 +30,7 @@
     (
       tr[GB200 NVL72 机柜][GB200 NVL72 rack],
       264,
-      tr[264 kW（装机容量）][264 kW (provisioned)],
+      tr[264 kW（装机容量）][264 kW (rated)],
     ),
   )
   // the axis starts right after the longest row name
