@@ -6,12 +6,15 @@
 
 // 虚线痕迹（痕迹色的落色只有一种）：空心的来源轮廓与半途褪去的引线共用同一套线型。
 #let trace = (dash: (2pt, 4pt), thickness: 1.5pt) + (paint: palette.subtext0)
-#let faded-stroke(dir) = trace + (
-  paint: gradient.linear(
-    dir: dir,
-    ..range(3).map(_ => palette.subtext0),
-    ..range(2).map(_ => palette.subtext0.transparentize(100%)),
-  ),
+#let faded-stroke(dir) = (
+  trace
+    + (
+      paint: gradient.linear(
+        dir: dir,
+        ..range(3).map(_ => palette.subtext0),
+        ..range(2).map(_ => palette.subtext0.transparentize(100%)),
+      ),
+    )
 )
 
 // 左：人与人。成果与它引用的来源之间，每一条关系都落在一个能核对的锚点上。
@@ -22,7 +25,12 @@
   {
     import cetz.draw: *
 
-    set-style(stroke: (paint: palette.foreground, cap: "round", join: "round", thickness: 2pt))
+    set-style(stroke: (
+      paint: palette.foreground,
+      cap: "round",
+      join: "round",
+      thickness: 2pt,
+    ))
 
     // 布局：一排来源 + 一块成果；引线的两端都由这些具名元素与常量解出。
     let source-x = (0.45, 2.0, 3.55) // 三个来源框的中心
@@ -36,7 +44,12 @@
     let fade-dir = (ltr, btt, rtl) // 各条虚线从来源侧开始褪去的方向
 
     // 成果
-    rect(..outcome, radius: 0.12, fill: palette.foreground.transparentize(88%), name: "outcome")
+    rect(
+      ..outcome,
+      radius: 0.12,
+      fill: palette.foreground.transparentize(88%),
+      name: "outcome",
+    )
 
     // 来源：照旧存在，或只剩空心的轮廓
     for (i, x) in source-x.enumerate() {
@@ -53,7 +66,10 @@
     // 角落标记：人和 AI 各挂在一个上角，符号与角落作参数；
     // 位置取「来源列的外沿 × 成果框上沿」，落在现有留白里，canvas 尺寸不变。
     let corner-mark(symbol, west: true) = floating(content(
-      (horizontal: if west { "source0.west" } else { "source2.east" }, vertical: "outcome.north"),
+      (
+        horizontal: if west { "source0.west" } else { "source2.east" },
+        vertical: "outcome.north",
+      ),
       symbol,
       anchor: if west { "north-west" } else { "north-east" },
     ))
@@ -79,6 +95,5 @@
   columns: (8cm, 8cm),
   gutter: 1cm,
   align: center + horizon,
-  panel(faded: false),
-  panel(faded: true),
+  panel(faded: false), panel(faded: true),
 )

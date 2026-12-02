@@ -35,7 +35,10 @@
       let (cx, cy) = (width - d, calc.tan(a) * (width - d - d / calc.sin(a)))
       for (i, level) in range(1, l).map(idx => (idx, d / (l - 1) * idx)) {
         let (cx, cy) = f((cx, cy))
-        place(top + left, dx: cx - level, dy: cy - level, circle(radius: level, stroke: style(i)))
+        place(top + left, dx: cx - level, dy: cy - level, circle(
+          radius: level,
+          stroke: style(i),
+        ))
       }
       place(top + left, polygon(
         stroke: none,
@@ -78,9 +81,15 @@
       let (cx, cy) = (d, (height - spacing) / 2 - d)
       for (i, level) in range(1, l).map(idx => (idx, d / (l - 1) * idx)) {
         let (cx, cy) = f((cx, cy))
-        place(top + left, dx: cx - level, dy: cy - level, circle(radius: level, stroke: style(i)))
+        place(top + left, dx: cx - level, dy: cy - level, circle(
+          radius: level,
+          stroke: style(i),
+        ))
         let (cx, cy) = mirror-x((cx, cy))
-        place(top + left, dx: cx - level, dy: cy - level, circle(radius: level, stroke: style(i)))
+        place(top + left, dx: cx - level, dy: cy - level, circle(
+          radius: level,
+          stroke: style(i),
+        ))
       }
       place(top + left, polygon(
         stroke: none,

@@ -11,7 +11,12 @@
 #context cetz.canvas({
   import cetz.draw: *
 
-  set-style(stroke: (paint: palette.text, cap: "round", join: "round", thickness: 2pt))
+  set-style(stroke: (
+    paint: palette.text,
+    cap: "round",
+    join: "round",
+    thickness: 2pt,
+  ))
 
   // (parent, child) edges; tree 2 is tree 1 with every rank + 1 (mod 8)
   let t1 = ((3, 1), (3, 5), (1, 0), (1, 2), (5, 4), (5, 7), (7, 6))
@@ -50,15 +55,27 @@
     let pos(n) = (x0 + order.position(m => m == n) * dx, -depth.at(str(n)) * dy)
     let internal = edges.map(((p, _)) => p).dedup()
     for (p, c) in edges {
-      line(pos(p), pos(c), stroke: (paint: col.transparentize(30%), thickness: 1.8pt))
+      line(pos(p), pos(c), stroke: (
+        paint: col.transparentize(30%),
+        thickness: 1.8pt,
+      ))
     }
     for n in order {
       let inner = internal.contains(n)
-      circle(pos(n), radius: r, fill: if inner { col.transparentize(45%) } else { palette.background }, stroke: (paint: col, thickness: 1.8pt))
+      circle(
+        pos(n),
+        radius: r,
+        fill: if inner { col.transparentize(45%) } else { palette.background },
+        stroke: (paint: col, thickness: 1.8pt),
+      )
       content(pos(n), t(str(n), size: lsz))
     }
     let w = (order.len() - 1) * dx
-    content((x0 + w / 2, r + 0.45), anchor: "south", t(title, size: 17pt, fill: col.darken(10%)))
+    content((x0 + w / 2, r + 0.45), anchor: "south", t(
+      title,
+      size: 17pt,
+      fill: col.darken(10%),
+    ))
   }
 
   let w1 = 7 * dx
@@ -73,7 +90,14 @@
   let shift-x = (2 * w1 + 1.6 - total) / 2
   for (k, body) in items.enumerate() {
     let x = lx.at(k) + shift-x
-    circle((x + 0.25, ly), radius: 0.22, fill: if k == 0 { palette.overlay1.transparentize(45%) } else { palette.background }, stroke: (paint: palette.overlay1, thickness: 1.6pt))
+    circle(
+      (x + 0.25, ly),
+      radius: 0.22,
+      fill: if k == 0 { palette.overlay1.transparentize(45%) } else {
+        palette.background
+      },
+      stroke: (paint: palette.overlay1, thickness: 1.6pt),
+    )
     content((x + 0.65, ly), anchor: "west", t(body, size: 14pt))
   }
 })

@@ -4,7 +4,18 @@
 #show: typst-image
 #let palette = get-theme-palette()
 
-#let example = ((7, 1), (11, 1), (11, 7), (9, 7), (9, 6), (5, 6), (5, 7), (2, 7), (2, 3), (7, 3))
+#let example = (
+  (7, 1),
+  (11, 1),
+  (11, 7),
+  (9, 7),
+  (9, 6),
+  (5, 6),
+  (5, 7),
+  (2, 7),
+  (2, 3),
+  (7, 3),
+)
 #let scanlines = (
   (
     (1, 6.5),
@@ -29,8 +40,15 @@
   //   (12, 8),
   //   stroke: (paint: palette.overlay0),
   // )
-  line(..example, close: true, fill: palette.text.transparentize(70%), stroke: 3pt)
-  example.map(pos => circle(pos, radius: 0.15, fill: palette.text, stroke: none)).flatten()
+  line(
+    ..example,
+    close: true,
+    fill: palette.text.transparentize(70%),
+    stroke: 3pt,
+  )
+  example
+    .map(pos => circle(pos, radius: 0.15, fill: palette.text, stroke: none))
+    .flatten()
   for sl in scanlines {
     for iseg in sl.windows(2).enumerate() {
       let (i, seg) = iseg
@@ -44,7 +62,9 @@
       anchor: "center",
       scale: 2,
       fill: if calc.rem(sl.len(), 2) == 0 { palette.red } else { palette.blue },
-      stroke: if calc.rem(sl.len(), 2) == 0 { palette.red } else { palette.blue },
+      stroke: if calc.rem(sl.len(), 2) == 0 { palette.red } else {
+        palette.blue
+      },
     )
   }
 })

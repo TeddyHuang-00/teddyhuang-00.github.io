@@ -16,7 +16,11 @@
 // - The box spans baseline to 0.75em, centred at 0.375em: Latin capitals
 //   centre at 0.365em and CJK ink at about 0.38em, so both land within 0.01em
 //   of the box centre.
-#let text-metrics = (cjk-latin-spacing: none, top-edge: 0.75em, bottom-edge: "baseline")
+#let text-metrics = (
+  cjk-latin-spacing: none,
+  top-edge: 0.75em,
+  bottom-edge: "baseline",
+)
 
 #let fig = body => {
   set text(font: font, size: 18pt, ..text-metrics)
@@ -26,7 +30,14 @@
 // Text in the figure font; `t(body)` keeps call sites short.
 #let t(body, size: 18pt, fill: auto, weight: "regular") = {
   let palette = get-theme-palette()
-  text(font: font, size: size, fill: if fill == auto { palette.text } else { fill }, weight: weight, ..text-metrics, body)
+  text(
+    font: font,
+    size: size,
+    fill: if fill == auto { palette.text } else { fill },
+    weight: weight,
+    ..text-metrics,
+    body,
+  )
 }
 
 
@@ -58,7 +69,13 @@
 }
 
 // x positions for a one-line legend: each item is a swatch plus its label.
-#let legend-xs(labels, size: 13pt, swatch: 0.6, gap: 0.8, start: 0) = lay-out-row(
+#let legend-xs(
+  labels,
+  size: 13pt,
+  swatch: 0.6,
+  gap: 0.8,
+  start: 0,
+) = lay-out-row(
   labels.map(l => swatch + tw(l, size: size)),
   gap: gap,
   start: start,

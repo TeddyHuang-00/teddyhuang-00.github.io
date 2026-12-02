@@ -28,7 +28,11 @@
       .enumerate()
       .map(((j, t)) => {
         let (x, y) = (j + 0.5, 1 - i + 0.5)
-        hide(rect((x - 0.4, y - 0.2), (x + 0.4, y + 0.2), name: "x" + str(i) + "y" + str(j)))
+        hide(rect(
+          (x - 0.4, y - 0.2),
+          (x + 0.4, y + 0.2),
+          name: "x" + str(i) + "y" + str(j),
+        ))
         content((x, y), t)
       }))
     .flatten()
@@ -37,7 +41,11 @@
     .map(i => line(
       "x0y" + str(i),
       "x1y1",
-      stroke: (paint: palette.accent, thickness: 3pt, dash: if calc.rem(i, 2) == 0 { (1pt, 5pt) }),
+      stroke: (
+        paint: palette.accent,
+        thickness: 3pt,
+        dash: if calc.rem(i, 2) == 0 { (1pt, 5pt) },
+      ),
       mark: (end: "straight", scale: 2),
     ))
     .flatten()

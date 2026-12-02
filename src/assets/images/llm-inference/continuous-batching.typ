@@ -14,7 +14,12 @@
 #context cetz.canvas({
   import cetz.draw: *
 
-  set-style(stroke: (paint: palette.text, cap: "round", join: "round", thickness: 1.4pt))
+  set-style(stroke: (
+    paint: palette.text,
+    cap: "round",
+    join: "round",
+    thickness: 1.4pt,
+  ))
 
   let titles = (
     tr[整批处理][Static batching],
@@ -23,9 +28,20 @@
   )
   // the grid is 14 units wide; stretch the unit so the grid is as wide as the
   // legend or the longest title, instead of a small grid under long text
-  let legend-labels = (tr[出一个词元][one output token], tr[新请求的整段输入][a new request's whole prompt], tr[空着或干等][seat idle or stalled])
-  let legend-w = legend-xs(legend-labels, size: 12pt, swatch: 0.7).last() + 0.7 + tw(legend-labels.last(), size: 12pt)
-  let k = calc.max(1.0, calc.max(legend-w, ..titles.map(x => tw(x, size: 15pt))) / (14 * 0.78))
+  let legend-labels = (
+    tr[出一个词元][one output token],
+    tr[新请求的整段输入][a new request's whole prompt],
+    tr[空着或干等][seat idle or stalled],
+  )
+  let legend-w = (
+    legend-xs(legend-labels, size: 12pt, swatch: 0.7).last()
+      + 0.7
+      + tw(legend-labels.last(), size: 12pt)
+  )
+  let k = calc.max(
+    1.0,
+    calc.max(legend-w, ..titles.map(x => tw(x, size: 15pt))) / (14 * 0.78),
+  )
   let u = 0.78 * k
   // rows grow less than columns, so the panels stay wide rather than tall
   let kh = calc.min(k, 1.3)
@@ -42,20 +58,58 @@
     let y0 = y - sh / 2
     let y1 = y + sh / 2
     if kind == "d" or kind == "dw" {
-      rect((x + 0.04, y0), (x + u - 0.04, y1), radius: 0.05, fill: dcol.transparentize(65%), stroke: (paint: dcol, thickness: 1.2pt))
+      rect(
+        (x + 0.04, y0),
+        (x + u - 0.04, y1),
+        radius: 0.05,
+        fill: dcol.transparentize(65%),
+        stroke: (paint: dcol, thickness: 1.2pt),
+      )
       if kind == "dw" {
-        rect((x + u + 0.04, y0), (x + w - 0.04, y1), radius: 0.05, fill: none, stroke: (paint: palette.overlay0, thickness: 1pt, dash: "dashed"))
+        rect(
+          (x + u + 0.04, y0),
+          (x + w - 0.04, y1),
+          radius: 0.05,
+          fill: none,
+          stroke: (paint: palette.overlay0, thickness: 1pt, dash: "dashed"),
+        )
       }
     } else if kind == "p" {
-      rect((x + 0.04, y0), (x + w - 0.04, y1), radius: 0.05, fill: pcol.transparentize(55%), stroke: (paint: pcol, thickness: 1.6pt))
+      rect(
+        (x + 0.04, y0),
+        (x + w - 0.04, y1),
+        radius: 0.05,
+        fill: pcol.transparentize(55%),
+        stroke: (paint: pcol, thickness: 1.6pt),
+      )
     } else if kind.starts-with("c") {
-      rect((x + 0.04, y0), (x + w - 0.04, y1), radius: 0.05, fill: pcol.transparentize(70%), stroke: (paint: pcol, thickness: 1.4pt))
-      content((x + w / 2, y), t((if letter != none { letter + " " } else { "" }) + kind.slice(1) + "/3", size: csz, fill: pcol.darken(20%)))
+      rect(
+        (x + 0.04, y0),
+        (x + w - 0.04, y1),
+        radius: 0.05,
+        fill: pcol.transparentize(70%),
+        stroke: (paint: pcol, thickness: 1.4pt),
+      )
+      content((x + w / 2, y), t(
+        (if letter != none { letter + " " } else { "" }) + kind.slice(1) + "/3",
+        size: csz,
+        fill: pcol.darken(20%),
+      ))
     } else if kind == "-" {
-      rect((x + 0.04, y0), (x + w - 0.04, y1), radius: 0.05, fill: none, stroke: (paint: palette.overlay0, thickness: 1pt, dash: "dashed"))
+      rect(
+        (x + 0.04, y0),
+        (x + w - 0.04, y1),
+        radius: 0.05,
+        fill: none,
+        stroke: (paint: palette.overlay0, thickness: 1pt, dash: "dashed"),
+      )
     }
     if letter != none and not kind.starts-with("c") {
-      content((x + 0.2 * k, y), anchor: "west", t(letter, size: csz, fill: palette.text))
+      content((x + 0.2 * k, y), anchor: "west", t(
+        letter,
+        size: csz,
+        fill: palette.text,
+      ))
     }
   }
 
@@ -119,18 +173,38 @@
 
   // time axis
   let ay = -2 * pstep - 3 * (sh + sg) - 0.55
-  line((0, ay), (14 * u + 0.3, ay), mark: (end: "stealth"), stroke: (paint: palette.subtext0, thickness: 1.2pt))
-  content((14 * u + 0.45, ay), anchor: "west", t(tr[时间][time], size: 13pt, fill: palette.subtext0))
+  line(
+    (0, ay),
+    (14 * u + 0.3, ay),
+    mark: (end: "stealth"),
+    stroke: (paint: palette.subtext0, thickness: 1.2pt),
+  )
+  content((14 * u + 0.45, ay), anchor: "west", t(
+    tr[时间][time],
+    size: 13pt,
+    fill: palette.subtext0,
+  ))
 
   // legend
   let ly = ay - 0.8
   let sw(x, fill, paint, dash, body) = {
-    rect((x, ly - 0.2), (x + 0.55, ly + 0.2), radius: 0.05, fill: fill, stroke: (paint: paint, thickness: 1.2pt, dash: dash))
+    rect(
+      (x, ly - 0.2),
+      (x + 0.55, ly + 0.2),
+      radius: 0.05,
+      fill: fill,
+      stroke: (paint: paint, thickness: 1.2pt, dash: dash),
+    )
     content((x + 0.7, ly), anchor: "west", t(body, size: 12pt))
   }
   let items = (
     (dcol.transparentize(65%), dcol, none, tr[出一个词元][one output token]),
-    (pcol.transparentize(55%), pcol, none, tr[新请求的整段输入][a new request's whole prompt]),
+    (
+      pcol.transparentize(55%),
+      pcol,
+      none,
+      tr[新请求的整段输入][a new request's whole prompt],
+    ),
     (none, palette.overlay0, "dashed", tr[空着或干等][seat idle or stalled]),
   )
   let lx = legend-xs(items.map(i => i.at(3)), size: 12pt, swatch: 0.7)

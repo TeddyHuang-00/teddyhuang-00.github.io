@@ -10,7 +10,12 @@
 #context cetz.canvas({
   import cetz.draw: *
 
-  set-style(stroke: (paint: palette.text, cap: "round", join: "round", thickness: 2pt))
+  set-style(stroke: (
+    paint: palette.text,
+    cap: "round",
+    join: "round",
+    thickness: 2pt,
+  ))
 
   let toks = if lang == "zh" { ([很], [好], [，]) } else { ([is], [nice], [.]) }
   let rows = toks.len()
@@ -27,12 +32,21 @@
   let sw = calc.max(tw(slabel, size: 16pt) + 0.6, 4.6)
   let top = 1.4
   let bottom = -(rows - 1) * row - bh / 2 - 0.4
-  rect((sx, bottom), (sx + sw, top), radius: 0.2cm, fill: palette.peach.transparentize(90%), stroke: (paint: palette.peach, thickness: 2pt))
+  rect(
+    (sx, bottom),
+    (sx + sw, top),
+    radius: 0.2cm,
+    fill: palette.peach.transparentize(90%),
+    stroke: (paint: palette.peach, thickness: 2pt),
+  )
   content((sx + sw / 2, top - 0.45), t(slabel, size: 16pt))
 
   // compute column: small
   let clabel = tr[计算单元][Compute]
-  let cw = calc.max(tw(clabel, size: 16pt), tw(tr[用一次][used once], size: 13pt)) + 0.6
+  let cw = (
+    calc.max(tw(clabel, size: 16pt), tw(tr[用一次][used once], size: 13pt))
+      + 0.6
+  )
   // the trip in between is labelled, so leave room for the text
   let trip = tr[整套参数搬一遍][the whole parameter set, moved]
   // the label wraps above the first arrow instead of widening the gap
@@ -40,7 +54,13 @@
   let tripw = tw(trip, size: 13pt) * 0.7
   let gapw = calc.max(4.2, tripw + 0.8)
   let cx = sx + sw + gapw
-  rect((cx, bottom), (cx + cw, top), radius: 0.2cm, fill: palette.blue.transparentize(90%), stroke: (paint: palette.blue, thickness: 2pt))
+  rect(
+    (cx, bottom),
+    (cx + cw, top),
+    radius: 0.2cm,
+    fill: palette.blue.transparentize(90%),
+    stroke: (paint: palette.blue, thickness: 2pt),
+  )
   content((cx + cw / 2, top - 0.45), t(clabel, size: 16pt))
 
   // the parameter strip: many small cells
@@ -50,17 +70,39 @@
   let strip(x0, y, col, alpha) = {
     for j in range(cells) {
       let x = x0 + j * cwid
-      rect((x + 0.02, y - bh / 2), (x + cwid - 0.02, y + bh / 2), fill: col.transparentize(alpha), stroke: none)
+      rect(
+        (x + 0.02, y - bh / 2),
+        (x + cwid - 0.02, y + bh / 2),
+        fill: col.transparentize(alpha),
+        stroke: none,
+      )
     }
   }
 
   for k in range(rows) {
     let y = -k * row
-    content((0, y), anchor: "west", t(labels.at(k), size: lsz, fill: palette.subtext0))
+    content((0, y), anchor: "west", t(
+      labels.at(k),
+      size: lsz,
+      fill: palette.subtext0,
+    ))
     strip(sx + pad, y, palette.peach, 40%)
     // the trip
-    line((sx + sw + 0.15, y), (cx - 0.15, y), mark: (end: "stealth"), stroke: (paint: palette.red, thickness: 2.4pt))
-    if k == 0 { content(((sx + sw + cx) / 2, y + 0.25), anchor: "south", wrap(trip, tripw, size: 13pt, fill: palette.red, align: center)) }
+    line(
+      (sx + sw + 0.15, y),
+      (cx - 0.15, y),
+      mark: (end: "stealth"),
+      stroke: (paint: palette.red, thickness: 2.4pt),
+    )
+    if k == 0 {
+      content(((sx + sw + cx) / 2, y + 0.25), anchor: "south", wrap(
+        trip,
+        tripw,
+        size: 13pt,
+        fill: palette.red,
+        align: center,
+      ))
+    }
     // used once, then dropped
     let ux = cx + cw / 2
     content((ux, y), t(tr[用一次][used once], size: 13pt, fill: palette.blue))
@@ -68,8 +110,13 @@
     let ox = cx + cw + 0.8
     line((cx + cw + 0.1, y), (ox - 0.1, y), mark: (end: "stealth"))
     let tw0 = calc.max(0.95, tw(toks.at(k), size: 18pt) + 0.6)
-    rect((ox, y - bh / 2 - 0.05), (ox + tw0, y + bh / 2 + 0.05), radius: 0.12cm, fill: palette.green.transparentize(70%), stroke: (paint: palette.green, thickness: 1.8pt))
+    rect(
+      (ox, y - bh / 2 - 0.05),
+      (ox + tw0, y + bh / 2 + 0.05),
+      radius: 0.12cm,
+      fill: palette.green.transparentize(70%),
+      stroke: (paint: palette.green, thickness: 1.8pt),
+    )
     content((ox + tw0 / 2, y), t(toks.at(k), size: 18pt))
   }
-
 })

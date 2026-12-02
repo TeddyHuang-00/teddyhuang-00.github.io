@@ -11,7 +11,12 @@
 #context cetz.canvas({
   import cetz.draw: *
 
-  set-style(stroke: (paint: palette.text, cap: "round", join: "round", thickness: 2pt))
+  set-style(stroke: (
+    paint: palette.text,
+    cap: "round",
+    join: "round",
+    thickness: 2pt,
+  ))
 
   let lanes = (palette.blue, palette.peach)
   let lsz = 14pt
@@ -26,10 +31,27 @@
   let gap = 0.7 // room for an operator between items
 
   let mat(x, y, w, h, col, body, solid: true) = {
-    rect((x, y - h / 2), (x + w, y + h / 2), radius: 0.06cm, fill: if solid { col.transparentize(70%) } else { palette.overlay0.transparentize(85%) }, stroke: (paint: if solid { col } else { palette.overlay1 }, thickness: 1.6pt))
+    rect(
+      (x, y - h / 2),
+      (x + w, y + h / 2),
+      radius: 0.06cm,
+      fill: if solid { col.transparentize(70%) } else {
+        palette.overlay0.transparentize(85%)
+      },
+      stroke: (
+        paint: if solid { col } else { palette.overlay1 },
+        thickness: 1.6pt,
+      ),
+    )
     if body != none { content((x + w / 2, y), t(body, size: lsz)) }
   }
-  let ghost(x, y, w, h) = rect((x, y - h / 2), (x + w, y + h / 2), radius: 0.06cm, fill: none, stroke: (paint: palette.overlay0, thickness: 1.2pt, dash: "dashed"))
+  let ghost(x, y, w, h) = rect(
+    (x, y - h / 2),
+    (x + w, y + h / 2),
+    radius: 0.06cm,
+    fill: none,
+    stroke: (paint: palette.overlay0, thickness: 1.2pt, dash: "dashed"),
+  )
   let op(x, y, s) = content((x, y), t(s, size: 20pt, fill: palette.subtext0))
 
   let names = (tr[卡 1][GPU 1], tr[卡 2][GPU 2])
@@ -38,9 +60,19 @@
   let gw = tw(gelu, size: lsz) + 0.5
 
   // items along a lane, each in a slot wide enough for its header
-  let heads = (tr[完整输入][full input], tr[按列切][by column], none, tr[就地算][local], none, tr[按行切][by row], tr[部分和][partial sum])
+  let heads = (
+    tr[完整输入][full input],
+    tr[按列切][by column],
+    none,
+    tr[就地算][local],
+    none,
+    tr[按行切][by row],
+    tr[部分和][partial sum],
+  )
   let widths = (xw, 2 * aw, aw, gw, aw, xw, xw)
-  let slots = range(7).map(k => calc.max(widths.at(k), if heads.at(k) == none { 0 } else { tw(heads.at(k), size: 13pt) + 0.2 }))
+  let slots = range(7).map(k => calc.max(widths.at(k), if heads.at(k) == none {
+    0
+  } else { tw(heads.at(k), size: 13pt) + 0.2 }))
   let sx = lay-out-row(slots, gap: gap, start: nw)
   let ix = range(7).map(k => sx.at(k) + (slots.at(k) - widths.at(k)) / 2)
   // operator between item k and k+1, centred in the gap
@@ -49,7 +81,11 @@
   let ys = (0, -(xh + lane-gap))
   for (i, col) in lanes.enumerate() {
     let y = ys.at(i)
-    content((0, y), anchor: "west", t(names.at(i), size: hsz, fill: col.darken(10%)))
+    content((0, y), anchor: "west", t(
+      names.at(i),
+      size: hsz,
+      fill: col.darken(10%),
+    ))
     // X: the same full input on every GPU
     mat(ix.at(0), y, xw, xh, col, [X], solid: false)
     op(between(0), y, sym.times)
@@ -58,10 +94,22 @@
     mat(ix.at(1) + i * aw, y, aw, xh, col, [A#sub[#(i + 1)]])
     op(between(1), y, [=])
     mat(ix.at(2), y, aw, xh, col, [Y#sub[#(i + 1)]])
-    line((ix.at(2) + aw + 0.08, y), (ix.at(3) - 0.08, y), mark: (end: "stealth", scale: 0.7))
-    rect((ix.at(3), y - 0.32), (ix.at(3) + gw, y + 0.32), radius: 0.32, fill: palette.green.transparentize(80%), stroke: (paint: palette.green, thickness: 1.6pt))
+    line((ix.at(2) + aw + 0.08, y), (ix.at(3) - 0.08, y), mark: (
+      end: "stealth",
+      scale: 0.7,
+    ))
+    rect(
+      (ix.at(3), y - 0.32),
+      (ix.at(3) + gw, y + 0.32),
+      radius: 0.32,
+      fill: palette.green.transparentize(80%),
+      stroke: (paint: palette.green, thickness: 1.6pt),
+    )
     content((ix.at(3) + gw / 2, y), t(gelu, size: lsz))
-    line((ix.at(3) + gw + 0.08, y), (ix.at(4) - 0.08, y), mark: (end: "stealth", scale: 0.7))
+    line((ix.at(3) + gw + 0.08, y), (ix.at(4) - 0.08, y), mark: (
+      end: "stealth",
+      scale: 0.7,
+    ))
     mat(ix.at(4), y, aw, xh, col, [Y#sub[#(i + 1)]])
     op(between(4), y, sym.times)
     // B, whole, with row i filled
@@ -75,7 +123,11 @@
   let hy = xh / 2 + 0.3
   for k in range(7) {
     if heads.at(k) != none {
-      content((sx.at(k) + slots.at(k) / 2, hy), anchor: "south", t(heads.at(k), size: 13pt, fill: palette.subtext0))
+      content((sx.at(k) + slots.at(k) / 2, hy), anchor: "south", t(
+        heads.at(k),
+        size: 13pt,
+        fill: palette.subtext0,
+      ))
     }
   }
   let x-z = ix.at(6)
@@ -85,14 +137,33 @@
   let ym = (ys.at(0) + ys.at(1)) / 2
   let arl = [all-reduce]
   let arw = tw(arl, size: lsz) + 0.6
-  rect((x-ar, ym - 0.45), (x-ar + arw, ym + 0.45), radius: 0.12cm, fill: palette.red.transparentize(82%), stroke: (paint: palette.red, thickness: 1.8pt))
+  rect(
+    (x-ar, ym - 0.45),
+    (x-ar + arw, ym + 0.45),
+    radius: 0.12cm,
+    fill: palette.red.transparentize(82%),
+    stroke: (paint: palette.red, thickness: 1.8pt),
+  )
   content((x-ar + arw / 2, ym), t(arl, size: lsz))
   for (i, col) in lanes.enumerate() {
     let y = ys.at(i)
-    line((x-z + xw + 0.08, y), (x-ar + 0.3, y), (x-ar + 0.3, if i == 0 { ym + 0.5 } else { ym - 0.5 }), mark: (end: "stealth", scale: 0.7), stroke: (paint: col, thickness: 1.6pt))
+    line(
+      (x-z + xw + 0.08, y),
+      (x-ar + 0.3, y),
+      (x-ar + 0.3, if i == 0 { ym + 0.5 } else { ym - 0.5 }),
+      mark: (end: "stealth", scale: 0.7),
+      stroke: (paint: col, thickness: 1.6pt),
+    )
   }
   let x-out = x-ar + arw + 0.8
-  line((x-ar + arw + 0.08, ym), (x-out - 0.08, ym), mark: (end: "stealth", scale: 0.7))
+  line((x-ar + arw + 0.08, ym), (x-out - 0.08, ym), mark: (
+    end: "stealth",
+    scale: 0.7,
+  ))
   mat(x-out, ym, xw, xh, palette.green, [Z])
-  content((x-out + xw / 2, ym + xh / 2 + 0.3), anchor: "south", t(tr[每张卡都拿到][on every GPU], size: 13pt, fill: palette.subtext0))
+  content((x-out + xw / 2, ym + xh / 2 + 0.3), anchor: "south", t(
+    tr[每张卡都拿到][on every GPU],
+    size: 13pt,
+    fill: palette.subtext0,
+  ))
 })

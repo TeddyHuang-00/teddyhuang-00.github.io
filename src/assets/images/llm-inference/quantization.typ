@@ -11,7 +11,12 @@
 #context cetz.canvas({
   import cetz.draw: *
 
-  set-style(stroke: (paint: palette.text, cap: "round", join: "round", thickness: 1.6pt))
+  set-style(stroke: (
+    paint: palette.text,
+    cap: "round",
+    join: "round",
+    thickness: 1.6pt,
+  ))
 
   let n = 64
   let bw = 0.24
@@ -24,16 +29,37 @@
     let v = calc.rem(i * 37 + 11, 23) / 23
     0.12 + 0.28 * v
   })
-  let mags = mags.enumerate().map(((i, m)) => if i == 9 or i == 45 { 1.0 } else { m })
+  let mags = mags
+    .enumerate()
+    .map(((i, m)) => if i == 9 or i == 45 { 1.0 } else { m })
 
   let rows = (
-    (tr[整张表一个刻度][One scale for the whole tensor], n, tr[约 4 位][≈ 4 bits], tr[大数把刻度撑开，\ 小数挤进同一格][outliers stretch the scale,\ small values collapse]),
-    (tr[每 128 个数一个刻度][One scale per 128 numbers], 16, tr[4.125 位][4.125 bits], tr[常用][the usual choice]),
-    (tr[每 32 个数一个刻度][One scale per 32 numbers], 4, tr[4.5 位][4.5 bits], tr[刻度自己变贵][scales get expensive]),
+    (
+      tr[整张表一个刻度][One scale for the whole tensor],
+      n,
+      tr[约 4 位][≈ 4 bits],
+      tr[大数把刻度撑开，\ 小数挤进同一格][outliers stretch the scale,\ small values collapse],
+    ),
+    (
+      tr[每 128 个数一个刻度][One scale per 128 numbers],
+      16,
+      tr[4.125 位][4.125 bits],
+      tr[常用][the usual choice],
+    ),
+    (
+      tr[每 32 个数一个刻度][One scale per 32 numbers],
+      4,
+      tr[4.5 位][4.5 bits],
+      tr[刻度自己变贵][scales get expensive],
+    ),
   )
   let pitch = 2.9
 
-  content((width + 0.6, 1.55), anchor: "west", t(tr[每个参数实际占几位][Real bits per weight], size: 13pt, fill: palette.subtext0))
+  content((width + 0.6, 1.55), anchor: "west", t(
+    tr[每个参数实际占几位][Real bits per weight],
+    size: 13pt,
+    fill: palette.subtext0,
+  ))
 
   for (r, (name, g, bits, note)) in rows.enumerate() {
     let y = -r * pitch
@@ -49,7 +75,10 @@
         stroke: none,
       )
     }
-    line((x0, y + 0.1), (x0 + width, y + 0.1), stroke: (paint: palette.overlay1, thickness: 1pt))
+    line((x0, y + 0.1), (x0 + width, y + 0.1), stroke: (
+      paint: palette.overlay1,
+      thickness: 1pt,
+    ))
 
     // one scale per group
     let groups = calc.quo(n, g)
@@ -58,25 +87,63 @@
       let a = x0 + k * g * bw
       let b = a + g * bw
       if k > 0 {
-        line((a, y + 0.02), (a, y + 1.2), stroke: (paint: palette.peach, thickness: 1pt, dash: "dashed"))
+        line((a, y + 0.02), (a, y + 1.2), stroke: (
+          paint: palette.peach,
+          thickness: 1pt,
+          dash: "dashed",
+        ))
       }
       let cx = (a + b) / 2
-      rect((cx - sq / 2, y - 0.5), (cx + sq / 2, y - 0.5 + sq), fill: palette.peach, stroke: (paint: palette.peach.darken(10%), thickness: 1pt))
+      rect(
+        (cx - sq / 2, y - 0.5),
+        (cx + sq / 2, y - 0.5 + sq),
+        fill: palette.peach,
+        stroke: (paint: palette.peach.darken(10%), thickness: 1pt),
+      )
     }
 
-    content((width + 0.6, y + 0.75), anchor: "west", t(bits, size: 18pt, fill: palette.peach.darken(10%)))
-    content((width + 0.6, y + 0.2), anchor: "north-west", t(note, size: 12pt, fill: palette.subtext0))
+    content((width + 0.6, y + 0.75), anchor: "west", t(
+      bits,
+      size: 18pt,
+      fill: palette.peach.darken(10%),
+    ))
+    content((width + 0.6, y + 0.2), anchor: "north-west", t(
+      note,
+      size: 12pt,
+      fill: palette.subtext0,
+    ))
   }
 
   // legend
   let ly = -2 * pitch - 1.4
-  rect((x0, ly - 0.25), (x0 + 0.2, ly + 0.25), fill: palette.blue.transparentize(55%), stroke: none)
-  content((x0 + 0.4, ly), anchor: "west", t(tr[一根 = 一个权重，高度 = 大小][bar = one weight, height = its magnitude], size: 13pt))
+  rect(
+    (x0, ly - 0.25),
+    (x0 + 0.2, ly + 0.25),
+    fill: palette.blue.transparentize(55%),
+    stroke: none,
+  )
+  content((x0 + 0.4, ly), anchor: "west", t(
+    tr[一根 = 一个权重，高度 = 大小][bar = one weight, height = its magnitude],
+    size: 13pt,
+  ))
   // the second item goes on the same line if it fits under the chart, else below
-  let l1w = 0.4 + tw(tr[一根 = 一个权重，高度 = 大小][bar = one weight, height = its magnitude], size: 13pt)
+  let l1w = (
+    0.4
+      + tw(
+        tr[一根 = 一个权重，高度 = 大小][bar = one weight, height = its magnitude],
+        size: 13pt,
+      )
+  )
   let l2text = tr[一块 = 一个 16 位刻度，管它上面那一组][square = one 16-bit scale, shared by the group above it]
   let l2x = x0 + calc.max(9.0, l1w + 0.8)
-  let l2 = if l2x + 0.55 + tw(l2text, size: 13pt) <= width + 0.2 { (l2x, ly) } else { (x0, ly - 1.0) }
-  rect((l2.at(0), l2.at(1) - 0.18), (l2.at(0) + 0.36, l2.at(1) + 0.18), fill: palette.peach, stroke: none)
+  let l2 = if l2x + 0.55 + tw(l2text, size: 13pt) <= width + 0.2 {
+    (l2x, ly)
+  } else { (x0, ly - 1.0) }
+  rect(
+    (l2.at(0), l2.at(1) - 0.18),
+    (l2.at(0) + 0.36, l2.at(1) + 0.18),
+    fill: palette.peach,
+    stroke: none,
+  )
   content((l2.at(0) + 0.55, l2.at(1)), anchor: "west", t(l2text, size: 13pt))
 })

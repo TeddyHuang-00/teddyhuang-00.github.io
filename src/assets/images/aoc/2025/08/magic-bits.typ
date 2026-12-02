@@ -18,7 +18,9 @@
           + (scale,) * calc.div-euclid(21, scale)
       )
       let spacer = (0,) * segments.len()
-      ((0,) + spacer.zip(spacer, segments).flatten()).slice(-calc.div-euclid(64, scale))
+      ((0,) + spacer.zip(spacer, segments).flatten()).slice(
+        -calc.div-euclid(64, scale),
+      )
     })
 )
 #let bit-masks = (
@@ -91,7 +93,7 @@
       content(
         (65, baseline),
         anchor: "west",
-        mask
+        mask,
         // if i == 0 {
         //   $"x" <- "x" "&" #mask$
         // } else {

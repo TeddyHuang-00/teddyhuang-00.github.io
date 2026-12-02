@@ -18,6 +18,7 @@ FONT_CACHE_EXISTS := path_exists(FONT_CACHE_FILE)
     bun install --frozen-lockfile
 
 format: install
+    typstyle --check ./src
     bun run format
     bun rustywind --check-formatted ./content ./src
     bun rustywind --check-formatted --custom-regex "@apply ([_a-zA\.-Z0-9\s\-:\[\]]+?);" ./src
@@ -27,6 +28,7 @@ check: install
     bun run lint
 
 fix-all:
+    typstyle --inplace ./src
     bun rustywind --write ./content ./src
     bun rustywind --write --custom-regex "@apply ([_a-zA\.-Z0-9\s\-:\[\]]+?);" ./src
     bun run format:fix

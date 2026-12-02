@@ -9,7 +9,12 @@
 #context cetz.canvas({
   import cetz.draw: *
 
-  set-style(stroke: (paint: palette.text, cap: "round", join: "round", thickness: 2pt))
+  set-style(stroke: (
+    paint: palette.text,
+    cap: "round",
+    join: "round",
+    thickness: 2pt,
+  ))
 
   let n = 8
   let r = 2.3
@@ -20,18 +25,31 @@
   }
   let gpu(p) = {
     let (x, y) = p
-    rect((x - sz / 2, y - sz / 2), (x + sz / 2, y + sz / 2), radius: 0.06, fill: palette.surface0, stroke: (paint: palette.text, thickness: 1.6pt))
+    rect(
+      (x - sz / 2, y - sz / 2),
+      (x + sz / 2, y + sz / 2),
+      radius: 0.06,
+      fill: palette.surface0,
+      stroke: (paint: palette.text, thickness: 1.6pt),
+    )
   }
 
   let names = (tr[两两直连][Direct pairs], tr[经交换芯片][Through a switch])
   let notes = (tr[28 条链路][28 links], tr[8 条链路][8 links])
-  let pw = calc.max(2 * r + sz, ..names.map(x => tw(x, size: 16pt)), ..notes.map(x => tw(x, size: 14pt)))
+  let pw = calc.max(
+    2 * r + sz,
+    ..names.map(x => tw(x, size: 16pt)),
+    ..notes.map(x => tw(x, size: 14pt)),
+  )
   let cxs = (0, pw + 2.0)
 
   // left: full mesh
   for i in range(n) {
     for j in range(i + 1, n) {
-      line(pos(cxs.at(0), i), pos(cxs.at(0), j), stroke: (paint: palette.red.transparentize(25%), thickness: 1.2pt))
+      line(pos(cxs.at(0), i), pos(cxs.at(0), j), stroke: (
+        paint: palette.red.transparentize(25%),
+        thickness: 1.2pt,
+      ))
     }
   }
   for i in range(n) { gpu(pos(cxs.at(0), i)) }
@@ -42,12 +60,20 @@
     line(pos(cxs.at(1), i), c, stroke: (paint: palette.blue, thickness: 3pt))
   }
   let hw = tw([NVSwitch], size: 11pt) / 2 + 0.25
-  rect((cxs.at(1) - hw, -0.38), (cxs.at(1) + hw, 0.38), radius: 0.1, fill: palette.blue.lighten(70%), stroke: (paint: palette.blue, thickness: 1.8pt))
+  rect(
+    (cxs.at(1) - hw, -0.38),
+    (cxs.at(1) + hw, 0.38),
+    radius: 0.1,
+    fill: palette.blue.lighten(70%),
+    stroke: (paint: palette.blue, thickness: 1.8pt),
+  )
   content(c, t([NVSwitch], size: 11pt, fill: palette.blue.darken(20%)))
   for i in range(n) { gpu(pos(cxs.at(1), i)) }
 
   for k in range(2) {
     content((cxs.at(k), -r - 0.85), t(names.at(k), size: 16pt))
-    content((cxs.at(k), -r - 1.55), t(notes.at(k), size: 14pt, fill: if k == 0 { palette.red } else { palette.blue }))
+    content((cxs.at(k), -r - 1.55), t(notes.at(k), size: 14pt, fill: if k == 0 {
+      palette.red
+    } else { palette.blue }))
   }
 })

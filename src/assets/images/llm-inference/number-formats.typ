@@ -10,7 +10,12 @@
 #context cetz.canvas({
   import cetz.draw: *
 
-  set-style(stroke: (paint: palette.text, cap: "round", join: "round", thickness: 1.6pt))
+  set-style(stroke: (
+    paint: palette.text,
+    cap: "round",
+    join: "round",
+    thickness: 1.6pt,
+  ))
 
   let u = 0.62 // one bit
   let bh = 1.1
@@ -31,9 +36,21 @@
   )
 
   // column headers
-  content((-0.4, 1.25), anchor: "east", t(tr[格式][Format], size: 13pt, fill: palette.subtext0))
-  content((x0, 1.25), anchor: "west", t(tr[每段几位（方框宽度按位数画）][Bits per field (width to scale)], size: 13pt, fill: palette.subtext0))
-  content((16 * u + 0.5, 1.25), anchor: "west", t(tr[能表示的最大值][Largest value], size: 13pt, fill: palette.subtext0))
+  content((-0.4, 1.25), anchor: "east", t(
+    tr[格式][Format],
+    size: 13pt,
+    fill: palette.subtext0,
+  ))
+  content((x0, 1.25), anchor: "west", t(
+    tr[每段几位（方框宽度按位数画）][Bits per field (width to scale)],
+    size: 13pt,
+    fill: palette.subtext0,
+  ))
+  content((16 * u + 0.5, 1.25), anchor: "west", t(
+    tr[能表示的最大值][Largest value],
+    size: 13pt,
+    fill: palette.subtext0,
+  ))
 
   for (i, row) in rows.enumerate() {
     let y = -i * pitch
@@ -63,7 +80,12 @@
   // legend
   let ly = -4 * pitch + 0.2
   let item(x, col, body) = {
-    rect((x, ly - 0.22), (x + 0.44, ly + 0.22), fill: col.transparentize(72%), stroke: (paint: col, thickness: 1.6pt))
+    rect(
+      (x, ly - 0.22),
+      (x + 0.44, ly + 0.22),
+      fill: col.transparentize(72%),
+      stroke: (paint: col, thickness: 1.6pt),
+    )
     content((x + 0.6, ly), anchor: "west", t(body, size: 13pt))
   }
   let items = (

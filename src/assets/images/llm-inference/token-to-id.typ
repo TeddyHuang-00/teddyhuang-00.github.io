@@ -7,7 +7,12 @@
 #context cetz.canvas({
   import cetz.draw: *
 
-  set-style(stroke: (paint: palette.text, cap: "round", join: "round", thickness: 1.6pt))
+  set-style(stroke: (
+    paint: palette.text,
+    cap: "round",
+    join: "round",
+    thickness: 1.6pt,
+  ))
 
   let cjk = "Maple Mono NF"
   let mono = "Maple Mono NF"
@@ -58,7 +63,12 @@
     let tx = bx + c.lead + pad + tw(body(t)) / 2
 
     // 原句：同一串字在切点处断开，切口用短竖线标出
-    content((tx, 1.5), anchor: "center", text(font: cjk, size: tsz, fill: palette.text, body(t)))
+    content((tx, 1.5), anchor: "center", text(
+      font: cjk,
+      size: tsz,
+      fill: palette.text,
+      body(t),
+    ))
 
     rect(
       (bx, -bh / 2),
@@ -68,7 +78,12 @@
       stroke: (paint: palette.peach, thickness: 2pt),
     )
     if c.lead > 0 {
-      content((bx + lead / 2, spo), anchor: "center", text(font: mono, size: sp, fill: palette.subtext0, "␣"))
+      content((bx + lead / 2, spo), anchor: "center", text(
+        font: mono,
+        size: sp,
+        fill: palette.subtext0,
+        "␣",
+      ))
     }
     content((tx, 0), anchor: "center", lab(body(t)))
 
@@ -80,11 +95,25 @@
       )
     }
 
-    content((cx, -1.15), anchor: "center", text(size: nsz, font: mono, fill: palette.blue, ids.at(i)))
+    content((cx, -1.15), anchor: "center", text(
+      size: nsz,
+      font: mono,
+      fill: palette.blue,
+      ids.at(i),
+    ))
   }
 
   // 左侧行标签，右端对齐同一条线，竖着看是三件事
-  for (y, t) in ((1.5, tr[原句][Text]), (0, tr[切块][Tokens]), (-1.15, tr[编号][IDs])) {
-    content((-0.45, y), anchor: "east", text(font: cjk, size: lsz, fill: palette.subtext0, t))
+  for (y, t) in (
+    (1.5, tr[原句][Text]),
+    (0, tr[切块][Tokens]),
+    (-1.15, tr[编号][IDs]),
+  ) {
+    content((-0.45, y), anchor: "east", text(
+      font: cjk,
+      size: lsz,
+      fill: palette.subtext0,
+      t,
+    ))
   }
 })

@@ -9,7 +9,12 @@
 #context cetz.canvas({
   import cetz.draw: *
 
-  set-style(stroke: (paint: palette.text, cap: "round", join: "round", thickness: 2pt))
+  set-style(stroke: (
+    paint: palette.text,
+    cap: "round",
+    join: "round",
+    thickness: 2pt,
+  ))
 
   let ctx = tr[今天天气][The weather today is]
   let cands = (
@@ -32,16 +37,32 @@
   let top = 0
   let n = cands.len()
   let mid = -(n - 1) * row / 2
-  rect((0, mid - ch / 2), (cw, mid + ch / 2), radius: 0.22cm, fill: palette.peach.transparentize(84%), stroke: (paint: palette.peach, thickness: 2.2pt))
+  rect(
+    (0, mid - ch / 2),
+    (cw, mid + ch / 2),
+    radius: 0.22cm,
+    fill: palette.peach.transparentize(84%),
+    stroke: (paint: palette.peach, thickness: 2.2pt),
+  )
   content((cw / 2, mid + 0.18), t(ctx, size: 20pt))
-  content((cw / 2, mid - 0.45), t(tr[前面所有的词元][all the tokens so far], size: ssz, fill: palette.subtext0))
+  content((cw / 2, mid - 0.45), t(
+    tr[前面所有的词元][all the tokens so far],
+    size: ssz,
+    fill: palette.subtext0,
+  ))
 
   // model in the middle
   let mx = cw + 1.0
   let mlabel = tr[模型][Model]
   let mw = tw(mlabel, size: 20pt) + 2 * pad
   line((cw + 0.1, mid), (mx - 0.1, mid), mark: (end: "stealth"))
-  rect((mx, mid - ch / 2), (mx + mw, mid + ch / 2), radius: 0.22cm, fill: palette.blue.transparentize(84%), stroke: (paint: palette.blue, thickness: 2.2pt))
+  rect(
+    (mx, mid - ch / 2),
+    (mx + mw, mid + ch / 2),
+    radius: 0.22cm,
+    fill: palette.blue.transparentize(84%),
+    stroke: (paint: palette.blue, thickness: 2.2pt),
+  )
   content((mx + mw / 2, mid), t(mlabel, size: 20pt))
 
   // right: one bar per candidate
@@ -51,13 +72,31 @@
   for (i, (c, p)) in cands.enumerate() {
     let y = top - i * row
     let last = i == n - 1
-    let col = if i == 0 { palette.green } else if last { palette.overlay0 } else { palette.blue }
-    content((bx - 0.3, y), anchor: "east", t(c, size: lsz, fill: if last { palette.subtext0 } else { auto }))
+    let col = if i == 0 { palette.green } else if last {
+      palette.overlay0
+    } else { palette.blue }
+    content((bx - 0.3, y), anchor: "east", t(c, size: lsz, fill: if last {
+      palette.subtext0
+    } else { auto }))
     let w = barmax * p / 40
-    rect((bx, y - 0.3), (bx + w, y + 0.3), radius: 0.08cm, fill: col.transparentize(if i == 0 { 30% } else { 65% }), stroke: none)
+    rect(
+      (bx, y - 0.3),
+      (bx + w, y + 0.3),
+      radius: 0.08cm,
+      fill: col.transparentize(if i == 0 { 30% } else { 65% }),
+      stroke: none,
+    )
     // the tail row ("…") lumps the rest of the vocabulary together; the caption says so
-    content((bx + w + 0.2, y), anchor: "west", t([#p%], size: ssz, fill: palette.subtext0))
+    content((bx + w + 0.2, y), anchor: "west", t(
+      [#p%],
+      size: ssz,
+      fill: palette.subtext0,
+    ))
     // fan of arrows from the model to each candidate
-    line((mx + mw + 0.1, mid), (bx - 0.3 - tw(c, size: lsz) - 0.15, y), stroke: (paint: palette.overlay0, thickness: 1.2pt))
+    line(
+      (mx + mw + 0.1, mid),
+      (bx - 0.3 - tw(c, size: lsz) - 0.15, y),
+      stroke: (paint: palette.overlay0, thickness: 1.2pt),
+    )
   }
 })

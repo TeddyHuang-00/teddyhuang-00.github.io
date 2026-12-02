@@ -10,7 +10,12 @@
 #context cetz.canvas({
   import cetz.draw: *
 
-  set-style(stroke: (paint: palette.text, cap: "round", join: "round", thickness: 2pt))
+  set-style(stroke: (
+    paint: palette.text,
+    cap: "round",
+    join: "round",
+    thickness: 2pt,
+  ))
 
   let h = 1.9
   let gap = 1.2
@@ -26,12 +31,20 @@
     (tr[文字][Text], tr[屏幕上的字][on screen], palette.peach),
   )
   // one width for all boxes: the widest label plus padding
-  let w = calc.max(3.0, ..boxes.map(((a, b, _)) => calc.max(tw(a, size: tsz), tw(b, size: ssz)) + 2 * pad))
+  let w = calc.max(3.0, ..boxes.map(((a, b, _)) => (
+    calc.max(tw(a, size: tsz), tw(b, size: ssz)) + 2 * pad
+  )))
   let xs = lay-out-row((w,) * boxes.len(), gap: gap)
 
   for (i, (label, sub, col)) in boxes.enumerate() {
     let x = xs.at(i)
-    rect((x, -h / 2), (x + w, h / 2), radius: 0.24cm, fill: col.transparentize(84%), stroke: (paint: col, thickness: 2.2pt))
+    rect(
+      (x, -h / 2),
+      (x + w, h / 2),
+      radius: 0.24cm,
+      fill: col.transparentize(84%),
+      stroke: (paint: col, thickness: 2.2pt),
+    )
     content((x + w / 2, 0.22), t(label, size: tsz))
     content((x + w / 2, -0.42), t(sub, size: ssz, fill: palette.subtext0))
   }
@@ -55,6 +68,10 @@
   content(
     ((cx + ox) / 2, -h / 2 - 1.05),
     anchor: "north",
-    t(tr[接到末尾，再算一圈：每圈多一个词元][Append it and go round again: one more token per loop], size: 15pt, fill: palette.green),
+    t(
+      tr[接到末尾，再算一圈：每圈多一个词元][Append it and go round again: one more token per loop],
+      size: 15pt,
+      fill: palette.green,
+    ),
   )
 })

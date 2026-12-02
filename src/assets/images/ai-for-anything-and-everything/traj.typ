@@ -9,7 +9,12 @@
   {
     import cetz.draw: *
 
-    set-style(stroke: (paint: palette.foreground, cap: "round", join: "round", thickness: 2.5pt))
+    set-style(stroke: (
+      paint: palette.foreground,
+      cap: "round",
+      join: "round",
+      thickness: 2.5pt,
+    ))
 
     // 同一段工作里真实发生过、却没被记录下来的尝试：
     // 断头的、绕回原地的、走到一半就停下的灰虚线，彼此纠缠。
@@ -96,11 +101,24 @@
     let corner = (dx, dy) => (goal.at(0) + dx, goal.at(1) + dy)
     content(goal, name: "goal", pad(left: 2pt, bottom: 4pt)[📜])
     // rect(corner(-node-half, -node-half), corner(node-half, node-half), name: "goal", fill: palette.red, stroke: none)
-    circle("goal.center", radius: halo-radius, name: "halo", stroke: (paint: palette.text, thickness: 1.5pt))
+    circle("goal.center", radius: halo-radius, name: "halo", stroke: (
+      paint: palette.text,
+      thickness: 1.5pt,
+    ))
 
     let approach = junctions.p3
     // 注意 typst 的 calc.atan2 是 (x, y)，与 C/Python 的 (y, x) 相反
-    let aim = calc.atan2(approach.at(0) - goal.at(0), approach.at(1) - goal.at(1))
-    line("p0", "p1", "p2", "p3", (name: "halo", anchor: aim), stroke: (paint: palette.red))
+    let aim = calc.atan2(
+      approach.at(0) - goal.at(0),
+      approach.at(1) - goal.at(1),
+    )
+    line(
+      "p0",
+      "p1",
+      "p2",
+      "p3",
+      (name: "halo", anchor: aim),
+      stroke: (paint: palette.red),
+    )
   },
 )

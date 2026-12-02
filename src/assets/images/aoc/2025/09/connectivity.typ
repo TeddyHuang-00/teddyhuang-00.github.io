@@ -62,15 +62,29 @@
 
     intersections("i", "area", "path")
     for-each-anchor("i", name => {
-      hide(circle("i." + name, radius: 0.25, fill: palette.red, stroke: none, name: "aux-" + name))
-      line("aux-" + name + ".south-east", "aux-" + name + ".north-west", stroke: (
-        thickness: 2pt,
-        paint: palette.red,
+      hide(circle(
+        "i." + name,
+        radius: 0.25,
+        fill: palette.red,
+        stroke: none,
+        name: "aux-" + name,
       ))
-      line("aux-" + name + ".south-west", "aux-" + name + ".north-east", stroke: (
-        thickness: 2pt,
-        paint: palette.red,
-      ))
+      line(
+        "aux-" + name + ".south-east",
+        "aux-" + name + ".north-west",
+        stroke: (
+          thickness: 2pt,
+          paint: palette.red,
+        ),
+      )
+      line(
+        "aux-" + name + ".south-west",
+        "aux-" + name + ".north-east",
+        stroke: (
+          thickness: 2pt,
+          paint: palette.red,
+        ),
+      )
     })
   }),
   cetz.canvas({
@@ -121,7 +135,9 @@
         .sharp(11, smoothness: 50%),
       name: "rect",
     )
-    ((1, 1), (7, 7)).map(pos => circle(pos, radius: 0.2, fill: palette.green, stroke: none)).flatten()
+    ((1, 1), (7, 7))
+      .map(pos => circle(pos, radius: 0.2, fill: palette.green, stroke: none))
+      .flatten()
 
     bezier(
       (4, 4),

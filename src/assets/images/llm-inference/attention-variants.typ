@@ -11,7 +11,12 @@
 #context cetz.canvas({
   import cetz.draw: *
 
-  set-style(stroke: (paint: palette.text, cap: "round", join: "round", thickness: 2pt))
+  set-style(stroke: (
+    paint: palette.text,
+    cap: "round",
+    join: "round",
+    thickness: 2pt,
+  ))
 
   let qs = 0.5
   let qg = 0.12
@@ -20,12 +25,34 @@
   let ky = -2.0
   let kh = 1.8
   let panels = (
-    ([MHA], tr[每个头一套][one set per head], tr[每词元 512 KiB][512 KiB per token], tr[Llama 3 8B 若不分组][Llama 3 8B, if ungrouped], "per-head"),
-    ([GQA], tr[四个头共用一套][four heads share a set], tr[每词元 128 KiB][128 KiB per token], [Llama 3 8B], "shared"),
-    ([MLA], tr[只存一条压缩摘要][one compressed latent], tr[每词元 68.6 KiB][68.6 KiB per token], [DeepSeek-V3], "latent"),
+    (
+      [MHA],
+      tr[每个头一套][one set per head],
+      tr[每词元 512 KiB][512 KiB per token],
+      tr[Llama 3 8B 若不分组][Llama 3 8B, if ungrouped],
+      "per-head",
+    ),
+    (
+      [GQA],
+      tr[四个头共用一套][four heads share a set],
+      tr[每词元 128 KiB][128 KiB per token],
+      [Llama 3 8B],
+      "shared",
+    ),
+    (
+      [MLA],
+      tr[只存一条压缩摘要][one compressed latent],
+      tr[每词元 68.6 KiB][68.6 KiB per token],
+      [DeepSeek-V3],
+      "latent",
+    ),
   )
   // panels sit far enough apart that their widest label never touches the next
-  let widest = calc.max(..panels.map(((n, s, b, m, k)) => calc.max(tw(s, size: 13pt), tw(b, size: 17pt), tw(m, size: 12pt))))
+  let widest = calc.max(..panels.map(((n, s, b, m, k)) => calc.max(
+    tw(s, size: 13pt),
+    tw(b, size: 17pt),
+    tw(m, size: 12pt),
+  )))
   let pitch = calc.max(pw, widest) + 1.2
 
   let head-x(ox, i) = ox + i * (qs + qg)
@@ -47,7 +74,10 @@
       fill: palette.peach.transparentize(78%),
       stroke: (paint: palette.peach, thickness: 1.6pt),
     )
-    let link(x, y) = line((x, qy - qs / 2 - 0.05), (x, y), stroke: (paint: palette.overlay1, thickness: 1.2pt))
+    let link(x, y) = line((x, qy - qs / 2 - 0.05), (x, y), stroke: (
+      paint: palette.overlay1,
+      thickness: 1.2pt,
+    ))
     if kind == "per-head" {
       for i in range(8) {
         let cx = head-x(ox, i) + qs / 2
@@ -75,9 +105,21 @@
       kv(ox, ox + pw, ky - 0.3, ky + 0.3)
     }
     content((ox + pw / 2, qy + 1.25), anchor: "south", t(name, size: 20pt))
-    content((ox + pw / 2, qy + 0.5), anchor: "south", t(sub, size: 13pt, fill: palette.subtext0))
-    content((ox + pw / 2, ky - kh / 2 - 0.3), anchor: "north", t(bytes, size: 17pt, fill: palette.peach.darken(10%)))
-    content((ox + pw / 2, ky - kh / 2 - 1.0), anchor: "north", t(model, size: 12pt, fill: palette.subtext0))
+    content((ox + pw / 2, qy + 0.5), anchor: "south", t(
+      sub,
+      size: 13pt,
+      fill: palette.subtext0,
+    ))
+    content((ox + pw / 2, ky - kh / 2 - 0.3), anchor: "north", t(
+      bytes,
+      size: 17pt,
+      fill: palette.peach.darken(10%),
+    ))
+    content((ox + pw / 2, ky - kh / 2 - 1.0), anchor: "north", t(
+      model,
+      size: 12pt,
+      fill: palette.subtext0,
+    ))
   }
 
   for (i, args) in panels.enumerate() {
@@ -85,6 +127,14 @@
   }
 
   // row legend on the left
-  content((-0.35, qy), anchor: "east", t(tr[头][Heads], size: 14pt, fill: palette.blue))
-  content((-0.35, ky), anchor: "east", t(tr[存下的\ K 和 V][Stored\ K and V], size: 14pt, fill: palette.peach.darken(10%)))
+  content((-0.35, qy), anchor: "east", t(
+    tr[头][Heads],
+    size: 14pt,
+    fill: palette.blue,
+  ))
+  content((-0.35, ky), anchor: "east", t(
+    tr[存下的\ K 和 V][Stored\ K and V],
+    size: 14pt,
+    fill: palette.peach.darken(10%),
+  ))
 })

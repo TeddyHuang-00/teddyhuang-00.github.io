@@ -5,7 +5,9 @@
 #let palette = get-theme-palette()
 
 #let space = (
-  read("./example.txt").split().map(line => line.split("").slice(1, line.len() + 1))
+  read("./example.txt")
+    .split()
+    .map(line => line.split("").slice(1, line.len() + 1))
 )
 #let height = space.len()
 #let width = space.at(0).len()
@@ -17,7 +19,11 @@
   space
     .enumerate()
     .fold((), (acc, (x, row)) => (
-      acc + row.enumerate().filter(((_, cell)) => cell == "^" or cell == "+").map(((idx, _)) => (x, idx))
+      acc
+        + row
+          .enumerate()
+          .filter(((_, cell)) => cell == "^" or cell == "+")
+          .map(((idx, _)) => (x, idx))
     ))
 )
 
@@ -40,7 +46,11 @@
 )
 
 #let heatmap = val => (
-  gradient.linear(..(palette.green, palette.yellow, palette.red).map(c => c.transparentize(50%))).sample(val * 10%)
+  gradient
+    .linear(..(palette.green, palette.yellow, palette.red).map(
+      c => c.transparentize(50%),
+    ))
+    .sample(val * 10%)
 )
 
 #cetz.canvas({
@@ -60,7 +70,14 @@
       if cell == "S" {
         circle((x, y), radius: 0.3, fill: palette.surface0, stroke: none)
       } else if cell == "^" or cell == "+" {
-        polygon((x, y - 0.1), 3, angle: 90deg, radius: 0.4, fill: palette.surface0, stroke: none)
+        polygon(
+          (x, y - 0.1),
+          3,
+          angle: 90deg,
+          radius: 0.4,
+          fill: palette.surface0,
+          stroke: none,
+        )
       }
       content((x, y), [#precomputation.at(i).at(j)])
     }

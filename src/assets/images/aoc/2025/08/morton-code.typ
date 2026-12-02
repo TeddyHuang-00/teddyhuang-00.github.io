@@ -19,7 +19,12 @@
     .zip((palette.green, palette.red, palette.blue), (x, y, z))
     .enumerate() {
     content((offset * 5, 5.5), $#label.body=#value$, anchor: "west")
-    rect((0 + offset * 5, 4), (4 + offset * 5, 5), fill: color.transparentize(80%), stroke: none)
+    rect(
+      (0 + offset * 5, 4),
+      (4 + offset * 5, 5),
+      fill: color.transparentize(80%),
+      stroke: none,
+    )
     grid(
       (0 + offset * 5, 4),
       (4 + offset * 5, 5),
@@ -53,7 +58,12 @@
     content((i + 0.5, 1.5), $#morton-bits.at(i)$)
     if i < 11 {
       on-layer(1, {
-        line((i + 1, 1), (i + 1, 2), stroke: (paint: color, dash: (3pt, 3pt), thickness: 1pt, cap: "butt"))
+        line((i + 1, 1), (i + 1, 2), stroke: (
+          paint: color,
+          dash: (3pt, 3pt),
+          thickness: 1pt,
+          cap: "butt",
+        ))
       })
     }
   }

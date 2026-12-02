@@ -10,9 +10,16 @@
 #context cetz.canvas({
   import cetz.draw: *
 
-  set-style(stroke: (paint: palette.text, cap: "round", join: "round", thickness: 2pt))
+  set-style(stroke: (
+    paint: palette.text,
+    cap: "round",
+    join: "round",
+    thickness: 2pt,
+  ))
 
-  let prompt = if lang == "zh" { ([今], [天], [天], [气]) } else { ([The], [weather], [today]) }
+  let prompt = if lang == "zh" { ([今], [天], [天], [气]) } else {
+    ([The], [weather], [today])
+  }
   let outs = if lang == "zh" { ([很], [好], [，]) } else { ([is], [nice], [.]) }
   let csz = 18pt
   let pad = 0.32
@@ -30,18 +37,30 @@
 
   let cell(x, y, tok, col, alpha) = {
     let w = cw(tok)
-    rect((x, y - ch / 2), (x + w, y + ch / 2), radius: 0.12cm, fill: col.transparentize(alpha), stroke: (paint: col, thickness: 1.8pt))
+    rect(
+      (x, y - ch / 2),
+      (x + w, y + ch / 2),
+      radius: 0.12cm,
+      fill: col.transparentize(alpha),
+      stroke: (paint: col, thickness: 1.8pt),
+    )
     content((x + w / 2, y), t(tok, size: csz))
   }
 
   // width of the longest input row, so the model boxes line up in one column
-  let seq-w(k) = (prompt + outs.slice(0, k)).map(cw).sum() + gap * (prompt.len() + k - 1)
+  let seq-w(k) = (
+    (prompt + outs.slice(0, k)).map(cw).sum() + gap * (prompt.len() + k - 1)
+  )
   let maxin = seq-w(steps - 1)
   let mx = lw + maxin + 0.9
 
   for k in range(steps) {
     let y = -k * row
-    content((0, y), anchor: "west", t(labels.at(k), size: 15pt, fill: palette.subtext0))
+    content((0, y), anchor: "west", t(
+      labels.at(k),
+      size: 15pt,
+      fill: palette.subtext0,
+    ))
     let x = lw
     let seq = prompt + outs.slice(0, k)
     for (i, tok) in seq.enumerate() {
@@ -52,9 +71,23 @@
     }
     // brace-like bar under the row: the model reads all of it
     let x1 = x - gap
-    line((lw, y - ch / 2 - 0.14), (x1, y - ch / 2 - 0.14), stroke: (paint: palette.blue, thickness: 1.4pt))
-    line((x1 + 0.1, y), (mx - 0.1, y), mark: (end: "stealth"), stroke: (paint: palette.blue, thickness: 1.8pt))
-    rect((mx, y - ch / 2), (mx + mw, y + ch / 2), radius: 0.16cm, fill: palette.blue.transparentize(84%), stroke: (paint: palette.blue, thickness: 1.8pt))
+    line((lw, y - ch / 2 - 0.14), (x1, y - ch / 2 - 0.14), stroke: (
+      paint: palette.blue,
+      thickness: 1.4pt,
+    ))
+    line(
+      (x1 + 0.1, y),
+      (mx - 0.1, y),
+      mark: (end: "stealth"),
+      stroke: (paint: palette.blue, thickness: 1.8pt),
+    )
+    rect(
+      (mx, y - ch / 2),
+      (mx + mw, y + ch / 2),
+      radius: 0.16cm,
+      fill: palette.blue.transparentize(84%),
+      stroke: (paint: palette.blue, thickness: 1.8pt),
+    )
     content((mx + mw / 2, y), t(mlabel, size: 16pt))
     let ox = mx + mw + 0.8
     line((mx + mw + 0.1, y), (ox - 0.1, y), mark: (end: "stealth"))
@@ -73,5 +106,4 @@
       )
     }
   }
-
 })

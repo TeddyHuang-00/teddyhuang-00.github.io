@@ -16,7 +16,9 @@
 #let dimension = (int(width / mosaic-size), int(height / mosaic-size))
 
 #let seed = md5(bytes(title + author + site))
-#let seed = range(4).fold(0, (acc, idx) => acc.bit-lshift(8).bit-or(seed.at(idx)))
+#let seed = range(4).fold(0, (acc, idx) => acc
+  .bit-lshift(8)
+  .bit-or(seed.at(idx)))
 #let rng = gen-rng-f(seed)
 #let (rng, rns) = random-f(rng, size: dimension.at(0) * dimension.at(1) * 3)
 
@@ -51,7 +53,11 @@
       stroke: white.transparentize(90%) + 1pt,
       stack(
         v(1fr),
-        box(width: 100%, align(center + horizon, text(title, size: 72pt, weight: "bold"))),
+        box(width: 100%, align(center + horizon, text(
+          title,
+          size: 72pt,
+          weight: "bold",
+        ))),
         v(1fr),
         box(width: 100%, {
           set text(size: 28pt)

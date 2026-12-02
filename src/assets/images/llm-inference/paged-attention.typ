@@ -11,7 +11,12 @@
 #context cetz.canvas({
   import cetz.draw: *
 
-  set-style(stroke: (paint: palette.text, cap: "round", join: "round", thickness: 2pt))
+  set-style(stroke: (
+    paint: palette.text,
+    cap: "round",
+    join: "round",
+    thickness: 2pt,
+  ))
 
   let ca = palette.peach
   let cb = palette.green
@@ -31,21 +36,42 @@
   let cw = 2.0
   let ch = 1.0
   let thead = tr[目录：\ 每页放在几号格][Block table:\ where each page lives]
-  content((tx, 1.3), anchor: "south-west", t(thead, size: 14pt, fill: palette.subtext0))
-  content((tx + cw / 2, 0.85), t(tr[第 1 页][page 1], size: 12pt, fill: palette.subtext0))
-  content((tx + 1.5 * cw, 0.85), t(tr[第 2 页][page 2], size: 12pt, fill: palette.subtext0))
+  content((tx, 1.3), anchor: "south-west", t(
+    thead,
+    size: 14pt,
+    fill: palette.subtext0,
+  ))
+  content((tx + cw / 2, 0.85), t(
+    tr[第 1 页][page 1],
+    size: 12pt,
+    fill: palette.subtext0,
+  ))
+  content((tx + 1.5 * cw, 0.85), t(
+    tr[第 2 页][page 2],
+    size: 12pt,
+    fill: palette.subtext0,
+  ))
   for (i, (name, col, p1, p2)) in convs.enumerate() {
     let y = rows.at(i)
-    content((tx - 0.3, y - 0.05), anchor: "east", t(name, size: 16pt, fill: col.darken(10%)))
+    content((tx - 0.3, y - 0.05), anchor: "east", t(
+      name,
+      size: 16pt,
+      fill: col.darken(10%),
+    ))
     for (k, blk) in (p1, p2).enumerate() {
       let isshared = blk == 3
       rect(
         (tx + k * cw, y - ch / 2 + 0.1),
         (tx + (k + 1) * cw, y + ch / 2 - 0.1),
-        fill: if isshared { shared.transparentize(80%) } else { col.transparentize(86%) },
+        fill: if isshared { shared.transparentize(80%) } else {
+          col.transparentize(86%)
+        },
         stroke: (paint: if isshared { shared } else { col }, thickness: 1.6pt),
       )
-      content((tx + (k + 0.5) * cw, y - 0.05), t(tr[#blk 号][\##blk], size: 15pt))
+      content((tx + (k + 0.5) * cw, y - 0.05), t(
+        tr[#blk 号][\##blk],
+        size: 15pt,
+      ))
     }
   }
 
@@ -71,24 +97,43 @@
     let row = calc.quo(n, 4)
     (bx + col * (bw + bgap), -0.6 - row * 1.9)
   }
-  content((bx, 0.5), anchor: "south-west", t(phead, size: 14pt, fill: palette.subtext0))
+  content((bx, 0.5), anchor: "south-west", t(
+    phead,
+    size: 14pt,
+    fill: palette.subtext0,
+  ))
   for (n, col) in owner {
     let (x, y) = pos(n)
-    let fill = if col == none { palette.surface0 } else { col.transparentize(80%) }
+    let fill = if col == none { palette.surface0 } else {
+      col.transparentize(80%)
+    }
     let paint = if col == none { palette.overlay0 } else { col }
     rect(
       (x, y - bh / 2),
       (x + bw, y + bh / 2),
       radius: 0.08,
       fill: fill,
-      stroke: (paint: paint, thickness: if n == 3 { 3pt } else { 1.6pt }, dash: if col == none { "dashed" } else { none }),
+      stroke: (
+        paint: paint,
+        thickness: if n == 3 { 3pt } else { 1.6pt },
+        dash: if col == none { "dashed" } else { none },
+      ),
     )
-    content((x + bw / 2, y), t([#n], size: 15pt, fill: if col == none { palette.overlay1 } else { palette.text }))
+    content((x + bw / 2, y), t([#n], size: 15pt, fill: if col == none {
+      palette.overlay1
+    } else { palette.text }))
   }
   // label under the shared block
   let (sx, sy) = pos(3)
-  content((sx + bw + 0.3, sy), anchor: "west", t(tr[A、B 开头相同\ 共用这一格\ 引用计数 = 2][A and B share\ the same prefix\ refcount = 2], size: 13pt, fill: shared))
+  content((sx + bw + 0.3, sy), anchor: "west", t(
+    tr[A、B 开头相同\ 共用这一格\ 引用计数 = 2][A and B share\ the same prefix\ refcount = 2],
+    size: 13pt,
+    fill: shared,
+  ))
   let (ex, ey) = pos(7)
-  content((ex + bw + 0.3, ey), anchor: "west", t(tr[虚线 = 空格\ 用到再租][dashed = free,\ taken on demand], size: 13pt, fill: palette.overlay1))
-
+  content((ex + bw + 0.3, ey), anchor: "west", t(
+    tr[虚线 = 空格\ 用到再租][dashed = free,\ taken on demand],
+    size: 13pt,
+    fill: palette.overlay1,
+  ))
 })

@@ -5,7 +5,15 @@
 #show: typst-image
 #let palette = get-theme-palette()
 
-#let rainbow = (palette.red, palette.peach, palette.yellow, palette.green, palette.sky, palette.blue, palette.mauve)
+#let rainbow = (
+  palette.red,
+  palette.peach,
+  palette.yellow,
+  palette.green,
+  palette.sky,
+  palette.blue,
+  palette.mauve,
+)
 #let coords = (
   range(4)
     .map(x => range(4).map(y => range(4).map(z => (x, y, z))))
@@ -50,9 +58,21 @@
           stroke: (paint: palette.surface0),
         )
       })
-      line(..x-axis, stroke: (paint: palette.green, thickness: 5pt), name: "x-axis")
-      line(..z-axis, stroke: (paint: palette.red, thickness: 5pt), name: "z-axis")
-      line(..y-axis, stroke: (paint: palette.blue, thickness: 5pt), name: "y-axis")
+      line(
+        ..x-axis,
+        stroke: (paint: palette.green, thickness: 5pt),
+        name: "x-axis",
+      )
+      line(
+        ..z-axis,
+        stroke: (paint: palette.red, thickness: 5pt),
+        name: "z-axis",
+      )
+      line(
+        ..y-axis,
+        stroke: (paint: palette.blue, thickness: 5pt),
+        name: "y-axis",
+      )
 
       on-layer(999, {
         let (_, xz, xy) = x-axis.at(0)
@@ -67,7 +87,9 @@
         content(add-3d(mul-3d(y-axis.reduce(add-3d), 0.5), (1, 0, 0)), $y$)
         content(add-3d(mul-3d(z-axis.reduce(add-3d), 0.5), (0, 0, 1)), $z$)
         for (i, (p1, p2)) in coords.windows(2).enumerate() {
-          let color = gradient.linear(..rainbow).sample(i / (coords.len() - 2) * 100%)
+          let color = gradient
+            .linear(..rainbow)
+            .sample(i / (coords.len() - 2) * 100%)
           line(p1, p2, stroke: (paint: color, thickness: 3pt))
         }
       })

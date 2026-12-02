@@ -7,14 +7,22 @@
 #cetz.canvas(length: 2cm, {
   import cetz.draw: *
 
-  set-style(stroke: (paint: palette.foreground, cap: "round", join: "round", thickness: 3pt))
+  set-style(stroke: (
+    paint: palette.foreground,
+    cap: "round",
+    join: "round",
+    thickness: 3pt,
+  ))
 
   ortho(
     x: 25deg,
     y: 30deg,
     // z: 10deg,
     {
-      for (scale, color) in range(3).map(x => calc.pow(2, x - 1)).rev().zip((palette.text, palette.blue, palette.red)) {
+      for (scale, color) in range(3)
+        .map(x => calc.pow(2, x - 1))
+        .rev()
+        .zip((palette.text, palette.blue, palette.red)) {
         for (layer, offset) in (
           (on-xy, (z: 4)),
           (on-xz, (y: 4)),

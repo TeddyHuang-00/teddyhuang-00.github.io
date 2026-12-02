@@ -9,7 +9,12 @@
   {
     import cetz.draw: *
 
-    set-style(stroke: (paint: palette.foreground, cap: "round", join: "round", thickness: 3pt))
+    set-style(stroke: (
+      paint: palette.foreground,
+      cap: "round",
+      join: "round",
+      thickness: 3pt,
+    ))
 
     line((-0.5, 0), (3, 0), mark: (end: ">"))
     line((0, -0.5), (0, 3), mark: (end: ">"))
@@ -21,7 +26,10 @@
       bezier((0, 0), (2.5, 1.8), (1.5, 1.5), stroke: none)
       line((2.5, 2.5), (0, 0), stroke: none)
     })
-    line((0, 0), (2.7, 2.7), stroke: (dash: (2pt, 5pt), paint: palette.subtext0))
+    line((0, 0), (2.7, 2.7), stroke: (
+      dash: (2pt, 5pt),
+      paint: palette.subtext0,
+    ))
     bezier((0, 0), (2.5, 1.8), (1.5, 1.5), stroke: (paint: palette.red))
   },
 )
@@ -32,7 +40,12 @@
   {
     import cetz.draw: *
 
-    set-style(stroke: (paint: palette.foreground, cap: "round", join: "round", thickness: 3pt))
+    set-style(stroke: (
+      paint: palette.foreground,
+      cap: "round",
+      join: "round",
+      thickness: 3pt,
+    ))
 
     line((-0.5, 0), (3, 0), mark: (end: ">"))
     line((0, -0.5), (0, 3), mark: (end: ">"))

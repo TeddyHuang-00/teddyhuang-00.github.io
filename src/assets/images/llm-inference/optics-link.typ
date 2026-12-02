@@ -11,14 +11,25 @@
 #context cetz.canvas({
   import cetz.draw: *
 
-  set-style(stroke: (paint: palette.text, cap: "round", join: "round", thickness: 1.6pt))
+  set-style(stroke: (
+    paint: palette.text,
+    cap: "round",
+    join: "round",
+    thickness: 1.6pt,
+  ))
 
   let h = 2.2
   let bsz = 14pt
   // a box is as wide as its label (2 cm at least)
   let bwidth(body) = calc.max(1.9, tw(body, size: bsz) + 0.5)
   let box(x, w, col, body, fill: 82%) = {
-    rect((x, -h / 2), (x + w, h / 2), radius: 0.1, fill: col.transparentize(fill), stroke: (paint: col, thickness: 2pt))
+    rect(
+      (x, -h / 2),
+      (x + w, h / 2),
+      radius: 0.1,
+      fill: col.transparentize(fill),
+      stroke: (paint: col, thickness: 2pt),
+    )
     content((x + w / 2, 0), t(body, size: bsz))
   }
 
@@ -35,7 +46,11 @@
   let wt = bwidth(tx-box)
   let wr = bwidth(rx-box)
   let lane = calc.max(1.1, tw(elec, size: 12pt) + 0.3) // electrical lanes, wide enough for their label
-  let fl = calc.max(4.4, tw(fiber, size: 14pt) + 0.8, tw(fiber-note, size: 12pt) + 0.8)
+  let fl = calc.max(
+    4.4,
+    tw(fiber, size: 14pt) + 0.8,
+    tw(fiber-note, size: 12pt) + 0.8,
+  )
   let mpad = 0.15 // module outline around its two boxes
   let mw = wd + 0.25 + wt // module contents, left side
 
@@ -44,11 +59,25 @@
       let y = -0.6 + k * 0.4
       line((x0, y), (x1, y), stroke: (paint: palette.blue, thickness: 1.4pt))
     }
-    content(((x0 + x1) / 2, h / 2 + 0.1), anchor: "south", t(elec, size: 12pt, fill: palette.blue))
+    content(((x0 + x1) / 2, h / 2 + 0.1), anchor: "south", t(
+      elec,
+      size: 12pt,
+      fill: palette.blue,
+    ))
   }
   let outline(x, w) = {
-    rect((x - mpad, -h / 2 - 0.35), (x + w + mpad, h / 2 + 0.35), radius: 0.14, fill: none, stroke: (paint: palette.peach, thickness: 1.6pt, dash: "dashed"))
-    content((x + w / 2, -h / 2 - 0.45), anchor: "north", t(module, size: 13pt, fill: palette.peach.darken(15%)))
+    rect(
+      (x - mpad, -h / 2 - 0.35),
+      (x + w + mpad, h / 2 + 0.35),
+      radius: 0.14,
+      fill: none,
+      stroke: (paint: palette.peach, thickness: 1.6pt, dash: "dashed"),
+    )
+    content((x + w / 2, -h / 2 - 0.45), anchor: "north", t(
+      module,
+      size: 13pt,
+      fill: palette.peach.darken(15%),
+    ))
   }
 
   // left chip, lanes, module (DSP + laser)
@@ -64,10 +93,21 @@
   let f1 = f0 + fl
   for k in range(3) {
     let y = -0.35 + k * 0.35
-    line((f0 + 0.1, y), (f1 - 0.1, y), stroke: (paint: palette.sapphire, thickness: 2pt))
+    line((f0 + 0.1, y), (f1 - 0.1, y), stroke: (
+      paint: palette.sapphire,
+      thickness: 2pt,
+    ))
   }
-  content(((f0 + f1) / 2, 0.75), anchor: "south", t(fiber, size: 14pt, fill: palette.sapphire))
-  content(((f0 + f1) / 2, -0.7), anchor: "north", t(fiber-note, size: 12pt, fill: palette.subtext0))
+  content(((f0 + f1) / 2, 0.75), anchor: "south", t(
+    fiber,
+    size: 14pt,
+    fill: palette.sapphire,
+  ))
+  content(((f0 + f1) / 2, -0.7), anchor: "north", t(
+    fiber-note,
+    size: 12pt,
+    fill: palette.subtext0,
+  ))
 
   // right module (detector + DSP), lanes, chip: the mirror image
   let m2 = f1 + mpad
@@ -80,5 +120,8 @@
   box(c2 + lane, wc, palette.blue, chip)
 
   // headline numbers
-  content(((f0 + f1) / 2, h / 2 + 1.5), anchor: "south", t(tr[800G DR8：8 路 100G，每传 1 bit 约 20 pJ][800G DR8: 8 lanes of 100G, ≈ 20 pJ per bit], size: 14pt))
+  content(((f0 + f1) / 2, h / 2 + 1.5), anchor: "south", t(
+    tr[800G DR8：8 路 100G，每传 1 bit 约 20 pJ][800G DR8: 8 lanes of 100G, ≈ 20 pJ per bit],
+    size: 14pt,
+  ))
 })
