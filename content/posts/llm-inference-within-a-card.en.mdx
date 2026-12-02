@@ -55,6 +55,8 @@ There is no finished answer sitting behind the screen waiting to be fetched. **T
 
 There are only three things to remember. One: what you type is called the prompt. Two: text is cut into tokens, and each token is swapped for a number. Three: after the computation, numbers turn back into tokens and then into text, and this process is called generation.
 
+The rest of the post chases a single question: **how to make one GPU compute the answer faster**. Every chapter follows the same pattern: find where it is slow, then look at what people came up with; once one slow spot is dealt with, find the next. At the end we hit a wall that no single GPU can get past, and that is where the next post begins.
+
 ## The model only does one thing
 
 The part behind the screen that writes the reply is called the model. What it does fits in one sentence: **it keeps guessing what comes next**.
@@ -365,6 +367,59 @@ Generation sits at the far left. On the horizontal axis it is at 1, 295 times sh
   the slope (bandwidth), not by the roof (compute).
 </Typst>
 
+## Stop intermediate results from making round trips
+
+The last chapter showed that the parameters can only live in the farthest memory and must be moved for every token. But parameters are not the only thing travelling back and forth between memory and the compute units.
+
+### A layer has many small steps
+
+So far a layer has been two things: looking back and thinking. On the GPU, each of these breaks into several small steps: an activation function between the two matrix multiplications, a normalisation before each part (scaling a row of numbers to a similar size), and adding the result back onto the original row afterwards.
+
+Each small step on a GPU is a separate little program called a **kernel**. A kernel's rule is: read the input from memory, compute, write the output back to memory. The next kernel reads it back in again.
+
+For a matrix multiplication this hardly matters; one read feeds many operations. But activations, normalisations and additions do only one or two operations per number, so **reading and writing take far longer than computing**. The intermediate results make several pointless trips between memory and the compute units.
+
+### Merge them into one step
+
+The fix is direct: write several neighbouring steps into one kernel, keep the intermediate results in on-chip registers and shared memory, and write to memory only after the last step. This is **kernel fusion**.
+
+It is like tipping chopped ingredients straight into the pan, instead of plating them, putting them back in the fridge and taking them out again to cook. Not one dish is skipped; **what is saved is the trips to the fridge**.
+
+### Attention's scratch paper is too big
+
+Fusion pays off most in the look-back step. Written the textbook way, it has three steps: each token gives every earlier token a relevance score; a row of scores is converted into weights that add up to 100%; and the earlier contents are added up by those weights.
+
+The trouble is the score table in the middle. For a 4096-token prompt, each head's score table is 4096 × 4096, over sixteen million numbers, 32 MiB in BF16. Llama 3 70B has 64 heads per layer[^c-llama3], so the scratch paper for this one layer is 2 GiB. The textbook way writes this table to memory, reads it back to convert it, writes it again, and reads it again for the weighted sum: several round trips per layer.
+
+**FlashAttention**, from 2022, changes the order[^c-flashattn]. It cuts the score table into small tiles, brings just one small block of Q and one of K into on-chip shared memory, computes that tile's scores, converts them right away, multiplies them by the matching V and adds the result in, then throws the tile away and fetches the next. The whole table is never written to memory.
+
+<Typst filePath="src/assets/images/llm-inference/flash-attention.typ" i18n>
+  One head's score table: rows are the tokens doing the looking (Q), columns are the tokens being
+  looked at (K), lower triangle only because each token looks only backwards. On the left, the
+  textbook way: the whole table is computed, written to memory, then read back to convert and sum,
+  several round trips. On the right, FlashAttention: one small tile at a time (green) is converted
+  on chip, added into the result and then discarded (grey); later tiles (blank) are not computed
+  yet. The table never lands in memory.
+</Typst>
+
+The hard part is the middle step: converting a row of scores into weights seems to need the whole row first, to know the largest score and the total. FlashAttention uses a conversion that adjusts as it goes: with each new tile of scores, it corrects the result accumulated so far using the new maximum and total[^c-flashattn]. The final result is **exactly the same** as the textbook way, not an approximation.
+
+The price is a little extra correction work. The gain is up to 9 times fewer memory reads and writes, and a 7.6× faster attention step on GPT-2; the scratch memory also grows linearly with length instead of with its square[^c-flashattn]. The third version, on H100, reaches 740 TFLOPS, about 75% of peak[^c-flashattn3].
+
+It is the same old trade again: **compute is idle, so a little extra computing costs nothing; moving data is the bottleneck, so every trip saved is real speed.**
+
+### Sending commands one by one takes time too
+
+One more cost is not in memory at all but on the CPU. Every kernel needs the CPU to send the GPU a command saying "run this one now", and each takes a few microseconds.
+
+While reading the prompt, each kernel runs for a long time and those microseconds disappear inside it. Generating tokens is different: with a small batch, each kernel works on a single token and itself takes only microseconds. An 80-layer model with a dozen or so kernels per layer needs over a thousand commands per token. **The GPU finishes one piece and then waits for the CPU to send the next command.**
+
+The PyTorch team tried this on a 7B model: their first version was held back mainly by CPU overhead, not by memory bandwidth[^c-gptfast].
+
+The fix is called **CUDA Graph**: record the whole sequence of kernels for one token once, and from then on the CPU sends a single "replay the recording" command per token[^c-cudagraph]. Combined with a compiler that does fusion, that 7B model reached 107 tokens per second on an A100[^c-gptfast]; with 14 GB of weights and about 2 TB/s of bandwidth, the ceiling is just over 140, so it got past seventy percent of it.
+
+None of this chapter's techniques reduces the parameters that must be moved. What they remove is **unnecessary moving and unnecessary waiting**, bringing the real speed up to the roofline's sloped line. Raising the line itself takes the techniques that follow.
+
 The longer the answer gets, the longer the earlier text; and every new token has to look over all of it from the start.
 
 ## Looking back: keeping what has been seen
@@ -404,6 +459,8 @@ It is an **exact intermediate result**, not a disposable speed-up copy. Throw it
 Only these two are stored, not every intermediate result of a layer, because only the look-back step is being recomputed. The thinking step runs once per layer and is used up immediately; nobody comes back looking for it. So the notes only need to hold what the look-back step looks at.
 
 Note what the notes save. They save recomputing the earlier text, not reading the notes. For every token, the whole notebook is still read from start to finish; only the 32 layers of recomputation are skipped[^c-llama3]. So long conversations getting slower does not go away; it just changes **from "more and more to compute" into "more and more to read"**. The byte-counting still applies to this notebook.
+
+Reading the notes has its own subtlety. With a small batch and a long conversation, a single token is looking through a very thick notebook. FlashAttention divides the work among compute units by "the token doing the looking", so one token gets only a few SMs while a hundred or more sit idle. **Flash-Decoding**, from 2023, divides by the length of the notes instead: it cuts the notebook into many pieces, every SM reads one, and the partial results are combined at the end[^c-flashdecoding]. On very long contexts, generation gets up to 8 times faster[^c-flashdecoding].
 
 <Typst filePath="src/assets/images/llm-inference/reread-triangle.typ" i18n>
   Each row is one step, and step n looks at n tokens. On the left, without notes, every step
@@ -463,11 +520,11 @@ The longer the conversation, the more space the notes take, and memory is fixed.
 
 ## The same meaning in less storage
 
-When storage runs short, there are three ways to make the same earlier text take less room: **keep fewer sets, shrink each set, and stop reserving space in advance**.
+When storage runs short, there are four ways to make the same earlier text take less room: **keep fewer sets, shrink each set, stop reserving space in advance, and do not keep old records in every layer**.
 
-Three people rent one warehouse. Shelves are assigned by person, and everyone arranges their own goods. When money gets tight, the warehouse manager comes up with three ideas: let several people share one shelf; photograph the contents of each box onto microfilm and print it when needed; and instead of renting the whole room for everyone's maximum, use standard cubicles and rent one cubicle at a time.
+Three people rent one warehouse. Shelves are assigned by person, and everyone arranges their own goods. When money gets tight, the warehouse manager comes up with four ideas: let several people share one shelf; photograph the contents of each box onto microfilm and print it when needed; and instead of renting the whole room for everyone's maximum, use standard cubicles and rent one cubicle at a time; and let most shelves hold only recent goods, with old goods kept once in a single central store.
 
-The three ideas match three wastes: storing duplicates, each copy being too big, and paying for empty space. The three are independent; you can fix them one at a time or all together.
+The four ideas match four wastes: storing duplicates, each copy being too big, paying for empty space, and storing old goods everywhere. The four are independent; you can fix them one at a time or all together.
 
 ### First, what a "head" is
 
@@ -539,13 +596,23 @@ All this depends on blocks being free to sit anywhere. Without a table, two conv
 
 The price is one more table lookup when fetching records, which makes the fetching kernel slightly slower[^c-vllm-blog]. But many more conversations fit at once, so the machine's total output goes up, not down.
 
+### Cut four: not every layer needs all the earlier text
+
+The first three cuts leave one assumption untouched: every layer looks at all the earlier tokens. But many layers really care only about the last few sentences.
+
+**Sliding window attention** uses exactly that: a layer looks only at the most recent stretch, say the last 1024 tokens, and drops older records. That layer's notes stop growing with the conversation and are capped at a thousand-odd tokens.
+
+The price is short sight. So real models do not do this in every layer: Gemma 3 pairs every 5 "local" layers that see only the last 1024 tokens with 1 "global" layer that sees everything[^c-gemma3]. Distant text is left to the few global layers, and only their notes grow with the conversation. The paper compares a 2B model at 32k context: with global layers only, the KV cache costs an extra 60% of memory; with 3 local layers per global one and a 1024-token window, that falls below 15%[^c-gemma3].
+
+This cut differs from the other three: it **changes the model itself**, so it has to be designed in at training time and cannot be switched on for an existing model.
+
 ### Two more switches
 
 When many people ask about the same document, the beginning is identical. Store the records for that beginning once and let each conversation continue from there; this is called **prefix caching**[^c-vllm-apc]. It saves only the repeated part, and only while reading input; the generation stage is unaffected.
 
 When memory really runs out, there are two fallbacks. One is to move a conversation's records out to main memory and bring them back when its turn comes. The other is to throw them away and, when its turn comes, feed the text it has already written back in and recompute the records from scratch. The latter is called **preemption**. Moving data back and forth goes through a channel far slower than GPU memory, and with small blocks the number of transfers is so high that recomputing is cheaper. So current serving frameworks default to recomputation[^c-vllm-opt].
 
-Three cuts and two switches, all reducing the same thing: the space the same earlier text takes. The three directions do not conflict: GQA keeps fewer sets, MLA shrinks each set, paging stops reserving in advance. Stacked together, they are the default configuration of today's serving frameworks.
+Four cuts and two switches, all reducing the same thing: the space the same earlier text takes. The four directions do not conflict: GQA keeps fewer sets, MLA shrinks each set, paging stops reserving in advance, and sliding windows keep most layers from holding old records. Stacked together, they are the default configuration of today's serving frameworks.
 
 There is one more cut that is not about structure but about how many bits each number uses: 16 bits down to 8, or to 4.
 
@@ -849,6 +916,8 @@ It is like an intern drafting and an editor signing off. The intern writes a few
 
 **The gain depends on how good the guesses are.** Good guesses keep several tokens per round; bad ones waste that verification read, plus the small model's effort.
 
+The drafter does not even have to be another model. DeepSeek-V3 is trained to predict, alongside the next token, the token after it as well; this is called **multi-token prediction (MTP)**. At inference time that extra guess serves as the draft, with no separate small model. 85% to 90% of its second-token guesses are accepted, and generation runs about 1.8 times as fast[^c-dsv3].
+
 The analogy breaks at one point. The editor takes about as long to review five sentences as one, provided he is only reading, not working. With a large batch, the big model's step turns from reading into computing. Then reviewing five sentences really does cost more than one; the gain shrinks or even turns negative.
 
 So **speculative decoding and batching pull in opposite directions**. Batching packs more people into one trip; speculative decoding lets one trip cover more stops. Both spend idle compute; both save reads. The bigger the batch, the less idle compute there is, and the less room speculative decoding has.
@@ -968,6 +1037,20 @@ The fourth is back on the CPU, looking numbers up as text and sending them out p
 
 So **of the four conversions, only one is expensive**. Every optimisation in this post either saves time on that one, or squeezes a few more people in beside it.
 
+### One question all the way through
+
+Looking back, nearly every chapter of this post chased the same question: **how to make one GPU compute the answer faster**. And the pattern was always the same: find where it is slow, then find a way around it. The figure below lists them in the order of the post.
+
+<Typst filePath="src/assets/images/llm-inference/speed-ladder.typ" i18n>
+  The thread of this post. Each row is one slow spot: red is where it is slow, blue is the technique
+  that answers it, green is what that technique saves. The row below the dashed line is the wall
+  none of the single-GPU techniques can get past, handed on to the next post.
+</Typst>
+
+The techniques fall into three groups. One group **reduces what has to be moved or computed**: subword tokenisation, quantisation, GQA and MLA, sliding windows, MoE. One **makes each trip do more work**: batching and speculative decoding. And one **removes repeated or unnecessary work**: the KV cache stops recomputing earlier text, fusion and FlashAttention keep scratch paper out of memory, CUDA Graph stops the GPU waiting for commands. Stacked together, the three groups are the default configuration of today's inference frameworks.
+
+Yet none of them gets past the last row. When the weights and notes together do not fit on one card, even the cleverest technique can only shuffle things around inside that one card.
+
 ### How far sparsity and parallelism get
 
 MoE separates "how much one step computes" from "how much is stored in total", which is like opening a door in the bandwidth wall. Behind the door is the same wall: all the parameters still have to fit. In one sentence: **sparsity can save compute, not storage**.
@@ -997,12 +1080,18 @@ Three terms must not be mixed up: prefill and decode are two stages; TTFT and TP
 | MQA, multi-query attention       | All heads share one set of K and V; saves the most and loses the most quality                                                                                                                  |
 | MLA, multi-head latent attention | K and V are compressed into one low-dimensional summary and restored when used; DeepSeek-V3 uses 68.6 KiB per token                                                                            |
 | PagedAttention                   | KV is cut into blocks of 16 tokens and allocated on demand through a table; waste falls from 60–80% to under 4%, at the cost of a slightly slower fetching kernel                              |
+| kernel fusion                    | Merges several neighbouring small steps into one kernel, keeping intermediate results on chip instead of writing them to memory                                                                |
+| FlashAttention                   | Computes attention's score table tile by tile on chip and discards each tile, with exactly the same result; up to 9× fewer memory reads and writes                                             |
+| Flash-Decoding                   | During generation, cuts long notes into pieces by length so every SM reads at once; up to 8× faster generation on very long contexts                                                           |
+| CUDA Graph                       | Records the whole sequence of kernels for one token and replays it, removing the wait for the CPU to issue each command                                                                        |
+| sliding window attention         | A layer looks only at the most recent stretch of text, capping that layer's KV cache; Gemma 3 pairs 5 local layers with 1 global layer                                                         |
 | quantization                     | Storing numbers in fewer bits, trading precision for memory and bandwidth                                                                                                                      |
 | weight-only quantization         | Only the weights are compressed and multiply-adds still happen at 16 bits; saves bandwidth and memory, not compute                                                                             |
 | W8A8 / W4A4                      | Both weights and activations at 8 or 4 bits, with multiply-adds done at low precision; this is what actually saves compute                                                                     |
 | continuous batching              | Every decode step decides afresh which requests are in the batch, finished ones leave and new ones join; Orca reached 36.9 times the throughput of whole-batch scheduling at the same latency  |
 | chunked prefill                  | A long prompt's prefill is cut into fixed-budget chunks run in the same batch as decode steps; without it, gaps got up to 28.3 times worse; with it, only the long request's own TTFT suffers  |
 | speculative decoding             | A small model drafts a few tokens and the large model verifies them all at once, without changing the output distribution; the gain depends on the acceptance rate and shrinks as batches grow |
+| MTP, multi-token prediction      | Trained to predict one extra token, used as the draft at inference; DeepSeek-V3 accepts 85–90% of second tokens, about 1.8× faster generation                                                  |
 | MoE, mixture of experts          | Each layer is a row of experts and the router activates only the top few; memory scales with total parameters, compute with active ones; Mixtral is 47B total, 13B active                      |
 | router                           | The scoring network that decides which experts each token goes to; its rules are learned                                                                                                       |
 | active parameters                | The parameters a token actually passes through; they decide how many bytes a step reads                                                                                                        |
@@ -1080,3 +1169,15 @@ The next post, "[Beyond One GPU: From NVLink to the Power Grid](../llm-inference
 [^c-dsmoe]: Dai et al., "DeepSeekMoE: Towards Ultimate Expert Specialization in Mixture-of-Experts Language Models", 2024, arXiv:2401.06066 https://arxiv.org/abs/2401.06066
 
 [^c-mixtral]: Jiang et al., "Mixtral of Experts", 2024, arXiv:2401.04088 https://arxiv.org/abs/2401.04088
+
+[^c-flashattn]: Dao et al., "FlashAttention: Fast and Memory-Efficient Exact Attention with IO-Awareness", NeurIPS 2022, arXiv:2205.14135 (up to 9× fewer HBM accesses, 7.6× faster attention on GPT-2) https://arxiv.org/abs/2205.14135
+
+[^c-flashattn3]: Shah et al., "FlashAttention-3: Fast and Accurate Attention with Asynchrony and Low-precision", 2024, arXiv:2407.08608 (740 TFLOPS on H100, about 75% of peak) https://arxiv.org/abs/2407.08608
+
+[^c-flashdecoding]: Dao, Haziza, Massa, Sizov, "Flash-Decoding for long-context inference", Stanford CRFM, 2023 (parallelising over KV length, up to 8× faster generation on very long sequences) https://crfm.stanford.edu/2023/10/12/flashdecoding.html
+
+[^c-gptfast]: PyTorch Blog, "Accelerating Generative AI with PyTorch II: GPT, Fast", 2023 (baseline bound by CPU overhead; 7B FP16 at 107 token/s on A100) https://pytorch.org/blog/accelerating-generative-ai-2/
+
+[^c-cudagraph]: NVIDIA Technical Blog, "Getting Started with CUDA Graphs" (recording a sequence of kernels as a graph and submitting it once to cut launch overhead) https://developer.nvidia.com/blog/cuda-graphs/
+
+[^c-gemma3]: Gemma Team, "Gemma 3 Technical Report", 2025, arXiv:2503.19786 (5 local layers per global layer, 1024-token window, KV overhead from 60% to under 15%) https://arxiv.org/abs/2503.19786

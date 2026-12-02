@@ -23,6 +23,7 @@
     (tr[容量][Capacity], [80 GB HBM], palette.blue, (
       tr[GQA / MLA][GQA / MLA],
       tr[分页注意力][PagedAttention],
+      tr[滑动窗口][Sliding\ window],
       tr[量化][Quantization],
     )),
     (tr[带宽][Bandwidth], [3.35 TB/s], palette.peach, (
@@ -32,8 +33,8 @@
       [MoE],
     )),
     (tr[片上存储][On-chip\ storage], tr[每个 SM 228 KB][228 KB per SM], palette.green, (
-      tr[分块][Tiling],
-      tr[重算][Recomputation],
+      tr[内核融合][Kernel\ fusion],
+      [FlashAttention],
     )),
   )
   // each column as wide as its widest text
