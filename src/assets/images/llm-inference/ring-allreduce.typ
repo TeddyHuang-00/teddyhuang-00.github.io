@@ -22,7 +22,7 @@
   let stale = palette.overlay0.transparentize(90%)
 
   let grid(x0, y0, state, title) = {
-    content((x0 + 2 * c, y0 + 0.35), anchor: "south", t(title, size: 13pt))
+    content((x0 + 2 * c, y0 + 0.35), anchor: "south", t(align(center, title), size: 13pt))
     for r in range(4) {
       for k in range(4) {
         let s = state(r, k)
@@ -38,9 +38,9 @@
   }
 
   let titles = (
-    tr[开始：各有一份部分值][Start: partial values only],
-    tr[每卡凑齐一块总和][Each GPU owns one full sum],
-    tr[每卡都有四块总和][Every GPU has all four sums],
+    tr[开始：各有一份部分值][Start:\ partial values only],
+    tr[每卡凑齐一块总和][Each GPU owns\ one full sum],
+    tr[每卡都有四块总和][Every GPU has\ all four sums],
   )
   let arrows = ((tr[归约散射][reduce-scatter], tr[3 步][3 steps]), (tr[全收集][all-gather], tr[3 步][3 steps]))
   // each grid sits centred in a slot as wide as its title; the gaps between
@@ -98,8 +98,6 @@
     circle((x, y), radius: 0.34, fill: palette.surface1, stroke: (paint: palette.text, thickness: 1.6pt))
     content((x, y), t(str(i), size: 12pt))
   }
-  content((rx + rr + 0.9, ry + 0.1), anchor: "south-west", t(tr[一步：每张卡同时把一块\ 传给下一张卡，大小 S/4][One step: every GPU passes\ one chunk (S/4) to the next], size: 13pt))
-  content((rx + rr + 0.9, ry - 0.2), anchor: "north-west", t(tr[一共 2(N−1) = 6 步，\ 每卡累计搬 1.5S][2(N−1) = 6 steps in all,\ 1.5S moved per GPU], size: 13pt, fill: palette.subtext0))
 
   // legend
   let item(y, fill, body) = {

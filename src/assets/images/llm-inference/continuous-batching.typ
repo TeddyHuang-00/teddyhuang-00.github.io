@@ -17,13 +17,15 @@
   set-style(stroke: (paint: palette.text, cap: "round", join: "round", thickness: 1.4pt))
 
   let titles = (
-    tr[整批处理：先完事的座位空等到最慢那条结束][Static batching: finished seats idle until the slowest one ends],
-    tr[连续批处理：空位马上补人，但新人的整段输入让这一步变长][Continuous batching: seats refill at once, but a whole prompt stretches that step],
-    tr[分块预填充：整段输入切成三块，每步只带一块][Chunked prefill: the prompt is cut into three, one piece per step],
+    tr[整批处理][Static batching],
+    tr[连续批处理][Continuous batching],
+    tr[分块预填充][Chunked prefill],
   )
   // the grid is 14 units wide; stretch the unit so the grid is as wide as the
-  // longest title, instead of a small grid under a long line of text
-  let k = calc.max(1.0, calc.max(..titles.map(x => tw(x, size: 15pt))) / (14 * 0.78))
+  // legend or the longest title, instead of a small grid under long text
+  let legend-labels = (tr[出一个词元][one output token], tr[新请求的整段输入][a new request's whole prompt], tr[空着或干等][seat idle or stalled])
+  let legend-w = legend-xs(legend-labels, size: 12pt, swatch: 0.7).last() + 0.7 + tw(legend-labels.last(), size: 12pt)
+  let k = calc.max(1.0, calc.max(legend-w, ..titles.map(x => tw(x, size: 15pt))) / (14 * 0.78))
   let u = 0.78 * k
   // rows grow less than columns, so the panels stay wide rather than tall
   let kh = calc.min(k, 1.3)

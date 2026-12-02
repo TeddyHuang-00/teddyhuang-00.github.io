@@ -70,7 +70,8 @@ Its interface fits in one line: the input is a string of tokens, the output is a
 <Typst filePath="src/assets/images/llm-inference/next-token.typ" i18n>
   This is what the model hands back at every step: given all the tokens so far, a probability for
   every candidate in the vocabulary, adding up to 100%. The green one has the highest probability
-  and is picked and appended. The numbers are illustrative.
+  and is picked and appended; the last bar lumps together the tens of thousands of other candidates.
+  The numbers are illustrative.
 </Typst>
 
 ### Why this produces fluent text
@@ -670,10 +671,10 @@ Below that is 8 bits, called FP8[^c-fp8]. 8 bits have 256 values in total; split
 4 bits go further and drop the fields entirely, treating the value as an integer; this integer storage is called **fixed point**[^c-vllm-quant-formats]. Its range is minus eight to plus seven, sixteen points in all. For sixteen points to represent a value in the tens of thousands, everything depends on a scale multiplied on from outside.
 
 <Typst filePath="src/assets/images/llm-inference/number-formats.typ" i18n>
-  Box widths are drawn to bit count: purple is the sign, blue the exponent, light blue the mantissa.
-  FP16 and BF16 are the same length but split differently; BF16's longer exponent gives it a far
-  larger maximum. FP8 and INT4 get shorter and the maximum on the right drops with them; INT4 has no
-  fields at all, its four bits are just an integer.
+  Box widths are drawn to bit count: purple is the sign (plus or minus), blue the exponent (range),
+  light blue the mantissa (precision). FP16 and BF16 are the same length but split differently;
+  BF16's longer exponent gives it a far larger maximum. FP8 and INT4 get shorter and the maximum on
+  the right drops with them; INT4 has no fields at all, its four bits are just an integer.
 </Typst>
 
 ### How many numbers share one scale
@@ -890,12 +891,14 @@ Plug in Mixtral's layer count and its two experts per layer. With BF16 weights a
 **Once it stops, the time per step no longer changes, but the number of tokens served keeps rising.** That is the first range worth being in.
 
 <Typst filePath="src/assets/images/llm-inference/moe.typ" i18n>
-  On the left, only the two orange experts out of eight are picked by the router; the other six just
-  take up space this step and are not read. On the right, the orange line: the horizontal axis is
-  the number of requests handled in one step, the vertical axis the weights moved per step. With one
-  request it is 22.5 GB; it climbs to 90 GB and flattens, because all eight experts have been hit
-  (grey dashed line). Further right, the red dashed line is the second knee, after which compute can
-  no longer keep up. The curve's shape is schematic; the two end values are derived in the text.
+  The router scores all eight experts and keeps the top two, whose outputs are added, weighted by
+  score. On the left, only the two orange experts out of eight are picked by the router; the other
+  six just take up space this step and are not read. On the right, the orange line: the horizontal
+  axis is the number of requests handled in one step, the vertical axis the weights moved per step.
+  With one request it is 22.5 GB; it climbs to 90 GB and flattens, because all eight experts have
+  been hit (grey dashed line). Further right, the red dashed line is the second knee, after which
+  compute can no longer keep up. The curve's shape is schematic; the two end values are derived in
+  the text.
 </Typst>
 
 A dense model has no such plateau. Its moving cost is spread from the very first request, and the curve climbs steadily until it hits the compute limit.

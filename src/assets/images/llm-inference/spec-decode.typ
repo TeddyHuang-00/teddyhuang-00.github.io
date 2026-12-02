@@ -30,10 +30,11 @@
   let slotw = range(draft.len()).map(i => calc.max(cw(draft.at(i)), if i == ok { cw(fix) } else { 0 }))
 
   let labels = (
-    tr[小模型起草][Small model drafts],
-    tr[大模型一次验完][Big model checks, one pass],
+    tr[小模型起草][Small model\ drafts],
+    tr[大模型一次验完][Big model checks,\ one pass],
     tr[这一轮留下][Kept this round],
   )
+  // long English labels carry explicit line breaks rather than widen the label column
   let lw = calc.max(..labels.map(l => tw(l, size: lsz))) + 0.6
   let x0 = lw
   let cx = lay-out-row(ctxw, gap: gap, start: x0)

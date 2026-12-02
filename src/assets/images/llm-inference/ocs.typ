@@ -40,7 +40,7 @@
   // ---------- links from the left and right faces ----------
   let ocs-x = ox + s / 2 + off.at(0) / 2
   let ocs-y = oy + s + off.at(1) + 2.0
-  let ow = calc.max(7.2, tw(tr[16 台 OCS（微镜转向）][16 OCSes (steering mirrors)], size: 14pt) + 0.8)
+  let ow = calc.max(7.2, tw(tr[16 台 OCS][16 OCSes], size: 14pt) + 0.8)
   let oh = 1.1
   let fib = (paint: palette.sapphire, thickness: 1.2pt)
   let bundle = (paint: palette.sapphire, thickness: 4pt)
@@ -71,5 +71,5 @@
   // solid backing so the stacked boxes behind do not show through the label
   rect((ocs-x - ow / 2, ocs-y - oh / 2), (ocs-x + ow / 2, ocs-y + oh / 2), radius: 0.1, fill: palette.background, stroke: none)
   rect((ocs-x - ow / 2, ocs-y - oh / 2), (ocs-x + ow / 2, ocs-y + oh / 2), radius: 0.1, fill: palette.mauve.transparentize(78%), stroke: (paint: palette.mauve, thickness: 2pt))
-  content((ocs-x, ocs-y), t(tr[16 台 OCS（微镜转向）][16 OCSes (steering mirrors)], size: 14pt))
+  content((ocs-x, ocs-y), t(tr[16 台 OCS][16 OCSes], size: 14pt))
 })

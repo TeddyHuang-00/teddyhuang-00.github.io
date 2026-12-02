@@ -30,7 +30,7 @@
   let tx = calc.max(..convs.map(c => tw(c.at(0), size: 16pt))) + 0.4
   let cw = 2.0
   let ch = 1.0
-  let thead = tr[目录：每页放在几号格][Block table: where each page lives]
+  let thead = tr[目录：\ 每页放在几号格][Block table:\ where each page lives]
   content((tx, 1.3), anchor: "south-west", t(thead, size: 14pt, fill: palette.subtext0))
   content((tx + cw / 2, 0.85), t(tr[第 1 页][page 1], size: 12pt, fill: palette.subtext0))
   content((tx + 1.5 * cw, 0.85), t(tr[第 2 页][page 2], size: 12pt, fill: palette.subtext0))

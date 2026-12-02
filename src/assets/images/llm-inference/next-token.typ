@@ -55,9 +55,8 @@
     content((bx - 0.3, y), anchor: "east", t(c, size: lsz, fill: if last { palette.subtext0 } else { auto }))
     let w = barmax * p / 40
     rect((bx, y - 0.3), (bx + w, y + 0.3), radius: 0.08cm, fill: col.transparentize(if i == 0 { 30% } else { 65% }), stroke: none)
-    // the tail row says what it lumps together after its bar, so the label column stays narrow
-    let pct = if last { [#p% #h(0.4em) #tr[其余几万个候选][tens of thousands of other candidates]] } else { [#p%] }
-    content((bx + w + 0.2, y), anchor: "west", t(pct, size: ssz, fill: palette.subtext0))
+    // the tail row ("…") lumps the rest of the vocabulary together; the caption says so
+    content((bx + w + 0.2, y), anchor: "west", t([#p%], size: ssz, fill: palette.subtext0))
     // fan of arrows from the model to each candidate
     line((mx + mw + 0.1, mid), (bx - 0.3 - tw(c, size: lsz) - 0.15, y), stroke: (paint: palette.overlay0, thickness: 1.2pt))
   }

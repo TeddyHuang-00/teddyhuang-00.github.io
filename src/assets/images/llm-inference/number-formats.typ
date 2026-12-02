@@ -67,9 +67,9 @@
     content((x + 0.6, ly), anchor: "west", t(body, size: 13pt))
   }
   let items = (
-    (cs, tr[符号：正负][Sign: plus or minus]),
-    (ce, tr[指数：管范围][Exponent: range]),
-    (cm, tr[尾数：管精度][Mantissa: precision]),
+    (cs, tr[符号][Sign]),
+    (ce, tr[指数][Exponent]),
+    (cm, tr[尾数][Mantissa]),
     (ci, tr[整数][Integer]),
   )
   let lx = legend-xs(items.map(i => i.at(1)), size: 13pt)

@@ -24,8 +24,8 @@
 
   let boxes = (
     tr[一个词元][One token],
-    tr[路由：打分，挑前两名][Router: score all 8, keep the top 2],
-    tr[两份结果加权合并][Weighted sum of the two outputs],
+    tr[路由][Router],
+    tr[加权合并][Weighted sum],
   )
   // the three boxes share one width, wide enough for the longest label
   let boxw = calc.max(6.8, ..boxes.map(b => tw(b, size: 15pt) + 0.8))
@@ -59,14 +59,12 @@
     line((ex(i), -0.1), (cx, -1.3), mark: (end: "stealth"), stroke: (paint: palette.peach, thickness: 1.8pt))
   }
   box(cx, -1.9, boxw, 1.1, palette.mauve, boxes.at(2))
-  content((cx, -2.75), anchor: "north", t(tr[灰色的 6 个专家这一步不用读][The 6 grey experts are not read this step], size: 13pt, fill: palette.subtext0))
 
   // ---- bytes per step against requests per step
   // the chart starts after whatever is furthest right on the left half
   let left-edge = calc.max(
     ex(7) + bw / 2 + 0.2 + tw(tr[专家][experts], size: 14pt),
     cx + boxw / 2,
-    cx + tw(tr[灰色的 6 个专家这一步不用读][The 6 grey experts are not read this step], size: 13pt) / 2,
   )
   let gx = left-edge + 1.6
   let gy = -2.2
@@ -75,9 +73,9 @@
 
   // the chart's three stretches (rising, plateau before knee 2, after knee 2)
   // are as wide as the labels that sit in them
-  let start-label = tr[1 条请求：22.5 GB][1 request: 22.5 GB]
-  let knee1 = tr[拐点一：\ 8 个专家\ 全被点到][Knee 1:\ all 8 experts are hit]
-  let knee2 = tr[拐点二：\ 算力占满][Knee 2:\ compute saturates]
+  let start-label = tr[1 条请求：22.5 GB][1 request:\ 22.5 GB]
+  let knee1 = tr[拐点一：\ 8 个专家\ 全被点到][Knee 1:\ all 8 experts\ are hit]
+  let knee2 = tr[拐点二：\ 算力占满][Knee 2:\ compute\ saturates]
   let s1 = calc.max(3.6, tw(start-label, size: 13pt) + 0.7)
   let s2 = calc.max(3.4, tw(knee1, size: 12pt) + 0.5)
   let s3 = calc.max(1.4, tw(knee2, size: 12pt) + 0.3)
