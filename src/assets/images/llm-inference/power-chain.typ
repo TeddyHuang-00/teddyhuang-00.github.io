@@ -75,8 +75,8 @@
 
   // ---- two independent paths A and B, on a second row that starts at the left
   let y2 = -3.4
-  let pdu = (tr[PDU A][PDU A], tr[PDU B][PDU B])
-  let rpdu = (tr[rPDU A][rPDU A], tr[rPDU B][rPDU B])
+  let pdu = (tr[配电柜 A][PDU A], tr[配电柜 B][PDU B])
+  let rpdu = (tr[机柜配电 A][rPDU A], tr[机柜配电 B][rPDU B])
   let pw = calc.max(..pdu.map(bw))
   let rw = calc.max(..rpdu.map(bw))
   let px = 0.5

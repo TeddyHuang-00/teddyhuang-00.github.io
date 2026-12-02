@@ -84,7 +84,7 @@
 
   // legend
   let ly = -3 * dy - 0.9
-  let items = (tr[内部节点][internal node], tr[叶子][leaf])
+  let items = (tr[中间节点][internal node], tr[叶子][leaf])
   let lx = legend-xs(items, size: fs.note, swatch: 0.6, gap: 1.0)
   let total = lx.last() + 0.6 + tw(items.last(), size: fs.note)
   let shift-x = (2 * w1 + 1.6 - total) / 2

@@ -96,7 +96,7 @@
   let ly = -bh / 2 - 0.8
   let items = (
     (palette.blue, none, tr[数据][traffic]),
-    (palette.red, "dashed", tr[pause 帧][pause frame]),
+    (palette.red, "dashed", tr[暂停帧][pause frame]),
     (palette.red, none, tr[缓冲区已满][buffer full]),
   )
   let lx = legend-xs(

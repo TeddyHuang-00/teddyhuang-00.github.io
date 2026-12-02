@@ -94,7 +94,7 @@
       "batch",
       (0, 1),
       (r, c) => true,
-      tr[无稳态通信\ 代价：权重整份复制][no steady traffic\ cost: full weight copies],
+      tr[副本之间几乎不用通信\ 代价：权重整份复制][almost no traffic\ cost: full weight copies],
     ),
     (
       tr[张量并行 TP][Tensor parallel TP],
@@ -102,7 +102,7 @@
       "batch",
       (0, 1, 2, 3),
       (r, c) => c == 0,
-      tr[每层 2 次 all-reduce\ 次数 = 层数，必须在机内][2 all-reduces per layer,\ so stay in one node],
+      tr[每层 2 次 all-reduce\ 太频繁，最好留在机内][2 all-reduces per layer,\ best kept in one node],
     ),
     (
       tr[流水线并行 PP][Pipeline parallel PP],
@@ -110,7 +110,7 @@
       "batch",
       (0, 1, 2, 3),
       (r, c) => r == 0,
-      tr[每个阶段边界发一次激活\ 能跨机，代价是气泡][one send per stage edge;\ crosses nodes, bubbles],
+      tr[每个交界发一次中间结果\ 能跨机，代价是气泡][one send per stage edge;\ crosses nodes, bubbles],
     ),
     (
       tr[专家并行 EP][Expert parallel EP],
@@ -126,7 +126,7 @@
       "seq",
       (1,),
       (r, c) => true,
-      tr[每层 KV 块绕环转一圈\ 只在预填充时有用][KV circles the ring\ per layer, prefill only],
+      tr[每层 KV 块绕环转一圈\ 主要用在预填充][KV circles the ring\ per layer, mostly prefill],
     ),
   )
 

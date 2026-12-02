@@ -4,7 +4,7 @@
 #show: fig
 #let palette = get-theme-palette()
 
-// Top: inside one 8-GPU machine every card reaches the NVSwitch at 900 GB/s;
+// Top: inside one 8-GPU machine every card reaches the NVSwitch at 450 GB/s each way;
 // leaving the machine goes through a NIC at 50 GB/s (400 Gb/s IB NDR).
 // Bottom: per-card bandwidth ladder, bars to linear scale.
 #context cetz.canvas({
@@ -59,7 +59,7 @@
     stroke: (paint: palette.blue, thickness: 1.8pt),
   )
   content((0, sw - 0.55), anchor: "north-west", t(
-    tr[NVSwitch：每卡 900 GB/s][NVSwitch: 900 GB/s per GPU],
+    tr[NVSwitch：单向 450 GB/s][NVSwitch: 450 GB/s each way],
     size: fs.label,
     fill: palette.blue,
   ))
@@ -99,17 +99,17 @@
 
   // ---- ladder
   let ly = 1.6
-  let k = 9.0 / 1800 // cm per GB/s
+  let k = 9.0 / 900 // cm per GB/s
   content((0, ly + 0.2), anchor: "south-west", t(
-    tr[每张卡能用的带宽（条长按真实比例）][Bandwidth per GPU (bars to scale)],
+    tr[每张卡每个方向的带宽（条长按真实比例）][Bandwidth per GPU, each way (bars to scale)],
     size: fs.label,
     fill: palette.subtext0,
   ))
   let bars = (
     ([IB NDR], 50, palette.mauve),
-    ([PCIe Gen5], 128, palette.overlay1),
-    ([NVLink 4], 900, palette.blue),
-    ([NVLink 5], 1800, palette.blue),
+    ([PCIe Gen5], 64, palette.overlay1),
+    ([NVLink 4], 450, palette.blue),
+    ([NVLink 5], 900, palette.blue),
   )
   let lx = calc.max(..bars.map(b => tw(b.at(0), size: fs.note))) + 0.4
   for (i, (name, v, col)) in bars.enumerate() {

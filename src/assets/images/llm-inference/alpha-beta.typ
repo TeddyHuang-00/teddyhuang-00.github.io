@@ -93,7 +93,7 @@
   // region names: the floor one sits under its line, the slope one above-left of the curve
   let kx = sx(knee)
   content((0.4, sy(0) - 0.3), anchor: "north-west", t(
-    tr[延迟主导：等几跳][Latency-bound: waiting on hops],
+    tr[延迟主导：走几轮][Latency-bound: number of rounds],
     size: lsz,
     fill: palette.red,
   ))

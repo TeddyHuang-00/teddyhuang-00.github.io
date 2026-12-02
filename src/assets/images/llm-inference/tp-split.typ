@@ -60,7 +60,7 @@
 
   let names = (tr[卡 1][GPU 1], tr[卡 2][GPU 2])
   let nw = calc.max(..names.map(n => tw(n, size: hsz))) + 0.5
-  let gelu = [GeLU]
+  let gelu = tr[激活][GeLU]
   let gw = tw(gelu, size: lsz) + 0.5
 
   // items along a lane; headers may be wider than their item, so the gap

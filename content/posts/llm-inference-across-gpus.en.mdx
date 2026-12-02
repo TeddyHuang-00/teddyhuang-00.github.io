@@ -180,13 +180,13 @@ A group of cards that all talk to each other at full speed like this is called a
 
 <Typst filePath="src/assets/images/llm-inference/topology.typ" i18n>
   The top half is one 8-GPU server, and the dashed box is the NVLink domain: every GPU connects
-  through NVSwitch at 900 GB/s; to leave the server, traffic must go through a network card, and 400
-  Gb/s InfiniBand comes to 50 GB/s. The bottom half is the per-GPU bandwidth ladder with bars to
-  scale, where the network bar is barely visible; the four use different conventions, so compare
-  only orders of magnitude.
+  through NVSwitch at 450 GB/s each way; to leave the server, traffic must go through a network
+  card, and 400 Gb/s InfiniBand comes to 50 GB/s. The bottom half is the per-GPU bandwidth ladder,
+  all one-way and with bars to scale: the network bar is barely visible, and PCIe is not much
+  longer.
 </Typst>
 
-The figure labels 900 GB/s for both NVLink directions combined. On a one-way basis this example compares 450 GB/s for NVLink with 50 GB/s for the network port, a factor of nine.
+Mind the conventions: the 900 GB/s usually quoted for H100 NVLink counts both directions, 450 GB/s each way; a 400 Gb/s network port is quoted in bits, and eight bits make a byte, so 50 GB/s each way. The figure draws everything one way: NVLink and the network differ by a factor of about nine.
 
 ### Not free inside the domain either: small messages during generation
 
@@ -234,15 +234,15 @@ Supercomputing ran into the same problem around 2000, and its answer was **RDMA*
 
 An InfiniBand NIC handles work such as packetizing, acknowledging and retransmitting. With **GPUDirect RDMA**, supported systems let the NIC access GPU memory directly, avoiding host-memory staging.
 
-A GPUDirect RDMA path typically places the NIC and GPU under the same PCIe root complex. Paths across CPU interconnects can be slower or unsupported, depending on the platform[^x-net-gpudirect].
+This direct path has a precondition: the NIC and the GPU should hang off the same set of PCIe lanes. If the path has to detour across the link between CPUs, it can be much slower, and on some platforms it does not work at all[^x-net-gpudirect].
 
 Port speeds kept climbing too: today's mainstream NDR runs 400 Gb/s per port, or 50 GB/s; the next generation, XDR, reaches 800 Gb/s[^c-ib]. Yet even 800 Gb/s is only about a ninth of NVLink 5 in each direction, which is what the bottom of that ladder looks like.
 
 ### The third wall: IB is expensive and closed, Ethernet drops packets
 
-InfiniBand is an industry specification with NVIDIA among its major suppliers. **RDMA over Converged Ethernet (RoCE)** provides RDMA over Ethernet.
+IB works well, but it is a separate network of its own: NICs, switches and cables all have to be bought for it, and only a few vendors, NVIDIA chief among them, supply the whole stack. Datacenters are full of Ethernet, so people set out to run RDMA over Ethernet: **RDMA over Converged Ethernet (RoCE)**.
 
-High-performance RoCE deployments often try to limit congestion-related packet loss. Loss can trigger retransmission, with a latency cost that depends on the transport and congestion.
+The difficulty is that Ethernet has always been allowed to drop packets: when a switch buffer fills, the overflow is simply discarded and the sender retransmits. RDMA handles loss badly; every drop means a retransmission and a clear jump in latency, how large depending on the transport and the congestion. So RoCE deployments go to some lengths to keep packets from being dropped.
 
 **Priority flow control (PFC)** lets a receiver signal its upstream peer to pause traffic for a priority whose buffer is near full. This reduces buffer overflow.
 
@@ -271,7 +271,7 @@ In 1953 Charles Clos of Bell Labs designed a multi-stage network for telephone s
 
 The most common form has three tiers: servers connect to leaf switches, leaves to an aggregation tier, and the aggregation tier to the top. Any two servers are at most three tiers up and three tiers down from each other.
 
-Here the **oversubscription ratio** is written as uplink bandwidth to downlink bandwidth. At 1:1 the capacities are equal. At 1:7 seven equal-rate downlinks share one uplink.
+One term first: the **oversubscription ratio** is a switch's total uplink bandwidth against its total downlink bandwidth. At 1:1 up and down are equally wide; at 1:7 seven equal-rate downlinks share one uplink. Fewer uplinks save switch ports and optics, at the price of a crush when everyone sends upward at once.
 
 The 24K-GPU cluster for Llama 3 is a three-tier Clos at 400 Gb/s per GPU; it is 1:1 within a pod (3072 GPUs sharing the same set of aggregation switches) and oversubscribed 1:7 at the tier between pods[^c-llama3]. That ratio is not a compromise; **it follows the shape of the traffic**: TP and PP groups are scheduled inside one pod, so there is little traffic between pods to begin with.
 
@@ -311,7 +311,7 @@ Now each token has to be sent to the cards holding the experts it chose, and sen
 
 All-to-all differs from all-reduce in two fundamental ways.
 
-First, **both move more data as the number of tokens grows**. TP all-reduces use equal-sized intermediate tensors. EP traffic depends on token count, destinations and expert placement.
+First, **it moves the tokens themselves, and routing decides how much goes where**. A TP all-reduce always handles an intermediate result of fixed size; EP sends by routing, so where each token goes and how the experts are placed change both the size and the direction of the traffic.
 
 Second, **its traffic is uneven**. Which token goes to which expert is decided on the spot by the router. When one expert is especially popular at some moment, the card holding it receives several times the average. The ring's nice property that "every link is equally busy" is gone, and **the finish time is set by the busiest link**.
 
@@ -590,9 +590,7 @@ Look back at the ladder: every row does the same thing, **moving the line "beyon
 
 Each step opened up a new set of workable splits and brought a new cost: bubbles, settlements, congestion, tail latency, power, failure domains.
 
-Memory capacity, compute throughput, memory bandwidth and device communication all matter. Once one limit is lifted, another can become visible.
-
-Multi-GPU performance depends on compute, memory and the fabric. TP, PP and EP place different traffic on the network, so the first bottleneck depends on the model and request mix.
+So finding the slowest part means looking at memory capacity, compute throughput, memory bandwidth and communication between cards together: clear one and the next bottleneck shows itself. TP, PP and EP each put different data on the network, and which link fills up first has to be worked out from the model and the shape of the requests.
 
 The next post, [What an LLM Looks Like](../llm-architecture), follows what changes in weights, cache and communication when the model uses sparse attention, looped layers or multimodal inputs.
 
