@@ -1,5 +1,5 @@
 ---
-title: 大模型架构演进：Transformer 怎样记、怎样算、怎样写
+title: 模型之内：架构怎样决定存什么、算什么
 pubDatetime: 2026-12-02T05:00:00-05:00
 tags:
   - LLM
@@ -8,7 +8,7 @@ tags:
   - Systems
 featured: false
 draft: false
-description: 从<Ruby rb="位置||编码" rt="positional| |encoding" />、长上下文和专家<Ruby rb="路由" rt="routing" />，到循环 Transformer、扩散生成和多模态，再看不同芯片如何让这些模型跑起来。
+description: 顺着一份租房合同走过 Transformer 的各个部件：位置编码、归一化、长上下文的几种记法、专家路由、循环层、扩散生成和多模态，看每个设计改变了模型要存下什么、每出一个词元要读什么，最后看它们落到不同芯片上先卡在哪里。
 ---
 
 import { Aside, Ruby, Typst } from "@/components/content/components";
@@ -17,7 +17,7 @@ import { Aside, Ruby, Typst } from "@/components/content/components";
 
 助手得把这两段放在一起读，才能说明哪条适用于你。再追问一句「补充条款在哪一页？」，这回它只需定位原文。
 
-第一篇[《单卡之内》](../llm-inference-within-a-card)讲过，模型读过一段文字，会把以后还用得着的计算结果留下来，像做笔记，也就是<Ruby rb="键值||缓存" rt="key-value| |cache" />。第二篇[《单卡之外》](../llm-inference-beyond-a-card)接着算，当模型和笔记一张卡放不下时，怎么分给几张卡：卡上能装多少由<Ruby rb="显存" rt="device memory" />容量决定，每秒能搬多少看<Ruby rb="显存" rt="device memory" /><Ruby rb="带宽" rt="bandwidth" />。
+第一篇[《单卡之内》](../llm-inference-on-one-gpu)讲过，模型读过一段文字，会把以后还用得着的计算结果留下来，像做笔记，也就是<Ruby rb="键值||缓存" rt="key-value| |cache" />。第二篇[《单卡之外》](../llm-inference-across-gpus)接着算，当模型和笔记一张卡放不下时，怎么分给几张卡：卡上能装多少由<Ruby rb="显存" rt="device memory" />容量决定，每秒能搬多少看<Ruby rb="显存" rt="device memory" /><Ruby rb="带宽" rt="bandwidth" />。
 
 这一篇把模型本身打开来看。**架构上的每个选择，都在决定模型要存下什么，以及每出一个<Ruby rb="词元" rt="token" />要重新读什么。**
 
@@ -482,7 +482,7 @@ DeepSeek-V4.1-Flash 在同一个模型里就用了两条四位路径。它的索
 
 部分架构的讲解参考 Zachary Huang 的视频[^video]。各模型和硬件的发布状态核对至 2026 年 12 月 2 日。
 
-回到那份合同。助手读出两段条款，算出退租费用，再指出原文在哪一页。这份本事，来自前面这些部件的分工。部件的形状、层的数量、缓存留几页，这些数字不是推理时决定的，它们在训练时就定下来了。下一篇[《从补全到代理》](../llm-training-and-agents)从权重怎么来的讲起：预测下一个词元的训练怎样造出一个续写器，又怎样被改成会推理、会调用工具、会在沙箱里干活的代理。
+回到那份合同。助手读出两段条款，算出退租费用，再指出原文在哪一页。这份本事，来自前面这些部件的分工。部件的形状、层的数量、缓存留几页，这些数字不是推理时决定的，它们在训练时就定下来了。下一篇[《从补全到代理》](../llm-training-to-agents)从权重怎么来的讲起：预测下一个词元的训练怎样造出一个续写器，又怎样被改成会推理、会调用工具、会在沙箱里干活的代理。
 
 ## 附录 术语表
 

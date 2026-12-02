@@ -1,5 +1,5 @@
 ---
-title: "How LLM Architectures Evolved: How a Transformer Remembers, Computes and Writes"
+title: "Inside the Model: How Architecture Decides What to Store and What to Compute"
 pubDatetime: 2026-12-02T05:00:00-05:00
 tags:
   - LLM
@@ -8,7 +8,7 @@ tags:
   - Systems
 featured: false
 draft: false
-description: From positional encoding, long context and expert routing to looped Transformers, diffusion and multimodal models, and how different chips run all of them.
+description: "A walk through the parts of a Transformer, following one rental contract: positional encoding, normalization, the ways to remember long context, expert routing, looped layers, diffusion and multimodal models. Each design changes what the model has to keep and what it has to reread for every token, and each lands on different chips with a different first bottleneck."
 ---
 
 import { Aside, Typst } from "@/components/content/components";
@@ -17,7 +17,7 @@ You send a chat assistant a thirty-page rental agreement and ask, “How much do
 
 The assistant must read both to say which applies. Ask “What page is the addendum on?” and it only has to locate the original text.
 
-[Within One GPU](../llm-inference-within-a-card) described how a model keeps the calculations it will need later, like notes: the **KV cache**. [Beyond One GPU](../llm-inference-beyond-a-card) then split the model and those notes across cards when they no longer fit: capacity decides what fits, and bandwidth decides how fast it moves.
+[Within One GPU](../llm-inference-on-one-gpu) described how a model keeps the calculations it will need later, like notes: the **KV cache**. [Beyond One GPU](../llm-inference-across-gpus) then split the model and those notes across cards when they no longer fit: capacity decides what fits, and bandwidth decides how fast it moves.
 
 This post opens up the model itself. **Every architectural choice decides what the model has to store, and what it has to read again for each token.**
 
@@ -510,7 +510,7 @@ For diffusion, add the time to a stable first block. Image tests should fix size
 
 Parts of the architecture discussion follow Zachary Huang’s video[^video]. Release status for each model and accelerator is checked as of December 2, 2026.
 
-Back to the contract. The assistant reads both clauses, computes the fee, and points to the page. That ability comes from the division of labour above. The shape of the parts, the layer count, how many pages the cache keeps: none are decided at inference. Training fixes them. The next post, [From Completion to Agents](../llm-training-and-agents), starts from where the weights come from: how next-token training produces a continuer, and how that becomes an agent that reasons, calls tools and works in a sandbox.
+Back to the contract. The assistant reads both clauses, computes the fee, and points to the page. That ability comes from the division of labour above. The shape of the parts, the layer count, how many pages the cache keeps: none are decided at inference. Training fixes them. The next post, [From Completion to Agents](../llm-training-to-agents), starts from where the weights come from: how next-token training produces a continuer, and how that becomes an agent that reasons, calls tools and works in a sandbox.
 
 ## Glossary
 

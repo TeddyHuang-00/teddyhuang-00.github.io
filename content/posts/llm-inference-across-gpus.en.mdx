@@ -15,7 +15,7 @@ import { Aside, Typst } from "@/components/content/components";
 
 ## Picking up where the last post stopped
 
-Nearly every chapter of the previous post, [Within One GPU](../llm-inference-within-a-card), chased the same question: **how to make one GPU compute the answer faster**. The KV cache, FlashAttention, quantisation, batching, speculative decoding and MoE each got around one slow spot. It ended on one sentence: **the question changes from "how fast can it compute" to "can we afford to move the data"**. Everything that could be squeezed inside one card had been squeezed, and the model still did not fit and still could not be read fast enough. The only way left is to split it across several cards.
+Nearly every chapter of the previous post, [Inside One GPU](../llm-inference-on-one-gpu), chased the same question: **how to make one GPU compute the answer faster**. The KV cache, FlashAttention, quantisation, batching, speculative decoding and MoE each got around one slow spot. It ended on one sentence: **the question changes from "how fast can it compute" to "can we afford to move the data"**. Everything that could be squeezed inside one card had been squeezed, and the model still did not fit and still could not be read fast enough. The only way left is to split it across several cards.
 
 Once it is split, the cards have to exchange data with each other. Exchanging data needs wires, and wires are fast or slow, short or long. This post is about how those wires grew, generation by generation.
 
@@ -582,7 +582,7 @@ Memory capacity, compute throughput, memory bandwidth and device communication a
 
 Multi-GPU performance depends on compute, memory and the fabric. TP, PP and EP place different traffic on the network, so the first bottleneck depends on the model and request mix.
 
-The next article follows what changes in weights, cache and communication when the model uses sparse attention, looped layers or multimodal inputs. [How LLM Architectures Evolved](../llm-inference-model-architecture)
+The next post, [Inside the Model](../llm-architecture), follows what changes in weights, cache and communication when the model uses sparse attention, looped layers or multimodal inputs.
 
 ## Appendix: glossary
 
