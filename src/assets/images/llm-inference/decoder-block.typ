@@ -13,7 +13,7 @@
 
   let labels = (
     (tr[看前文][Look back], tr[注意力：和前面每个词元比相关度][Attention: score every earlier token]),
-    (tr[自己想][Think], tr[前馈网络：查表、加权、求和][MLP: look up, weight, sum]),
+    (tr[自己琢磨][Think], tr[前馈网络：查表、加权、求和][MLP: look up, weight, sum]),
     (tr[挑下一个词元][Pick the next token], tr[32 层都走完之后，只做一次][once, after all 32 layers]),
   )
   // all three boxes share the width of the longest label
