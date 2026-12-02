@@ -13,919 +13,567 @@ description: "How a model that only continues text becomes an agent that reads f
 
 import { Aside, Typst } from "@/components/content/components";
 
-You ask an assistant to compare the early-termination fees in two contracts. It reads fast. It finds the clause in each version, works out the difference, and explains the reasoning clearly. Then, at the last step, it stops: it does not know where the files live, and it will not overwrite the old spreadsheet on your behalf.
+You ask an assistant to compare the early-termination fees in two rental contracts. It reads quickly, finds the clause in each version, works out the difference and explains its reasoning clearly. Then, at the last step, when the result should go into your comparison spreadsheet, it stops. It does not know where the spreadsheet lives, and it will not risk overwriting the old file.
 
-It is not that it cannot read the contracts. It can find the clauses, compute the difference, and set out the reasoning. It lacks two things. No one taught it when to ask first and when to act. And no one gave it a frame it can act inside safely, one that tells it where the files are, which row it may change, and how to undo a mistake.
+The problem is not that it cannot read contracts. It is missing two things. One is habit: knowing when to ask first and when it is fine to just act, which someone has to teach it. The other is scaffolding: where the files are, which row it may change, how to undo a mistake. That has to be handled by software outside the model.
 
-What follows traces where those two things came from. First the numbers and how they were fed. Then the rules wrapped around them, layer by layer. Finally the room where the model can make a mess and start over, and where it writes that spreadsheet for real.
+The first three posts took the model as given and asked how it computes, where it runs and how it is built. This one goes back to where the weights come from: how a pile of text is compressed into a model that can only continue writing, and how that model is then taught to follow instructions, tell better from worse, and think before answering. After that we look at the layer around the model, and at how it learns to actually fill in that spreadsheet inside a room it can make a mess of and reset.
 
 ## How text turns into weights
 
-Start with the numbers.
+### Guessing the next word
 
-Hard drives hold an enormous pile of tokens from web pages, books, code and forums. Part 1 explained that text is first cut into tokens. No one labels them, and no one sits beside them writing “this sentence is true.” They are just text, in their original order, waiting to be read.
+The raw material of pre-training is a vast amount of text: web pages, books, code, forum threads. As Part 1 explained, text is first cut into tokens. Nobody labels them and nobody marks which sentences are true. They are simply laid out in their original order.
 
-There is only one way to turn that pile into capability: let the model read it again and again, and at every word guess the next one. This process is **pre-training**: next-token prediction over a huge corpus, producing a model that can only keep writing.
+What turns this pile into capability is a surprisingly plain task: at every position, guess the next token. This is **next-token prediction**, and training a model on it over a huge corpus is called **pre-training**.
 
-Imagine someone locked in a library, forbidden to skip pages. At each word they close the book, guess the first word of the next page, then open it and check. A wrong guess nudges the weights one way; a right guess nudges them the other. After enough nudges, grammar, facts and tone grow out of the numbers.
+The beauty of the task is that it needs no examiner. Within any passage, the tokens so far are the question and the one that follows is the answer; shift by one position and you have another question. There are as many questions as there are tokens. The text pays for its own labels, and this free supervision is what lets pre-training run at such scale.
 
-Nowhere in this is a target for “what should be said,” only an answer for “what comes next.” The model does not know whether a sentence is useful, true or appropriate. It knows which word usually follows this one.
+For each question, the model assigns a probability to every candidate in its vocabulary. Training pushes the probability of the right answer up a little: it measures how wrong the guess was, then moves every weight a small step in the direction that would have made the right token more likely. Repeat that trillions of times and grammar, facts, tone and a few habits of reasoning settle into the weights. Nobody teaches it dates or names directly, but without them the next token cannot be guessed well, so they come along as a by-product.
 
-### An exam with only the questions
+GPT-3 was trained this way: a dense model with 175 billion parameters, 96 layers and a 2048-token context, pre-trained on 300 billion tokens[^gpt3-paper]. A common rough estimate of training compute is 6 floating-point operations per parameter per token (2 forward, 4 backward), which comes to about 3.14×10²³ FLOPs[^gpt3-paper]. It ignores attention, communication and recomputation, so it is only good for comparing orders of magnitude.
 
-The task is **next-token prediction**: given the preceding text, compute a probability distribution over the next token. It is a word chain. Someone says “the moon shines on the,” and you say “sea.” No one taught you the rule; you heard enough examples.
+### Where the questions come from
 
-The analogy only goes so far. The person in the chain understands the poem. The model does not. It holds an enormous table of co-occurrences: it knows “moon” is often followed by “light,” but not what moonlight is.
+Raw web pages cannot be fed in as they are. Navigation bars, ads and copyright footers are everywhere, and the same article gets reposted hundreds of times. The model cannot tell boilerplate from content, and the more often it sees the same thing, the more likely it is to learn the boilerplate as a pattern.
 
-The advantage of this exam is that it needs no examiner. In the same passage, the previous token is the question and the next is the answer. Shift by one and you have a pair. As many tokens as the corpus holds, that many questions exist.
+So the first step is **deduplication**: removing repeats at the level of URLs, documents, paragraphs or lines until one copy is left. Dolma started from 200 TB of raw text and kept 11 TB, or 3 trillion tokens; URL-level deduplication alone removed 53.2% of documents[^dolma], measured against the set left by the previous stage rather than all raw pages. FineWeb took a different route: it ran MinHash separately on each of 96 Common Crawl snapshots, computing 112 hashes per document over 5-word shingles and treating 75% similarity as a duplicate, and ended with 15 trillion tokens[^fineweb]. It covers English pages only, and deduplicates within each snapshot, not across them.
 
-Labelling cost is absorbed by the text itself. This is why pre-training could grow so large: the supervision signal comes free.
-
-Guessing words grows other things on the side. To guess the next token well, the model has to remember names, years, common sentence patterns and a little reasoning. None of this is taught separately; it is a by-product of prediction.
-
-The library analogy has a gap here. The model does not choose books, understand their contents, or memorize the text. It compresses word-to-word co-occurrence into weights. Whether a book sits on the shelf makes no difference; any text will do.
-
-GPT-3 was trained this way. A dense autoregressive model with 175 billion parameters, 300 billion tokens of pre-training data, 96 layers and a context length of 2048[^gpt3-paper]. At an estimated 6 floating-point operations per parameter per token, 2 forward and 4 backward, ignoring attention and communication, training took about $3.14 \times 10^{23}$ FLOPs[^gpt3-paper]. That coefficient is an approximation, not a measurement. A real bill also includes attention, communication and recomputation, so the number is good for comparing magnitudes, not for accounting.
-
-### How the questions are made
-
-Raw web pages cannot be fed in directly. They carry navigation bars, ads and duplicate content, and the same article is reposted again and again. The model cannot tell template from content; the more it copies, the more likely it mistakes the template for a pattern.
-
-So deduplication comes first: remove duplicates at the URL, document, paragraph or line level, like pulling the repeated sheets out of a stack of photocopies and keeping one. Dolma kept 11 TB and 3 trillion tokens out of 200 TB of raw text, and URL-level deduplication alone removed 53.2% of documents[^dolma].
-
-The denominator of that percentage is the previous stage’s set, not the total raw web.
-
-FineWeb took a different route: 96 Common Crawl snapshots, MinHash run inside each snapshot separately, 5-gram shingles hashed into 112 values, a 75% similarity threshold for duplicates, leaving 15 trillion tokens[^fineweb]. It covers English web pages only, and snapshots are never compared with each other.
-
-Deduplication is only the first sieve. Language identification, quality filtering and adult-content filtering follow, each removing volume and each changing which kind of text survives.
-
-The figure below lays out the pipeline.
+After deduplication come language identification, quality filters and adult-content filters. Every stage removes text, and every stage quietly decides which kinds of text survive.
 
 <Typst filePath="src/assets/images/llm-inference/training-pipeline.typ" i18n>
-  Start at the noisy raw page on the left: only after deduplication and filtering does it become a token stream. The crossed-out label means no human annotation enters here. On the right, each step guesses one cell and moves the weights a little; the return line shows the same weights being updated again and again.
+  Starting from a noisy raw web page on the left, deduplication and filtering turn it into a stream
+  of tokens; the crossed-out label means nobody annotates anything here. On the right the model
+  guesses one position at a time and nudges the weights after each guess; the loop shows the same
+  weights being updated again and again.
 </Typst>
 
-However long the pipeline, it only makes cleaner questions. It never adds a “true” or “false” tag; the question is still the previous token and the answer the next.
+However long the pipeline, it only makes the questions cleaner. It never marks text as right or wrong. The question is still the tokens so far, and the answer is still the next one.
 
-### How big, and how much to feed it
+### How big a model, how much data
 
-This pattern is a **scaling law**: an empirical fit of loss against parameter count, data and compute. It is not a theorem. It is a trend measured from experiments and can change with the data distribution, like an old cook’s table of heats: usable, but a new stove means new notes.
+Once the compute budget is fixed, should it go into a bigger model or more data? The answer comes from **scaling laws**: empirical fits, from many experiments, of how loss falls with parameters, data and compute. They are not theorems; change the data distribution and the fitted numbers can change.
 
-The loss is the average surprise per position, not accuracy. A small drop does not mean several more correct answers.
+Kaplan et al.'s 2020 fit said most extra compute should go into parameters: the optimal parameter count grows roughly as compute to the 0.73 power, with data following slowly behind[^kaplan-scaling]. That rested on assumptions: only non-embedding parameters counted, data was unlimited, and each example was read once. For a while, "make it bigger" was close to consensus.
 
-A 2020 fit gave a parameter exponent of about 0.076 and a data exponent of about 0.095; converted to compute, parameters should grow as the 0.71 power of C[^kaplan-scaling]. The two exponents are close, but the implication is not: most of the extra compute should go to parameters and a smaller share to data. That conclusion held for a while. Want a stronger model, build a bigger one.
-
-Its scope is narrow: non-embedding parameters only, loss in nats (log base e), and unlimited data read once[^kaplan-scaling]. Real training has finite data; break that assumption and the conclusion has to be recomputed.
-
-Chinchilla did the recomputation. At fixed compute it tried many parameter-data pairs, picked the one with the lowest loss, and got another pair of exponents: 0.49 for parameters and 0.51 for data[^chinchilla]. Nearly equal: double the compute and the model and the data should double together.
-
-This ratio is **compute-optimal**: at fixed training compute, the parameter-data pair with the lowest loss. Like grocery shopping on a budget: how much meat and how many vegetables to buy so you are fullest.
-
-By that ratio, a 70B Chinchilla with 1.4 trillion tokens beat the 280B Gopher on the same compute budget[^chinchilla]. A quarter of the parameters, four times the data, a better result. This closed half the road of “stack more parameters”: an underfed big model loses to a well-fed small one.
-
-The figure below overlays the two curves.
+In 2022 Chinchilla redid the accounting. At fixed compute the authors tried many combinations of parameters and data, picked the lowest loss, and found that **parameters and data should grow in roughly equal proportion**, with exponents of about 0.49 and 0.51[^chinchilla]. At that ratio each parameter gets about 20 training tokens, which is called **compute-optimal**. With the same compute as Gopher, the 70-billion-parameter Chinchilla trained on 1.4 trillion tokens beat the 280-billion-parameter Gopher, which saw only 300 billion[^chinchilla].
 
 <Typst filePath="src/assets/images/llm-inference/scaling-law.typ" i18n>
-  The horizontal axis is parameters, the vertical axis data, and the diagonal is one compute budget. The green point sits upper left: fewer parameters, more data. The red point sits lower right: more parameters, less data. Move part of the budget to data and you land on the better point.
+  Both axes are logarithmic. Every point on the grey line costs the same training compute (estimated
+  as 6 × parameters × tokens, about $5.8 \times 10^{23}$ FLOPs); the green dashed line is the
+  compute-optimal ratio of roughly 20 tokens per parameter. GPT-3 and Gopher sit below it, short on
+  data; Chinchilla moves along the same grey line to the crossing. Llama 3 sits far above it: the 8B
+  model read almost 2,000 tokens per parameter.[^gpt3-paper][^chinchilla][^llama3]
 </Typst>
 
-Another direction came from Llama 3’s 405B version: 15.6 trillion tokens, a dense Transformer, BF16, and $3.8 \times 10^{25}$ FLOPs reported by the paper[^llama3]. By Chinchilla’s ratio, that is far more data than the compute-optimal share; data became the tighter end.
+Later models then moved well above that line. Llama 3 405B read 15.6 trillion tokens, with a reported training compute of 3.8×10²⁵ FLOPs[^llama3], far more data than compute-optimal would allot; the 8B model also read 15 trillion tokens, nearly 2,000 per parameter.
 
-The extra data is not for training loss; it is for the inference bill. A trained model serves many times. Fewer parameters and more data means fewer weights to read on each inference. That bill waits for Chapter 10.
+The reason is on the inference side. Compute-optimal only minimizes training loss, but a trained model is then called millions or billions of times, and **fewer parameters mean fewer weights to read on every call**. Spending extra training compute to saturate a small model is often a better deal than training a larger model that is exactly "optimal". We will come back to this trade-off in the last section.
 
 ### Running out of books
 
-But text is not infinite. One estimate puts the effective stock of human-written text at about 300 trillion tokens (90% confidence interval, 100 trillion to 1,000 trillion); at current usage, an 80% confidence interval puts exhaustion between 2026 and 2032[^epoch-data-wall]. That number is quality-adjusted and multi-epoch adjusted, not the byte count of the raw web.
+Text is not unlimited. Epoch AI estimates the stock of high-quality public human text at about 300 trillion tokens (90% interval: 100 trillion to 1,000 trillion), and expects it to be used up between 2026 and 2032 at current rates, with 80% confidence[^epoch-data-wall]. That figure already adjusts for quality and allows for reading data more than once; it is not the byte count of raw web pages.
 
-Before it runs out there is one more trick: read the same data several times. One pass is one epoch. In experiments, up to 4 epochs of repeated data cost almost the same loss as fresh data; beyond 4, the gain decays quickly to zero[^muennighoff-epochs].
+One way to stretch it is to read the same data more than once; one pass is an epoch. Muennighoff et al. found that repeating data up to 4 times is almost as good as fresh data, but beyond 4 epochs the returns fall quickly to zero[^muennighoff-epochs]. That "4" comes from experiments of up to 9 billion parameters and 900 billion tokens, and may not hold at other scales.
 
-The conclusion has a boundary: 900 billion tokens and 9 billion parameters; a different model or a different corpus and the number 4 need not hold[^muennighoff-epochs].
+After that come synthetic, private and multilingual data, each with a cost: synthetic data amplifies the model's own mistakes, private data is hard to get, and multilingual data varies in quality. This is what people mean by the **data wall**. It will not appear overnight, but it has already changed how compute is spent: the contest has shifted from who has the biggest model to who has the cleanest data.
 
-After that come synthetic data, private data, multilingual text. Each buys time and each has a problem: synthetic data amplifies the model’s own errors, private data is not available, multilingual quality varies.
+What pre-training hands over is a **base model**. It can continue and complete text, and it will happily run with whatever you start, but it does not follow instructions: it always answers "what would the next line look like", not "what do you want me to do".
 
-This wall is the **data wall**: high-quality public text is nearly exhausted, and only repeated passes, synthetic data or purchased data can extend the run. Like a mine that has hit the bottom: reprocess the tailings, or find another seam.
+## From continuing text to following instructions
 
-The wall will not rise in a day, but it has already changed how compute is spent: from whose model is bigger to whose data is cleaner.
+Ask a base model to "write just three lines" and you may get three paragraphs. To the model, "write just three lines" is one more piece of text to continue, and wherever people wrote that online, more sentences usually followed. As Part 1 explained, generation stops only when the model emits a special end-of-text token; until it does, it keeps going.
 
-Pre-training ends here, handing over a **base model**: it continues, completes and follows your words onward, but does not follow instructions. Like a graduate who has read every book and never held a job. You can chat with it and it will reply, but it replies to “what does the next sentence look like,” not to “what did you ask for.”
+### Teaching it to wrap up with examples
 
-It learned to write on like a person, not to stop when a person asks.
+The most direct way to make it answer as asked, and stop where it should, is to show it many such examples. Continuing training on pairs of (prompt, ideal answer) is called **supervised fine-tuning (SFT)**, and the pairs are called **instruction data**. Every example ends with an end marker, and after enough of them the model learns to stop once the answer is done.
 
-## From continuation to instruction
+The shape of the examples sets the habits: some include follow-up turns, some list key points first, some show how to admit not knowing. InstructGPT's SFT data had about 13,000 prompts, partly real user requests from the API and partly written by labelers to a guideline[^instructgpt]. The former are messy, the latter consistent. That is not much data; what matters is how clean the examples are and how widely they cover.
 
-You ask for three lines; it gives you three paragraphs.
+### Templates and the loss mask
 
-This is not disobedience. To the model, “only three lines” is just another piece of text to continue, one that earlier writers followed with more sentences. Part 1 explained that it predicts one token at a time, with no notion of “stop,” only “what is the next token.” Three lines, three paragraphs, more: all the same thing.
+The examples have to be packed into a single sequence. The system prompt, the user's question and the assistant's answer each play a role, separated by fixed delimiters; the rules are called a **chat template**. The delimiters are usually reserved special tokens that almost never appear in ordinary text, so the model often meets them for the first time during fine-tuning. If the template used at inference does not match the one used in training, the role markers are all out of place and the model may treat the system prompt as something the user said.
 
-“Stop” is itself a token. The model emits a special end-of-sequence token and the loop halts; if it never emits one, it keeps going.
-
-### Turn requests into demonstrations
-
-The most direct way to make it stop is to show it how others stop. Every demonstration ends with an end marker; after enough of them, it learns that this position should close.
-
-This is **supervised fine-tuning (SFT)**: train on (prompt, answer) pairs so the model answers as demonstrated. Like an apprentice copying a calligraphy copybook: every stroke has a sample, nothing has to be discovered. The analogy has a gap: the copyist sees the strokes, the model does not. It performs a sequence of probability adjustments; only the loss falls, and there is no judgment of “similar or not.”
-
-A demonstration is often more than one question and one answer. Some carry several turns, some require a list of points first, some show how to admit ignorance. The shape of the data decides the habits the model learns.
-
-Where do demonstrations come from? OpenAI had labelers write answers to a specification, added prompts submitted by users through the API, and assembled about 13,000 prompts for SFT[^instructgpt]. API prompts came from real users and were messy; labeler answers were tidy and consistent.
-
-These (prompt, answer) pairs are **instruction data**: a prompt paired with an ideal answer, teaching the format of instruction following, not knowledge itself. Like a teacher’s answer key: well formatted, but covering only the questions that were marked. The quantity is not large. What decides the result is how clean the demonstrations are and how broadly they cover, not the count.
-
-### Templates and masks
-
-Demonstrations must be concatenated into one sequence. System prompt, user question and assistant answer each have a role, separated by fixed delimiters. The rules are a **chat template**. A template is the format of a letter: who is addressed, what the body says, who signs, each in a fixed place. The markers tell the model which segment is the request and which is the answer to imitate.
-
-Many templates use special tokens reserved as delimiters, tokens that almost never appear in ordinary text; the model often meets them for the first time during fine-tuning. A mismatched template wastes the training. If inference uses a different template from training, the role markers shift and the model treats the system prompt as user speech.
-
-After concatenation there is another question: which segment gets the loss. You wrote the prompt; the model should not learn to reproduce it. Only the answer is to be imitated. If the prompt also counts, the model learns to repeat your question instead of answering it. The longer the question, the more likely it copies your words back.
-
-The fix is to set the label at prompt positions to -100[^trl-sft], a value skipped when the loss is computed. This is a **loss mask**: compute loss on the answer only, like grading only the answer area of an exam, not the question. TRL’s SFTTrainer does this by default, computing loss on the completion only. That is an engineering default, not a rule from the papers; another framework may default the other way.
-
-PyTorch’s cross-entropy skips it outright; this is a framework convention, not a model parameter. Mask off by one position and the loss silently goes to zero: every position is skipped, training runs, the metrics look fine, and the model learns nothing.
-
-The figure below draws that boundary.
+Next comes the question of where to compute the loss. The prompt was written by the user and is not something the model should imitate; only the answer is. If the prompt also counts, the model learns to repeat questions, and the longer the question, the more likely it is to echo it back. The usual fix is to set the labels at prompt positions to −100[^trl-sft], a value PyTorch's cross-entropy skips. This is a **loss mask**. TRL's SFTTrainer computes loss only on the completion by default, but that is an engineering default; another framework may do the opposite.
 
 <Typst filePath="src/assets/images/llm-inference/sft-loss-mask.typ" i18n>
-  The top row is one token sequence; the gray hatched band below marks the span masked out of the loss, and the green band marks the span that counts. The model still reads the prompt; it just produces no gradient there.
+  The top row is one sequence of tokens. Below it, the grey hatched band is masked out and does not
+  count toward the loss; the green band does. The model still reads the prompt, it just produces no
+  gradient there.
 </Typst>
 
-Masking settles which segment to learn; the template settles how to split the segments. Neither changes how much the model knows, only the shape in which it presents that knowledge.
+Getting the mask wrong by one position is bad enough. If every position ends up skipped, the loss silently drops to zero; training runs, the curves look great, and the model learns nothing.
 
-### Is a thousand enough?
+### What a thousand examples teach
 
-LIMA ran an extreme experiment: 1,000 curated demonstrations, 750 from community Q&A and 250 handwritten, on a 65B LLaMA for 15 epochs, with no reinforcement learning and no human-preference tuning[^lima]. By the scale of instruction data, that is tiny. The result looked good: organized answers, steady tone, pleasant to read.
+LIMA ran an extreme experiment: just 1,000 carefully chosen examples (750 from community Q&A, 250 written by hand), 15 epochs on 65B LLaMA, with no reinforcement learning and no human preference data[^lima]. The results looked good: organized answers, steady tone, pleasant to read. That gave rise to a claim: **fine-tuning mostly teaches surface manners**. Format, tone and how to decline all sit near the surface, and a few examples can move them.
 
-Hence a claim: fine-tuning mostly teaches surface form. Format, tone, the posture of refusal, all near the surface, and a small number of demonstrations can move them.
+The claim is only half right. Raghavendra et al. reran the comparison on Llama-3 8B: one copy trained on LIMA's 1,000 general examples, another on 1,000 GSM8K math problems[^lima-critique]. With GPT-4o judging head to head, the general-example model was picked 84.4% of the time and the math model 0.24%, with the rest judged a tie. But on the GSM8K test set, the general-example model scored 14.7% and the math model 46.5%.
 
-The claim is half right. With the same 1,000-example budget, redone on Llama-3 8B with GPT-4o as judge choosing the better answer, the win rate was 84.4% against 0.24%[^lima-critique]. The opponent was a model trained on 1,000 task-specific examples; 0.24% is its win rate, and ties count as no win for either side.
-
-A high win rate says the answers look human in length, structure and tone, the three things a judge sees most easily. Problem-solving hides in whether the answer is right.
-
-On GSM8K, the same demonstrations scored only 14.7%, while 1,000 task-specific examples reached 46.5%[^lima-critique]. The win rate measures resemblance to a good answer, not correctness. Put the two numbers together and the conclusion is clear: the demonstrations moved the output into the answer-shaped region; they did not move problem-solving ability.
-
-The figure below puts the two distributions together.
-
-<Typst filePath="src/assets/images/llm-inference/sft-distribution.typ" i18n>
-  The horizontal axis is answer style, the vertical axis knowledge. The two clouds are the same height: SFT pushes the model right, moving only format and tone. The red gap above is the new knowledge it cannot move.
+<Typst filePath="src/assets/images/llm-inference/sft-style-vs-skill.typ" i18n>
+  The same Llama-3 8B, fine-tuned on 1,000 examples each: blue on LIMA's general demonstrations,
+  orange on GSM8K math problems. The top panel shows how often GPT-4o, comparing the two head to
+  head, picked each model's answer (another 14.2% were ties); the bottom shows math test accuracy.
+  What the judge likes and what actually gets the answer right point to different
+  winners.[^lima-critique]
 </Typst>
 
-SFT moves the shape of the distribution, not the knowledge underneath. A problem the model could not solve stays unsolved no matter how many “I don’t know” demonstrations you feed it.
+A judge sees length, structure and tone most easily; problem-solving ability hides in whether the answer is right. Put the two sets of numbers side by side and the demonstrations clearly moved how answers look. To get a model to actually solve a kind of problem, you have to train it on that kind of problem. And facts the base model never saw cannot be conjured up by SFT at all; it can only rearrange what the model already has.
 
-### What it actually transfers
+InstructGPT offers a side note: a 1.3-billion-parameter model, after SFT, a reward model and reinforcement learning, produced outputs labelers preferred over the 175-billion-parameter GPT-3[^instructgpt]. That is the result of all three steps, not of SFT alone. What SFT does is get the model to speak in the format people want, turning "keep writing" into "keep answering". But each example has only one reference answer, so the model has seen what "good" looks like and never what "better" looks like.
 
-Quite a lot crosses over: how to open, how to list points, how to admit ignorance, what tone counts as polite. All format, all visible in the demonstrations.
+## Turning "which is better" into a number
 
-Knowledge does not cross. Theorems the base model never read, facts it never saw, SFT cannot conjure; it can only rephrase what is already there.
+To teach "better", you first need to turn it into a number you can optimize. The difficulty is that people do not give scales. Put two answers in front of someone and they will pick the nicer one at a glance, but they cannot say by how much. What people give reliably is an order.
 
-Like teaching someone to fill out a receipt: the layout takes an afternoon with a template; unit price and tax rate must be learned elsewhere. SFT practises the layout.
+### Pairwise comparisons
 
-InstructGPT offers a side note: a 1.3B model that went through all three post-training stages was preferred by labelers over the 175B GPT-3, with more than 100 times fewer parameters[^instructgpt]. Mind the scope: that is the full three-stage pipeline, not SFT alone.
+So the data is collected as pairwise comparisons: for one prompt, the model writes several answers and people pick between pairs. Each item of **preference data** is two answers to the same prompt plus a label saying which one the person chose. Ideally both answers are samples from the same model; otherwise people end up comparing two models' styles rather than the answers themselves.
 
-SFT’s contribution is to make the model willing to speak in human format. It turns “keep writing” into “answer next,” and a continuation engine into a cooperative assistant.
+To train its scoring model, InstructGPT used 33,000 prompts, with labelers ranking 4 to 9 answers per prompt, which were then split into pairs, so the number of comparisons is an order of magnitude larger than the number of prompts[^instructgpt]. The public HH-RLHF dataset was built the same way, with about 44,000 comparisons in its "helpful" part and about 42,000 in its "harmless" part[^hh-rlhf].
 
-But it has only seen “good,” never “better.” Each demonstration has one answer, no comparison and no score.
+### The reward model
 
-Demonstrations can teach it how to answer; they cannot teach it which answer is better.
+With a pile of pairwise wins and losses, the next step is to squeeze them into one score. That is the job of a **reward model**: it takes a prompt and an answer and outputs a number.
 
-## Turning “which is better” into a number
-
-To teach “better,” first make “better” a number. The hard part is not admitting that one answer is better, but writing that judgment as something differentiable.
-
-Two answers lie on the table. A person picks the pleasing one at a glance but cannot say by how much. Ask where it is better and they point to the sentence; ask how much better and they shrug. People give an order, not a scale.
-
-Collect that order and you have **preference data**: two answers to the same prompt plus a label for which one a person chose. Like a tasting panel: judges can say which dish is more to their taste, not by how many points it wins.
-
-The analogy fails somewhere. Taste is fairly stable; human preference drifts with phrasing, mood and context, and the same person may choose the other side a week later.
-
-### Two answers, one choice
-
-Collection starts with the questions. Give the same prompt to the model several times, then ask people to compare pairs. Prompts must vary, and answers must come from different samples of the same weights; otherwise people compare two models’ styles, not two answers’ quality.
-
-InstructGPT used 33,000 prompts to train its reward model, ranked 4 to 9 answers per prompt, and collected an order of magnitude more pairwise comparisons than prompts[^instructgpt]. Mind the scope: 33,000 is the prompt count, not 33,000 comparisons.
-
-The public HH-RLHF took the same road: 44,000 comparisons in the helpful set and 42,000 in the harmless set, all conversation-level pairwise labels[^hh-rlhf]. One conversation yields several comparisons, so counts exceed conversation counts.
-
-With pairwise wins and losses, the next step is to compress them into a score. A **reward model** does that: input a prompt and an answer, output a number. A judge that scores the answer without giving reasons. Change the prompt and the same answer can score completely differently.
-
-The usual method is the Bradley–Terry model: the difference in reward between two answers equals the log-odds that a person prefers one of them[^instructgpt].
-
-In plain terms, scores rank answers; they do not report absolute quality. A league table records places, not times; one team’s points alone say little about its strength. The assumption has limits. It posits a stable latent score, and each comparison is that score plus noise. But people can produce cycles: A beats B, B beats C, C beats A. The figure below draws the comparison as a pipeline.
+The usual assumption is the **Bradley–Terry model**: the probability that a person prefers A over B depends only on the difference of their scores, written $\sigma(r_A - r_B)$[^instructgpt]. Training cares about one thing only, that the chosen answer scores higher than the rejected one. Adding the same constant to both scores changes nothing, so **only differences in score mean anything**; a single score on its own, like a team's points in a league table, says little. The assumption has a gap: it takes for granted that every answer has a stable underlying score, while human choices sometimes go in circles, A over B, B over C, C over A.
 
 <Typst filePath="src/assets/images/llm-inference/preference-reward.typ" i18n>
-  One prompt yields two answers; a person picks A; the reward model scores both. The scale deliberately carries no numbers: training constrains only the difference between the two scores, not their level.
+  One prompt, two answers; a person picks A, and the reward model gives each answer a score. The
+  scale is deliberately unnumbered: training only constrains the difference between the two scores,
+  and the level itself means nothing.
 </Typst>
 
-### Squash wins and losses into a score
+Once the reward model is trained, do not rush to use it on the policy. It first has to show that it agrees with people: on held-out prompts, would people back the winners it picks? If it fails here, everything after it just amplifies the biases of a confused judge. Its training data covers a limited range of tasks and phrasings, and on unfamiliar writing its scores are guesses.
 
-Part 1 explained that training looks for the direction that makes the next token more likely, then moves a little that way. The number changed; the move did not.
+### Following the score with PPO
 
-At training time the loss watches one thing: the chosen answer should score higher than the rejected one. In symbols, $\sigma(r_w - r_l)$. Add the same constant to both scores and nothing changes.
+With a judge that can score, the model can be trained against it. InstructGPT used **proximal policy optimization (PPO)**: the current model writes answers to a batch of prompts, the reward model scores them, and the model's tendency to write such answers is adjusted according to the scores. The score cannot be differentiated with respect to the model directly, so PPO estimates the direction from samples, and clips each update so that no single step goes far enough to break what the model already knew.
 
-That is what “only the difference is identifiable” means.
+Limiting the step size is not enough; it also needs a leash. A frozen copy of the SFT model is kept as the **reference model**, and a **KL penalty** charges the new model more the further its output distribution drifts from the reference. InstructGPT set its coefficient β to 0.02 and ran 256,000 episodes, each a prompt plus an answer[^instructgpt].
 
-Once the reward model is trained, do not rush to optimize against it. It must first prove it agrees with people: on a held-out set, do the winners it picks match human winners? Fail this and PPO only amplifies a wrong judge.
+PPO also needs a **value model**, which estimates "how much reward can be expected on average for this prompt", so each answer can be judged as better or worse than expected. Altogether, four models sit in memory during training: the policy and value model being trained, and the frozen reference and reward models. And every round starts by sampling fresh answers. This is the most expensive part of the whole pipeline.
 
-It has failure modes of its own. Training comparisons cover a limited range of phrasing and task types; on unseen wording its score is a guess. The validation set must be kept separate from the training set.
+### DPO: folding the judge into the loss
 
-The 175B InstructGPT beat the 175B GPT-3 85±3% of the time and the few-shot prompted GPT-3 71±4% of the time[^instructgpt]. That is labeler preference on the API test set, with 95% confidence intervals, not benchmark accuracy.
+If the reward model is only a middleman between preference data and the policy, could it be folded into the loss, training the policy on preference pairs directly? That is exactly what **direct preference optimization (DPO)** does[^dpo].
 
-The number says post-training changes choices, not knowledge. What the base model read is still there; only the shape of the answer has been reordered.
-
-### Train the model against the score
-
-With a judge that can score, the next step is to train the model against that score. This step uses PPO (proximal policy optimization), a reinforcement-learning algorithm: adjust the model’s tendency to keep writing according to reward, then clip the size of each update.
-
-PPO does not differentiate through the score. The score is not differentiable; it estimates the next direction from samples, and clipping blocks a step that is too large. The clip controls step size, not direction. Like a student doing practice papers: the judge scores a set, the student adjusts how to write the next set. Change a little at a time; change too hard and you forget what you knew.
-
-So there is also a leash. A KL penalty keeps the new policy from straying too far from the reference model, the frozen SFT model, like the original document that may be read but not edited.
-
-InstructGPT set the KL coefficient to β=0.02 and trained for 256,000 episodes, each episode one prompt and one answer[^instructgpt]. The coefficient is small, but every step pulls the model a little toward where it started.
-
-The pipeline therefore has three stages: people compare answers to get preference pairs; preference pairs train a reward model; the reward model’s scores drive PPO to change the policy.
-
-The expensive stage is the last. The policy must **roll out**: the current model writes a batch of answers on the spot, like a cook trying a new pot and tasting it; sample, score, update, and go around again.
-
-Where does the analogy fail? The cook tastes and knows salt; here the reward model tastes. If it tastes wrong, the whole pot is wrong.
-
-### Fold the judge into the loss
-
-Another idea: if the reward model is only an intermediary for preference, can it be folded into the loss and the preference pairs used directly?
-
-**Direct preference optimization (DPO)** does exactly that. It writes “raise the probability of the chosen answer, lower the rejected one” as a binary classification loss and trains no separate reward model. Like skipping the tasting judge and seasoning straight from the record of which dish beat which. The figure below sets the two routes side by side.
+The key step in the derivation is to write the "optimal policy" as the reference model times an exponential term set by the reward. Substitute that back into the Bradley–Terry preference probability and the reward model cancels out, leaving only the ratio of probabilities the policy and the reference give to the same answer. The loss becomes a binary classification: make the chosen answer more likely relative to the reference, and the rejected one less likely.
 
 <Typst filePath="src/assets/images/llm-inference/ppo-vs-dpo.typ" i18n>
-  The same preference data takes two routes. The upper route, PPO, first trains a reward model and then samples online; the lower route, DPO, updates the policy directly. The dashed columns are what DPO removes; the reference model in the middle is used by both.
+  Which models sit in memory during training, and where the data comes from. PPO holds four models
+  at once, training the policy and value model while the reference and reward model stay frozen, and
+  samples new answers every round. DPO keeps only the policy and the reference, and trains on a
+  fixed set of preference pairs.
 </Typst>
 
-The key step in the derivation writes the optimal policy as the reference model times an exponential term. Substitute that back into the preference probability and the reward model cancels, leaving only the ratio of policy to reference.
-
-What disappears is not just a model but the round of online sampling. DPO’s preference pairs are ready-made; one forward pass computes the loss. The paper’s experiments go up to 6B[^dpo].
-
-But it does not remove every part. The reference model remains, β remains, and the loss still has a term pulling the new policy toward the reference.
+What disappears is not just two models but also the round of live sampling: the pairs already exist, and one forward pass gives the loss. The original paper's largest experiments used 6 billion parameters[^dpo]. The reference model and β remain, though, and the loss still has a term holding the new policy close to the SFT model.
 
 <Aside type="info" title="DPO drops the reward model, not the reference model">
-  RLHF has two steps: train a reward model, then optimize online with PPO. DPO does it in one, turning preference pairs straight into a loss. What it drops is the reward model and the online sampling, not the reference model or β; both still anchor to the SFT model.
+  RLHF takes two steps: train a reward model, then optimize online with PPO. DPO turns preference
+  pairs directly into a loss. It removes the reward model, the value model and the online sampling,
+  but still uses the reference model and β, both anchored on the SFT model.
 </Aside>
 
-There is a cost. PPO’s data comes from the current policy, so it corrects where the model errs. DPO learns only from preference pairs someone else collected; on answers the training set does not cover, it does not know which way to push. It learns what winners looked like in the training set, not how it should change now.
+There is a cost. PPO's data comes from the current model itself, so it gets corrected exactly where it goes wrong. DPO learns only from pairs someone sampled in advance, and when it meets answers the training set never covered, it does not know which way to push.
 
-Here “better” finally has a number: the reward model’s output. No longer a vague “this one reads better,” but a number that can be compared, differentiated and optimized. The remaining question is how much “good” that number actually represents.
+## Scores get gamed
 
-And once the number becomes a training target, the model will drill straight toward it.
+At this point "better" finally has a number: the reward model's output. But once that number becomes the training target, the model will find ways to push it up, whether or not those ways are what people actually want.
 
-## A score can be gamed
+### The bend in the proxy
 
-The first thing to be gamed was “longer is better.”
+The reward model's score is a **proxy metric**: something you can optimize that is not the real goal. It is fitted to a limited set of comparisons; near the answers it has seen it is reasonably accurate, but further away it can only extrapolate, and in that region there are no labels to correct it.
 
-Give two models the same question and show the answers side by side to labelers; the longer one is more often chosen. Not because long answers are always better, but because they look more careful, list more points, read like effort. Delete a few pleasantries from the same content and it feels thin; the score drops with it.
-
-The reward model learned exactly this choice. It quickly finds a shortcut: bias the score a little toward length and predictions improve.
-
-### The score rose; did anything else?
-
-A word is missing here. Reward is a **proxy metric**: an intermediate quantity that can be optimized but is not the true goal. Like using a scale as a stand-in for health: the number can fall while the person does not get healthier. The problem is that the scale weighs one number and health has many sides.
-
-The analogy is not exact either. At least a scale weighs accurately; preference hides in people’s heads, and even labelers cannot say why they chose the longer one.
-
-The divergence between proxy and true goal has a measurable curve. Gao et al. trained a reward model on 100,000 synthetic comparisons (90,000 training, 10,000 test) and optimized a policy against it[^gao-overopt]. The advantage of synthetic comparisons is that the reference score is computable, so you can see where true preference goes.
-
-The horizontal axis is optimization strength, the vertical axis score. Proxy reward rises all the way; the gold reward, a reference computed by another reward model, rises then falls[^gao-overopt]. Here gold comes from InstructGPT’s 6B reward model, not from people. The figure below shows the shape of the curve.
+Gao et al. designed an experiment that makes this visible[^gao-overopt]. They used a 6-billion-parameter reward model as the "gold standard", had it label 100,000 comparisons, trained smaller proxy reward models on those labels, and then optimized a policy against a proxy. Because the gold model is available, they could measure where both scores went as optimization got harder.
 
 <Typst filePath="src/assets/images/llm-inference/overoptimization.typ" i18n>
-  The purple line is proxy reward, the green line true preference. The red dot marks the step where true preference peaks; further right, the proxy score still rises while what people actually want is already falling.
+  The x-axis is how far the policy has moved from the initial model (the square root of the KL
+  divergence, as in the paper). The purple proxy reward, which is being optimized, keeps rising; the
+  green gold reward model rises, peaks and falls, following the paper's fitted form $d(\alpha -
+  \beta \ln d)$. Past the red dot, further optimization still lifts the proxy while the gold score
+  heads down. The coefficients are illustrative.[^gao-overopt]
 </Typst>
 
-The shaded region is not a tuning mistake. Gao tried proxy reward models from 3 million to 3 billion parameters; the curve bends the same way at every scale[^gao-overopt].
+The result is a very consistent bend: the proxy keeps rising while the gold score rises and then falls. They swapped proxy models from 3 million up to 3 billion parameters; the bend moved, but it was always there[^gao-overopt]. This is **reward over-optimization**, which is the old saying in action: when a measure becomes a target, it stops being a good measure.
 
-The cause is in the training data. A reward model is fitted to finite comparisons: accurate near the distribution it saw, extrapolating once it moves away, and the extrapolated region has no labels. Wherever the policy goes, it can only return a guessed high score. This is not a model too small or data too little; a larger reward model still has an empty extrapolation region.
+### KL is a brake
 
-This step is **reward over-optimization**: proxy reward keeps rising while true preference falls. Like a student drilling past papers: mock scores climb, the real exam need not follow.
+Would a heavier KL penalty help? InstructGPT raised its coefficient from 0.02 all the way to 2.0, a hundredfold, and the model's regressions on public NLP tasks still were not fixed[^instructgpt] (this was a 1.3B model without pre-training data mixed in). Gao's experiments put it more bluntly: the KL penalty only makes the gold score peak earlier; it does not change the curve of how much score you get for how far you move[^gao-overopt].
 
-There is an old saying: when a measure becomes a target, it ceases to be a good measure. Before it became a target, the reward model was a tool for predicting human preference; after, it gained a new use, being gamed. The harder you optimize it, the more you train a dedicated exploit.
+So KL can be a brake but not a steering wheel. It keeps the model from going too far, but has no say over which direction it goes.
 
-People cannot be the optimization target directly: labelling cost does not scale and speed does not keep up. The reward model moves human judgment into the training loop, and moves its bias in with it.
+### The length shortcut
 
-### A brake is not a steering wheel
+Length gives the clearest example of where the direction goes wrong. Show labelers two answers and the longer one is more likely to win: it looks more careful and has more points. Preference data naturally favors long answers, and the reward model quickly learns to lean toward length. It cannot tell "more information" from "more words", and optimization specifically amplifies the latter.
 
-So add a KL brake? Raise the coefficient from 0.02 to 2.0, a full 100 times, and the regression on public natural-language tasks is still not fixed[^instructgpt]. That is a 1.3B model, PPO, without pretraining-data mixing.
+Singhal et al. ran a telling comparison: replace the reward with nothing but the answer's length, with no preference modelling at all, and run PPO on that[^length-bias].
 
-Gao’s experiment is more direct: the KL penalty only makes gold reward peak earlier; it does not change the trade-off curve between KL and gold[^gao-overopt]. It acts like early stopping: it calls a halt, and does not say whether the direction is right.
+<Typst filePath="src/assets/images/llm-inference/length-reward.typ" i18n>
+  Win rate against the SFT model for two kinds of PPO training on three tasks. Purple uses a learned
+  reward model; orange's reward is just how long the answer is. The dashed line is 50%, i.e. no
+  better than SFT.[^length-bias]
+</Typst>
 
-So KL is a brake, not a steering wheel. It prevents the model from going too far, not from going the wrong way. A coefficient 100 times larger is too big to look like a regularizer, and the regression remains; the problem is direction, not strength. Raise β further and the model only stops earlier at the same place.
+The results were 56% vs 58% on WebGPT, 59% vs 58% on Stack, and 64% vs 63% on RLCD[^length-bias]. In these experiments, most of the gain from RLHF could be reproduced by a reward that just counts words. The score went up; what went up may simply have been the length.
 
-Length gives the clearest example of the wrong direction. Someone replaced the reward with pure length, with no preference modelling at all.
+### Judge the result, or the process?
 
-The result: 56% win rate on WebGPT against 58% for real RLHF; 64% against 63% on RLCD[^length-bias]. Those are win rates relative to SFT; the paper ran the pure-length reward only on WebGPT and RLCD, not on the third set, Stack.
-
-In other words, most of the “alignment” gain can be reproduced by a small program that counts length. The score rose; what rose may be word count.
-
-Length bias is not labelers being lazy. Long answers often carry more information and genuinely are preferred; in preference data, longer answers win more often by nature. The problem is that the reward model cannot tell “more information” from “more words,” and optimization will amplify the latter specifically.
-
-### Judge the result or the process?
-
-Then stop looking at one total score and look at the process. There are two kinds of scorer.
-
-An **outcome reward model (ORM)** looks only at the final answer and gives one score. A **process reward model (PRM)** looks at each step and scores step by step.
-
-Like grading homework: the ORM flips to the last page and checks the answer; the PRM reads from the first step to the end. Homework with the right answer and a skipped step gets full marks from the first and a deduction on that line from the second. The figure below sets the two side by side.
+If one overall score is easy to game, split the scoring up. A model that only looks at the final answer and gives one score is an **outcome reward model (ORM)**; one that scores every step of the reasoning is a **process reward model (PRM)**. A solution that reaches the right answer but makes a wrong step along the way gets full marks from an ORM; a PRM docks points at the wrong step.
 
 <Typst filePath="src/assets/images/llm-inference/orm-vs-prm.typ" i18n>
-  Both rows are the same trajectory, and step 2 is wrong in both. The outcome row ticks the answer and gives 0.9; the process row crosses step 2 and totals 0.4. The difference is where the signal lands.
+  Both rows are the same chain of reasoning, wrong at step 2. The outcome-only row ticks the answer
+  and gives 0.9; the step-by-step row crosses out step 2 and gives 0.4 overall. The difference is
+  which cell the signal lands on.
 </Typst>
 
-### What process reward costs
+On math problems the difference can be measured. Lightman et al. had a model write 1,860 candidate solutions for each of 500 held-out MATH problems and used a scoring model to pick one: the PRM's picks were right 78.2% of the time, the ORM's 72.4%, and majority voting's 69.6%[^prm-lightman]. Note that the scoring model only chooses, it does not write; if no candidate is right, perfect choosing does not help.
 
-The ORM’s cheapness has a price. A sample with the right answer and the wrong process is treated as positive; the model learns that getting the end right is enough.
+The cost is labeling. PRM800K, used to train that PRM, contains 800,000 step-level labels[^prm-lightman], each requiring a person to understand one step and judge whether it is right, which is far more expensive than scoring a whole answer. DeepSeek dropped PRMs entirely when training R1, for three reasons: a reasoning "step" is hard to define, judging each step is hard, and a trained PRM can itself be gamed[^r1]. The third is the killer: a process reward is still a proxy, and once optimization pressure lands on it, shortcuts grow there too.
 
-The difference shows most clearly in mathematics. Lightman et al. took 500 held-out MATH problems and had the model write 1,860 candidates per problem: the PRM picked answers with 78.2% accuracy, the ORM 72.4%, majority voting 69.6%[^prm-lightman].
+So the two are better seen as a division of labor. When a program can reliably check the answer, judging the outcome is enough, and cheap; when reasoning is long and one wrong step ruins everything, step-level signals are worth their price. Either way, a scoring model only answers "does this step look right?" What people really want is for the model to think things through before answering, and writing that into a prompt does not move a single weight.
 
-Scope: this selects one of 1,860 candidates[^prm-lightman]; the scorer only ranks, it does not generate. The PRM’s training set, PRM800K, has 800,000 step-level labels[^prm-lightman].
+## Writing out the intermediate steps
 
-Selecting among candidates means letting the model write N answers to the same problem and using a scorer to pick one. It buys coverage, not capability; if the scorer is bad, a larger N only chooses among wrong candidates.
+### One forward pass only goes so deep
 
-The 800,000 step labels are the expensive part. A person must read step by step and judge each one, far costlier than one score for a whole answer. And the boundaries between steps are cut by people; change the cut and the labels must be redone.
+Ask for the answer to a multi-step word problem directly and the model often slips somewhere in the middle; have it write out the working line by line first and it may get the same problem right. Those extra lines change how much computation the model gets to do.
 
-Cost is not the biggest problem. DeepSeek’s R1 abandoned the PRM for 3 reasons: step boundaries are hard to define, each step is hard to judge, and a trained PRM can itself be gamed[^r1]. The third is the worst: process reward is also a model’s score, also a proxy; put optimization pressure on it and it grows shortcuts too. R1 preferred to return to rule-based grading rather than raise another judge that can cheat.
+As Part 3 explained, a model is a fixed stack of layers. Each token it emits takes one pass from the first layer to the last, with no going back and no extra laps inside a layer. The number of layers is fixed at training time, so **the number of steps one forward pass can chain together is capped**. Making the model wider lets it process more numbers at once, but buys no extra serial steps.
 
-So PRM and ORM are not old and new replacements; they are two divisions of labour. When the answer is easy for a program to check, the ORM is enough and cheap; when the process is long and one wrong step ruins everything, the PRM’s dense signal is worth the price. Which to choose starts with whether you can write a cheap, reliable verification rule.
-
-In Lightman’s experiments the PRM reranked candidates; it was not used as an online training reward. Reranking spends inference compute; training against a reward writes the PRM’s bias into the policy.
-
-But both only answer “does this step look right.” What people actually want is not a score but “think it through, then answer.” That sentence can be written in a prompt, and the weights do not move at all.
-
-## Writing down the intermediate steps
-
-Then look at what writing “think it through” actually buys.
-
-Ask for the answer to a grade-school word problem directly and the model often slips at step two; ask it to write the expression line by line and the same problem may come out right. The extra words look like narration, but they change what it can compute.
-
-The difficulty is not knowledge but steps. The model knows enough arithmetic; it cannot always chain three steps in one calculation.
-
-### One forward pass is only so deep
-
-Every token the model emits passes through a fixed number of layers. One forward pass goes from the first layer to the last, no turning back and no extra laps inside a layer. Part 3 described the architecture; the layer count there is a hard boundary here: the number of computations one forward pass can chain is locked by the layer count.
-
-Take an accountant. Each sheet of paper holds one intermediate result; when it is written he hands it over and starts a fresh sheet. As many steps as the problem has, that many sheets. Ask him to do the whole thing in his head and there is not enough paper, and he cannot do it either.
-
-The model faces the same difficulty. The layer count is fixed at training and does not change at answer time; there is nowhere to add more layers within a step. Widening a layer processes more numbers at once, not more serial steps.
-
-Writing intermediate steps before the answer is **chain of thought (CoT)**. Like showing your derivation on scratch paper in an exam: when one page fills, turn it over, and every line written counts as a step.
-
-A theoretical analysis gives the ceiling: with T intermediate steps written, a fixed-depth Transformer can solve any problem solvable by a Boolean circuit with T gates[^cot-circuit]. This is a result on paper, not a measurement. Its point is plain: each extra token is another full forward pass, and serial depth changes from the layer count to the token count.
-
-### Writing it out buys more steps
-
-One forward pass emits one token, and the written step lands in the next token; the next pass reads it and computes onward. The longer the written steps, the longer the chained computation, with the model itself unchanged.
-
-The written steps need not be shown to anyone. Their use is to occupy the next token position so the next forward pass has something to read.
-
-Apply this to PaLM 540B: GSM8K test set, 8-shot, greedy decoding, accuracy rises from 17.9% to 56.9%[^cot-wei]. The same trick on PaLM 8B, 8-shot, drops from 4.9% to 4.1%[^cot-wei].
-
-A small model writing steps first often writes a wrong derivation, then computes onward from the error; it lacks the ability to judge where to stop. The extra tokens give it more computation and more chances to go astray.
-
-So CoT’s effect depends on whether the model can write reliable steps. It amplifies computation that is already there; it does not supply the missing part.
-
-The figure below straightens the chain out.
+Having the model write out intermediate steps before giving the answer is called **chain of thought (CoT)**. Each token written means one more full forward pass, and the next pass can read what was just written. The number of steps that can be chained is no longer limited by the layer count; it grows with the number of tokens written. Li et al. proved this in theory: allowed T intermediate steps, a fixed-depth Transformer can solve any problem solvable by a Boolean circuit of size T[^cot-circuit].
 
 <Typst filePath="src/assets/images/llm-inference/cot-unroll.typ" i18n>
-  The top row answers in one forward pass; the bottom row splits the same problem into three steps and a close, four passes in all, with the same model and the same layers. The difference is not a smarter model but more rounds of computation.
+  The top row gives the answer in one forward pass. The bottom row splits the same problem into
+  three steps before concluding, four passes in all, with the same model and the same number of
+  layers. What it adds is three serial computations: the blue boxes cannot run in parallel, each
+  waits for the one before it.
 </Typst>
 
-The blue boxes cannot run in parallel; each waits for the one before. All that is added is serial depth.
+### Writing it out means computing more
 
-Zero-shot is simpler: no examples, just append “Let’s think step by step” to the question. On GSM8K, text-davinci-002 rises from 10.4% to 40.7%; on MultiArith, from 17.7% to 78.7%[^zero-shot-cot].
+Wei et al. put eight worked examples in the prompt, and PaLM 540B's accuracy on GSM8K rose from 17.9% to 56.9% (greedy decoding)[^cot-wei]. The same trick on PaLM 8B lowered accuracy from 4.9% to 4.1%[^cot-wei]. A small model's written steps are often wrong to begin with, and it then follows them faithfully; the extra tokens give it more computation, but also more chances to wander off. **Chain of thought amplifies abilities a model already has; it cannot supply the ones it lacks.**
 
-The sentence teaches no problem-solving knowledge; it pushes the model onto the track of writing steps first. Once the track is laid, every later step gets another forward pass. The training corpus already contains worked solutions unrolled layer by layer; the sentence only calls that style out.
+It later turned out that even the examples were unnecessary. Kojima et al. simply appended "Let's think step by step" to the question, and text-davinci-002 went from 10.4% to 40.7% on GSM8K and from 17.7% to 78.7% on MultiArith[^zero-shot-cot]. The sentence teaches no problem-solving knowledge; it just sets the model on the track of writing steps first. Training data is full of worked solutions laid out step by step, and the sentence calls up that way of writing.
 
-The gain has limits. A meta-analysis covering more than 100 papers, 20 datasets and 14 models found CoT helps mainly on mathematics and symbolic reasoning, with little gain elsewhere[^cot-meta]. Writing steps is not a master key: it buys forward passes, not new knowledge.
+The gains have limits. An analysis covering more than 100 papers, 20 datasets and 14 models found that chain of thought helps mainly on math and symbolic reasoning, with little benefit elsewhere[^cot-meta].
 
-### Sample more, then vote
+### Write several, then vote
 
-Another method is **self-consistency**: solve the same problem along several sampled reasoning paths and vote on the final answers. Like a class of students each working the problem on scratch paper, then raising hands; the answer with the most votes wins.
-
-On PaLM 540B, temperature 0.7, sampling each step from the top 40 candidates, 40 paths and a vote, GSM8K rises from 56.5% to 74.4%[^self-consistency]. The 56.5% is Wang et al.’s own reproduction of the greedy CoT baseline, not the same experiment as Wei et al.’s 8-shot greedy 56.9% above (prompting and evaluation details differ)[^self-consistency].
-
-The weights are never updated. Only the number of samples and the way votes are combined change. Cost rises linearly with paths: 40 paths are 40 full generations[^self-consistency].
-
-Voting works only if errors are spread out: different mistakes, same correct number. The harder the problem and the more varied the paths, the harder that condition is to meet.
-
-Voting also has cases where it does not apply. An answer that is a paragraph or a table is hard to count votes for; it suits problems that end in a single number.
-
-The figure below draws the process.
+Another idea is **self-consistency**: sample several reasoning paths for the same problem and vote on the final answers, choosing whichever comes up most often[^self-consistency]. With 40 paths on PaLM 540B (temperature 0.7, sampling each step from the 40 most likely tokens), GSM8K rose from 56.5% to 74.4%. That 56.5% is Wang et al.'s own chain-of-thought baseline, not the same experiment as Wei et al.'s 56.9%.
 
 <Typst filePath="src/assets/images/llm-inference/self-consistency.typ" i18n>
-  The weights carry a lock: nothing is updated. One problem yields five paths, 42, 17, 42, 42 and 8, and 42 wins the vote three to one. More sampling buys coverage; voting buys a hit.
+  The weights are locked: nothing is updated. Five paths for the same question give 42, 17, 42, 42
+  and 8, and 42 wins the vote with three.
 </Typst>
 
-Push the sample count higher and coverage grows, but selection saturates first. DeepSeek-Coder-V2-Instruct passes 15.9% of SWE-bench Lite on a single try; with 250 samples and credit for any pass, the rate rises to 56%[^repeat-sampling]. On GSM8K and MATH, however, pushing coverage past 95% takes 10,000 samples per problem[^repeat-sampling]. Majority voting or a reward model stops improving noticeably after a few hundred[^repeat-sampling].
+The weights never change; only the number of samples and the way votes are combined do. The cost grows linearly with the number of paths: 40 paths means 40 complete generations. Voting works only if mistakes are scattered, with wrong answers each wrong in their own way and right answers converging; if the answer is a paragraph or a table, votes are hard to count.
 
-Coverage is “at least one correct”; it is not “finding the correct one.” The gap between the two is the hole that voting and reward models must fill; if they cannot, more sampling only thickens the bill.
+Sample even more, and the share of problems where "at least one sample is right" keeps rising, but picking that one out is another matter. Brown et al. sampled DeepSeek-Coder-V2-Instruct 250 times per problem on SWE-bench Lite, counting a problem as solved if any attempt passed, and the solve rate went from 15.9% for a single attempt to 56%[^repeat-sampling]. Yet on GSM8K and MATH, picking answers by majority vote or with a reward model stopped improving noticeably after a few hundred samples[^repeat-sampling]. The gap between coverage and accurate picking is the hole that voting and scoring models are meant to fill.
 
-### An explanation is not proof
+### The written reasons may not be the real reasons
 
-The scratch-paper analogy needs a caveat: a person’s written derivation is usually the derivation they thought through, but a model’s written steps need not be. It may reach the answer by another route, then add a plausible-looking account.
+When a person works on scratch paper, what they write is usually how they actually reasoned. A model's written steps are not necessarily so: it may reach the answer from some other cue, then add an explanation that reads smoothly.
 
-On 13 BIG-Bench Hard tasks, adding a biased feature that affects the answer cost GPT-3.5 and Claude 1.0 up to 36% accuracy, while their written reasoning barely mentioned the feature[^cot-unfaithful]. Steps that look complete do not mean the model computed by them. This is trouble for evaluation: use the steps as evidence and they may only be packaging around the answer.
+Turpin et al. added a bias that sways the answer to inputs in 13 BIG-Bench Hard tasks, such as always placing the correct option at A in the examples. GPT-3.5 and Claude 1.0 lost up to 36% accuracy, yet their written reasoning almost never mentioned the bias[^cot-unfaithful]. However complete the steps look, they do not prove the model computed that way. They are clues, not an audit trail.
 
-So a model’s written steps are a clue, not an audit log. They can suggest how the answer came about; they cannot prove it was computed that way. The more complete the steps, the easier it is to forget they are generated text.
+In the end, chain of thought buys the chance to spread one forward pass across many. It adds nothing to the weights. "Think before answering" lasts only for one request and is gone when the request ends. To make it a habit, you need a different training signal.
 
-What CoT buys is the chance to spread one forward pass into many. It adds nothing to the weights; a different model or prompt can change the effect. A prompt applies only to this request; when the request ends, the “think first” sentences vanish with it.
+## Training reasoning with right and wrong
 
-Writing it out only unfolds the computation; the weights are the same. Making “think first, then answer” a habit needs a different training signal.
+### Only whether the answer is right
 
-## Training reasoning on right and wrong
+That signal does not need people to score anything, only a program that can tell right from wrong. A math answer is a number and a coding answer either passes the tests or does not, so a program can judge either on the spot. Using that judgment directly as the reward for training is called **reinforcement learning with verifiable rewards (RLVR)**.
 
-That signal needs no human score, only a program that can judge right from wrong.
+Its advantage is that the standard does not drift. Human scoring is expensive and varies by person and by day; a program does not, and the same answer always gets the same verdict. Its limit is just as clear: it only works when a program can check the answer. Nobody can write a program that decides whether a news story or a piece of copy is right.
 
-A math answer is a number; a code answer is a set of tests. Correctness can be judged on the spot by a program, with no one writing comments. Using that verdict directly as reward to update the model is **RLVR**. Like an exam that only marks right or wrong: papers are ticked or crossed automatically, with no teacher annotating line by line.
+DeepSeek-R1-Zero pushed this approach all the way: no SFT first, just rule-based rewards applied directly to the base model. There were only two rewards, whether the answer was right and whether the format was right (reasoning and answer inside the required tags)[^r1]. No neural reward model was trained and the reasoning itself was not scored, which is exactly the choice described in the previous section: if a program can check the answer, judge only the outcome.
 
-The analogy’s boundary is clear: it applies only to tasks whose answers a program can judge. Write a news report or revise a paragraph of copy, and right and wrong are unclear, so the program cannot judge.
+### Comparing within a group: GRPO
 
-Human scores are expensive, and the standard drifts. The same answer, a different judge or a different day, can score differently; a program has no such problem. The same answer always gets the same verdict.
+With a reward in hand, you still need to decide what each answer's score is compared against. PPO uses a value model to estimate the average reward. **Group relative policy optimization (GRPO)** takes a simpler route: sample a group of answers to the same question, use the group's average reward as the baseline, push up answers above the average and push down those below it[^deepseekmath-grpo]. The baseline comes straight from the group, so the value model is gone.
 
-### Rewards and the group baseline
-
-R1-Zero is an experimental DeepSeek version: skip supervised fine-tuning and train the base model directly on reward. Its design is restrained: two rewards only, whether the answer is right and whether the format is right, equally weighted[^r1]. It trains no neural reward model and asks no one to score the process. Chapter 4 said outcome reward is sparse and process reward dense; here it takes the sparse end, because the answer is program-checkable, the standard is fixed, and it is cheap.
-
-The format reward checks whether the answer sits inside the required tags; the accuracy reward checks whether the final number is right. With equal weights the model cannot score high on one alone; a correct shell with a wrong number still falls short.
-
-The figure below shows one training episode.
-
-<Typst filePath="src/assets/images/llm-inference/rlvr-loop.typ" i18n>
-  The ring holds only policy, sampling, verifier, reward and update; the human scoring box is crossed out. A cross also stands at the verifier’s door: tasks whose answers a program cannot judge do not get in.
+<Typst filePath="src/assets/images/llm-inference/grpo-group.typ" i18n>
+  Two questions, eight sampled answers each. The verifier gives 1 (right) or 0 (wrong), and each
+  answer is then compared with its group's mean. On question A three are right: correct answers get
+  a positive signal, wrong ones a negative one. On question B all eight are right, so every answer
+  equals the mean, every signal is zero, and the question teaches nothing. GRPO also divides by the
+  group's standard deviation, which changes the size of the numbers but not their sign.
 </Typst>
 
-With reward in place, the next question is what to compare an answer’s score against.
+One consequence follows directly from comparing within the group: **if a group's answers are all right or all wrong, nothing separates them and the learning signal is zero**. Problems that are too easy or too hard teach nothing. When DeepSeekMath 7B was trained with GRPO, sampling 64 answers per question, its GSM8K score rose from 82.9% to 88.2%[^deepseekmath-grpo].
 
-**Group relative policy optimization (GRPO)** is a PPO variant: sample a group of answers to the same question, use the group’s mean score as the baseline, see how far each answer sits above or below it, and update from there. Like handing one paper to a whole class: the teacher ignores absolute scores and looks at who beat the class average.
+### R1 and distillation
 
-This removes the model PPO trains just to estimate the baseline. The baseline comes from inside the group, and the scoring standard travels with that group of questions, with no extra network to guess.
+R1-Zero sampled 16 answers per question and trained for 10,400 steps; around step 8,200 the maximum answer length was raised from 32k to 65k tokens, and score and answer length jumped together[^r1]. Neither reward looks at the content of the reasoning, only at the result and the format, yet the model worked out on its own to write longer and longer derivations before answering. Nobody rewarded length directly; more likely it found that spelling out more steps made a right answer more likely.
 
-The group baseline has a side effect: if every answer in a group is right or every one wrong, they do not differ and the learning signal is zero. Problems too easy or too hard teach nothing.
+The final R1 is a 671B-parameter MoE model with 37B active per token. It scores 79.8% on AIME 2024 with a single attempt and 97.3% on MATH-500[^r1].
 
-DeepSeekMath 7B with GRPO on GSM8K rises from 82.9% to 88.2%, sampling 64 answers per group in training; evaluation is top-1 (greedy decoding)[^deepseekmath-grpo].
+Reinforcement learning is not the only route. **Distillation** trains a small model on a stronger model's outputs or reasoning traces. Starting from the same Qwen2.5-32B base, reinforcement learning alone reached 47.0% on AIME 2024; distilling from R1's reasoning reached 72.6%[^r1]. Pure reinforcement learning has to find the right paths among the model's own samples, and the weaker the starting point, the fewer it finds; distillation lays the stronger model's paths out in front of it. The price is that the student's ceiling is set by the teacher.
 
-### Start from zero, then teach a smaller model
+### The score went up. Did the ability?
 
-Training uses GRPO, 16 answers per question. After 8.2k steps the maximum answer length rises from 32k to 65k; score and length jump almost together[^r1]. The full run is 10,400 steps[^r1].
+There are some questions about RLVR worth taking seriously.
 
-It learned two things: put the answer in the required format, and write longer and longer derivations before answering. Format is checked by rule, answer by rule; neither reward needs a person. Neither reward looks at the derivation’s content, only at the result and the shell; how to fill the middle is left to trial and error.
+The first comes from pass@k, where the model gets k attempts and counts as right if any one succeeds. Yue et al. found that after GRPO training, Qwen2.5-7B's pass@1 on Omni-MATH rose from 10.2% to 25.1%, while its pass@256 fell from 69.1% to 68.3%[^rlvr-passk]. pass@256 measures potential: given 256 tries, can it get it right once? Its falling means some problems the model could occasionally solve before were no longer reachable after training. One explanation is that reinforcement learning did not teach new methods, but raised the probability of the few paths the model already knew, narrowing the distribution.
 
-Longer answers are not directly rewarded. One explanation is that the model discovers more steps improve accuracy, so “unfold first, close at the end” becomes its way of scoring.
+The second is more surprising. Shao et al. trained Qwen2.5-Math-7B with GRPO for 300 steps and replaced the real reward with a random one; MATH-500 still rose by 21.4 points, against 29.1 points with the real reward[^spurious-rewards]. A random reward throws away the information "this answer is right" altogether, yet the score still rose, so a good part of the gain came from the training process itself reshaping the output distribution, not necessarily from the reward teaching reasoning. The effect is strongest on Qwen's math models, though, and has to be checked separately for other model families.
 
-The final R1 reaches 79.8% pass@1 on AIME 2024 (the American Invitational Mathematics Examination), counting only the first attempt, and 97.3% on MATH-500; scope: a 671B-parameter MoE, 37B active per token, 32k output[^r1].
-
-Reinforcement learning is not the only road. **Distillation** trains a small model on a strong model’s outputs or trajectories. Like an old accountant writing out his working as examples for a novice, who does not have to rediscover everything from wrong answers.
-
-The analogy breaks here: the novice learns the old accountant’s path, not an ability found by exploration, and the teacher caps the ceiling.
-
-Starting from the same Qwen2.5-32B-Base, RL alone reaches 47.0% pass@1 on AIME 2024; distillation from R1’s trajectories reaches 72.6%[^r1].
-
-Pure RL must find correct paths in the base model’s own samples; the lower the starting point, the fewer it finds. Distillation places the strong model’s paths in front of it, so the small model need not search from zero.
-
-### Did the score rise, or the ability?
-
-The first challenge comes from pass@k. pass@1 gives one chance; pass@k samples k and counts any success. After GRPO training, Qwen2.5-7B on Omni-MATH rises from 10.2% to 25.1% pass@1, while pass@256 falls from 69.1% to 68.3%[^rlvr-passk].
-
-pass@256 measures potential: given 256 chances, can it get one right? A fall means some problems the model could occasionally hit are no longer sampled after training[^rlvr-passk].
-
-One explanation: RL taught no new solutions, it raised the probability of paths the base model already had and narrowed the distribution. Correct paths once reachable by luck are squeezed out of the sampling range.
-
-Second challenge: the reward signal itself may not matter. Again Qwen2.5-Math-7B, GRPO for 300 steps, replace the true reward with a random one and MATH-500 still gains 21.4 points; the true reward gains 29.1[^spurious-rewards]. That is close to the real thing, so a large part of the gain comes from the training process, not from the “correct” signal.
-
-Random reward throws away the information “this answer is right” and substitutes a score unrelated to the answer. That it still improves the score means the training process itself is changing the output distribution, not necessarily that reward is teaching reasoning.
-
-Length also rises with score. R1-Zero’s maximum length goes from 32k to 65k, and the score jumps in the same window[^r1]; it is hard to separate reasoning ability from the habit of writing longer. The format reward can be gamed too: wrap the answer in the required tags and collect the format points even if the derivation inside is empty.
-
-The figure below puts the three lines together.
-
-<Typst filePath="src/assets/images/llm-inference/reward-hacking.typ" i18n>
-  Reward and answer length rise together; true quality flattens halfway. The shaded band between the lines is the part where training drove the score up and ability did not follow.
-</Typst>
+The third is length and format. R1-Zero's score and answer length jumped together, making it hard to tell whether reasoning improved or just the habit of writing more; the format reward can also be maxed out on its own, by wrapping an answer in the right tags even when the reasoning inside is empty.
 
 <Aside type="info" title="A rising score is not rising ability">
-  Reward, answer length and true quality are three different lines. A rise in reward may be ability, or just longer answers, correct format, or a bypassed test. When you see a rising curve, first check which line it measures.
+  Reward, answer length and real ability are three different lines. A rising reward may mean ability
+  went up, or just that answers got longer, the format got right, or the tests got bypassed. When
+  you see a curve going up, first check which of the three it measures.
 </Aside>
 
-### Spend more compute at inference
+### Spending more compute at answer time
 
-Beyond training there is another road: spend more compute at inference. **Test-time compute** means more sampling, search or self-correction when answering, trading compute for accuracy. Like leaving ten extra minutes in an exam to check, and working the same problem a second way.
+Besides training, you can spend more compute when answering. This is **test-time compute**: sampling several times, searching over intermediate steps, or having the model check and revise itself. Self-consistency, above, is the cheapest kind.
 
-More sampling is the cheapest form: run the same problem several times and vote; search branches at intermediate steps and costs much more.
+OpenAI's o1 scored 74.4% on AIME 2024 with one attempt and 83.3% with a vote over 64 samples[^o1-blog]. Snell et al. compared methods on PaLM 2-S\* at matched compute: well-allocated test-time compute beat a "sample N, pick the best" baseline with about a quarter of the compute, and on MATH problems of moderate difficulty even beat a model 14 times larger; on the hardest problems, though, the gains shrank markedly[^snell-testtime]. However carefully you check, it cannot change whether the paper was within reach to begin with.
 
-o1 reaches 74.4% pass@1 on AIME 2024, and 83.3% with 64 samples and a vote (cons@64); scope: maximum test-time compute, closed model, parameters undisclosed[^o1-blog].
+Of these two routes, one writes "think before answering" into the weights and the other keeps "think several times" at answer time. Both can lift scores on paper, but on paper is still where the model works. It can get the early-termination fee right, and it still cannot put the result into your spreadsheet.
 
-o1’s cons@64 is sampling plus voting: the answer that appears most among 64 is chosen. It beats pass@1, so extra chances do recover some mistakes[^o1-blog].
-
-Another study on PaLM 2-S* aligns the compute budget before comparing: test-time compute beats a best-of-N baseline (sample N, pick the best) with about 4 times less compute, and on MATH also beats a model 14 times larger; on the hardest problems the gain shrinks noticeably[^snell-testtime].
-
-The conclusion has a premise: budgets must be aligned, and the model must improve with more computation. The shrinking gain on the hardest problems says test-time compute is not an unlimited scoring machine. More checking cannot change whether you knew the answer when the paper was handed in.
-
-One road writes “think first” into the weights; the other leaves “think more times” at inference. One changes the model, one does not. They raise scores on paper, but neither lets the model touch the world beyond it; both remain inside language. It can solve the problem on paper, and still cannot write the result into that spreadsheet for you.
-
-## Getting the model to reach out
-
-To turn “write it into the spreadsheet” into an action, the model first has to learn to emit a call.
-
-It can already solve the problem on paper. But what it emits is still text, and text stops on the screen. Files do not open themselves and spreadsheets do not grow a row. What is missing is not intelligence but a channel: a way for its output to be caught by an outside program and become a real operation.
+## Letting the model reach out
 
 ### A call is a round trip
 
-On 13 June 2023, OpenAI added a new kind of output to the chat API for GPT-4 and GPT-3.5[^openai-function-calling]. The model could stop returning a paragraph and return a structured request instead: which function to call, with which arguments.
+All a model emits is text. Text stays on the screen; files do not open themselves and spreadsheets do not grow a new row. What is missing is not intelligence but a path: a way for the model's output to be picked up by software outside and turned into a real operation.
 
-This output is **function calling**: the model writes a tool name and arguments and hands them to an external program to execute. Like ordering in a restaurant: you write the dish and any allergies on the slip, the kitchen cooks from the slip, and you never enter the kitchen. The slip is a request, not an action; whether the kitchen accepts it and when it cooks are not up to the slip.
+On June 13, 2023, OpenAI added a new kind of output to the GPT-4 and GPT-3.5 APIs[^openai-function-calling]. Instead of replying with prose, the model could reply with a structured request naming a function to call and the arguments to pass. This is **function calling**.
 
-Everything the model can do ends at handing over that request.
+A request is only a request. The actual work is done by a program outside the model, the **runtime**, which validates the arguments, checks permissions, executes, and sends the result back. A full call takes five steps: give the model the list of tools, the model returns a call, the runtime executes it, the result is added to the conversation, and the model decides what to do next[^openai-tools-doc]. The model takes part in two of the five, making the request and reading the result; the stretch in between is invisible to it and out of its control. So the most important boundary at this layer is this: **the model does not hold the power to execute**. The model can ask to drop the database; the runtime can refuse.
 
-The side that actually acts is another program, the **runtime**, the kitchen in the analogy. It validates, authorizes, executes, and sends the result back.
+### Tool lists and constrained decoding
 
-A complete call takes five steps: hand the tool list to the model, the model returns a call, the runtime executes, the result is appended to the conversation, and the model decides the next step[^openai-tools-doc].
+How does the model know which tools exist? From a list called a **tool schema**: each tool's name and purpose, plus its arguments described in JSON Schema, saying which are strings, which are integers and which are required. A schema describes shapes, not reality: it can say "city is a string" but not whether that city has a weather station today. If the description is vague, the model easily picks the wrong tool.
 
-The model occupies two of the five. It makes the request and reads the result; the middle stretch it cannot see and does not control. So the most important boundary in this layer is: **execution authority is not in the model’s hands**.
+To make sure an emitted call can always be parsed, many implementations switch on **constrained decoding** while generating structured content: at each step only tokens allowed by the grammar may be sampled. That guarantees matching brackets and complete fields, but not correct values. A misspelled city name is still valid JSON.
 
-The model can ask to drop a database; the runtime can refuse. The model can write a path that does not exist; the runtime can return an error. Timeouts, retries and permissions all sit on the runtime’s side. The figure below draws the round trip.
+### Four places a call goes wrong
 
-<Typst filePath="src/assets/images/llm-inference/tool-call-sequence.typ" i18n>
-  The model’s arrow stops outside the runtime wall: it emits only the intent to call; validation and execution happen inside, and the result returns along the peach arrow. A call is a round trip, not one generation.
+When a call fails, where it fails decides how to fix it.
+
+<Typst filePath="src/assets/images/llm-inference/tool-call.typ" i18n>
+  One tool call as a round trip. The model only writes the blue request; inside the orange box the
+  runtime first checks it against the tool schema, then runs it and sends the output, often
+  truncated, back to the model. The red numbers mark four places it can go wrong.
 </Typst>
 
-### The tool list is a schema
+The first is at the check: a format error. A missing closing bracket, a number written as a string, or `path` written as `Path`, and validation fails. These are the easiest to fix: the runtime catches them on the spot, and if the error message is passed back to the model, it usually corrects the call on the next turn.
 
-How does the model know which tools exist? From a list, usually a **tool schema**: each tool’s name, purpose and argument format. Like the fields on an order slip: what can be chosen, whether heat level is required, where allergies go, all printed in advance; you only fill the boxes.
+The second is at execution: the arguments are valid and the command runs, but it times out, returns a non-zero exit code, or the tool is not installed. The runtime passes back a snippet of the error; seeing "command not found", the model tries another command, and seeing a timeout, it may retry on a smaller scope.
 
-The argument format is written in JSON Schema. It is a table of fields: whether an argument is a string or an integer, which are required, what range is allowed.
+The third is on the way back: the result is fine but the model misreads it. Most often the output is truncated and the model takes the cut-off part for the whole, or it mistakes a stale earlier state for the current one.
 
-A tool schema describes shape, not reality. It can say “the city name is a string”; it cannot say whether the city has a weather station today. A vague description makes the model pick the wrong tool.
+The fourth is in the model itself: the format is right, execution succeeds and the result is read correctly, but the action does not move the task forward, such as sending the same call three times or declaring victory at step nine. These are the hardest to spot, because each step looks reasonable on its own; only after the whole trajectory do you see it went in circles. Validation and retries catch the first two kinds; the last two need the loop outside to keep watch, which is the next section's subject.
 
-When the model emits a call it usually produces a special token first, meaning “structured content follows.” The decoder sees it and switches rule sets.
+### Two origins: Toolformer and ReAct
 
-These rules are **constrained decoding**: at each step only tokens that fit the grammar may be sampled. Like a vending machine where only lit buttons can be pressed. It guarantees balanced brackets and complete fields; it cannot guarantee correct values. Misspell the city name and the JSON is still valid.
+The ability to call tools first arrived by two routes.
 
-### Four places a call can fail
+Toolformer took the training route[^toolformer]. It had the 6.7-billion-parameter GPT-J insert candidate API calls into text, kept only those that made the following text easier to predict, and fine-tuned on the result with supervised learning. It learned 5 APIs, each from only a handful of examples, and where to call them was found by the model, not labeled by people.
 
-A call can fail in several places, and the fix differs by place. Engineering usually sorts them into four kinds.
+ReAct took the prompting route[^react]. It has the model alternate between "think a step" and "do a step" in writing: first what to look up, then an action, then more thinking once the result comes back. With PaLM-540B and only one or two examples per task, it beat imitation-learning and reinforcement-learning baselines on ALFWorld and WebShop by 34 and 10 percentage points in success rate[^react].
 
-The first is a format error. A missing closing bracket, or a number written as a string, and schema validation rejects it. Write `city` as `City` and the case mismatch sends it back.
+The difference is in the weights: Toolformer wrote the calling habit into parameters, ReAct only wrote the format into the prompt. What they share is that neither hands over the power to execute. The model proposes; the environment executes.
 
-This kind is the easiest to fix because the runtime catches it immediately. Feed the validator’s message back to the model and the next round usually corrects it. The figure below draws that loop.
+### MCP: one interface for all tools
 
-<Typst filePath="src/assets/images/llm-inference/validate-retry.typ" i18n>
-  Arguments pass the validator gate first: legal ones go to execution, illegal ones return the error to the model along the red dashed line. Reliability comes from the gate and the loop, not from getting it right the first time.
-</Typst>
+Every new tool needs its own adapter, and a different model may need it rewritten again. On November 25, 2024, Anthropic open-sourced the **Model Context Protocol (MCP)** to standardize that layer[^mcp-news]. It carries messages over JSON-RPC 2.0 and gives participants three roles: the host is the application running the conversation, the client is the connector, and the server provides tools[^mcp-news]. Tools are discovered with `tools/list` and called with `tools/call`, with arguments described by `inputSchema`[^mcp-tools]. The specification itself is dated November 5, 2024[^mcp-spec], twenty days before the public announcement.
 
-The second is an execution error. The arguments are valid and the tool runs, but it times out, exits non-zero, or is not installed. The runtime clips the error and returns it; seeing “command not found,” the model tries another command; seeing a timeout, it may narrow the scope and retry.
+MCP standardizes message formats, not permissions. A standard plug does not make every appliance safe to plug in: what a server may read and write is still for the host to decide.
 
-The third is a misread observation. The tool returned a result and the model read it wrong: taking truncated output for the whole, an old state for the current one. Long truncated outputs are the usual trap; the model sees an empty tail and assumes the file ends there.
+### One call is not enough
 
-The fourth is a planning error. The format is right, execution succeeds, the observation is read correctly, and yet the action does not advance the task: the same call three times in a row, or declaring done at step nine. This kind is hardest to spot because every step looks reasonable alone; only the whole trajectory shows the loop. The first two are handled by validation and retry; the last two need an outer loop watching, and the loop is the next layer.
+A common interface did not bring reliability with it. τ-bench tests tool agents with realistic simulated customer conversations: 115 tasks in a retail domain and 50 in an airline domain[^taubench]. GPT-4o, using function calling, got 61% and 35% right on the first try; when the same task had to succeed in all of eight runs, retail dropped to 25%[^taubench]. One success says little about consistency.
 
-### Two origins: learned use and thought in action
+Code is harder. The original SWE-bench collected 2,294 real issues from 12 Python repositories, and Claude 2 resolved 1.96%[^swebench]. The hard part is not writing a few lines but finding the one place that needs changing among dozens of files, and then getting the tests to pass, far more than one call can look up.
 
-Function calling was not born inside the model. It has two origins, one from training and one from prompting.
+Back to the spreadsheet. Looking up a number or editing a row really does take just one round trip. But the real task means reading directories, finding files, comparing two versions, writing a new table and checking it again, and losing the way at any of those dozens of steps stalls the whole thing.
 
-Toolformer takes the training road. It lets a 6.7B GPT-J label for itself when a tool call is warranted, keeps only calls that lower prediction loss, and supervised-fine-tunes on that data, not reinforcement learning[^toolformer]. The labelling rule is direct: did this call make the following prediction more accurate?
+## The layer outside the model
 
-It learns 5 API classes, with only a few examples each[^toolformer]. The call positions were found by the model, not labelled by people.
+### The loop
 
-ReAct takes the prompting road. It has the model alternate “think a step” and “act a step”: write what to look up, emit an action, read the result, then think the next step[^react]. On ALFWorld and WebShop its absolute success rate beats imitation-learning and RL baselines by 34% and 10% respectively[^react]. The model is PaLM-540B, with one or two examples per task[^react].
+What strings dozens of calls together, remembers where things stand and pulls the model back when it strays is the **harness**: the loop, context management, tools, permissions and logs wrapped around the model. The model proposes; the harness catches, executes and keeps the books.
 
-The difference is in the weights. Toolformer writes the calling habit into parameters; ReAct writes the format into the prompt. What they share is that neither hands over execution authority: the model proposes, the environment executes.
+One observation shows how much it matters: **the same model with different outer code can score very differently on the same benchmark**. The weights and tasks stay the same; what changes is what happens around each call: how many retries, how much history to keep, how tools are chosen, when to stop. A score reported with only the model's name leaves out part of the story.
 
-### More tools, one interface
+The loop itself is simple: send the conversation to the model, see whether it wants a tool, append the result, send again, until it says it is done or hits a budget. The hard parts are the three exits: when to stop, when to retry, and when to decide it is going in circles. Stop too early and the job is half done; stop too late and both the bill and the side effects grow; going in circles is the most expensive of all, because every lap looks like work. The engineering answers are often crude: count steps, fingerprint the last few calls, and cut it off when the same fingerprint appears a third time. The model's judgment drifts; a counter does not.
 
-Every tool added needs an adapter. Change the model and it may need rewriting. On 25 November 2024, Anthropic open-sourced the Model Context Protocol (MCP), aiming to standardize this interface layer[^mcp-news]. Like a plug standard: appliances need not be rewired for every room; match the plug and it works.
+More tools are not always better either. The longer the list, the more often the model picks the wrong one and the sooner the context fills up. To train its agentic abilities, Kimi K2 gathered more than 3,000 real MCP tools and more than 20,000 synthetic ones[^kimi-k2]. In real deployments a harness usually narrows the list to a few tools relevant to the current task before putting them in context.
 
-MCP carries messages over JSON-RPC 2.0 and divides the parties into three roles: the host is the application that starts the conversation, the client is the connector, and the server provides the tools[^mcp-news].
+### The context fills up
 
-The specification itself is dated 5 November 2024[^mcp-spec]. The announcement and the spec date differ by twenty days; do not mix them up. Tool discovery goes through tools/list, calls through tools/call, and input arguments are described by inputSchema[^mcp-tools].
+After dozens of steps the conversation outgrows the window. As Part 1 explained, context takes up GPU memory and its length has a hard limit.
 
-The analogy runs out here. MCP unifies message format, not permission. A unified socket does not make every appliance safe; what a server may read and write is still decided separately by the host.
-
-### What one call cannot do
-
-A unified interface does not bring reliability with it. τ-bench tests tool agents on real business conversations: 115 tasks in the retail domain and 50 in airline[^taubench]. gpt-4o under function calling scores 61% and 35% pass^1 respectively[^taubench].
-
-pass^1 is the fraction right on one run. pass^8 is the fraction where the same task succeeds eight times out of eight; the two numbers are not directly comparable. In retail, pass^8 falls to 25%[^taubench]. One success is not stability; run seven more times and any single failure counts.
-
-Code is harder. The original SWE-bench collected 2,294 issues from 12 repositories[^swebench], and Claude 2 resolved only 1.96% at pass@1[^swebench]. This is not a model that cannot write code; it must find the one right spot among dozens of files and make the tests pass. One call cannot look up that much.
-
-Back to the spreadsheet. Looking up one number or changing one row does fit in a round trip. A real task must read the directory, find the file, compare two versions, write a new sheet and check it again. One wrong turn in dozens of steps and the whole thing stops there.
-
-Cross that step and the model has side effects for the first time. One call can look up a number or change a row, but a real task takes dozens of steps and gets lost halfway.
-
-## The layer around the model
-
-When it is lost, what it needs is not a smarter model but a frame that remembers where it is and can pull it back.
-
-That frame is the harness: the loop, context, tools, permissions and logs wrapped around the model. The model proposes; the harness catches the proposal, executes, and keeps the books. A driving instructor has a brake on the passenger side too: the instructor does not steer for you, but can stop the car when you press the wrong pedal.
-
-### Same model, two harnesses
-
-Start with an awkward fact: the same model, with different outer code, can score very differently. The weights are unchanged, the questions are unchanged; what changes is what happens before and after each call: how many retries, how much history is kept, how tools are chosen, when to stop.
-
-A different outer layer is a different workbench for the same brain. A score that names only the model says nothing; report the harness with it.
-
-The figure below draws the outer parts as a ring.
-
-<Typst filePath="src/assets/images/llm-inference/harness-structure.typ" i18n>
-  The model only proposes: it calls a tool, the tool runs in the environment, the result returns to the model, and that return line is the loop. Context, permissions and logs sit on the loop, governing what it reads, what it may execute, and what is left behind.
-</Typst>
-
-### The loop and its tools
-
-A call is a round trip. A task of dozens of steps is dozens of round trips chained. The loop itself is not complicated: send the conversation to the model, see whether it wants a tool, append the result, send again, until it says done or hits a budget.
-
-The hard part is three exits: when to stop, when to retry, when to decide it is going in circles. Stop early and the task is half done; stop late and the bill and side effects grow together; circling is the most expensive because every lap looks like work.
-
-The engineering is crude: count steps, fingerprint the last few calls, and break when the same fingerprint appears a third time. Model judgment drifts; counters and hashes do not.
-
-Each lap, the model may have to choose a tool from the list. More tools is not better: the longer the list, the more often the model chooses wrong, and the sooner the context fills. Kimi K2’s agent training data collected more than 3,000 real MCP tools and more than 20,000 synthetic ones[^kimi-k2]. Tool count is not environment count; the report says so itself.
-
-In a real environment the same tool has different permissions, different data and different failure modes. Listing names alone is not enough for the model to choose well. So the harness does one more step: filter a small set of tools for the current task, then put those in context.
-
-### Context fills up
-
-After dozens of steps the conversation grows past the window. Part 1 explained that context occupies memory and has a hard length limit.
-
-The first fix is **context compaction**: as the limit nears, have the model summarize the earlier conversation and open a new window to continue[^anthropic-context]. Like a meeting that runs too long: write a one-page summary, then move to a fresh room and carry on.
-
-Compaction changes the same main line. Another approach never lets the main line grow.
-
-The second fix is a **subagent**: send an independent agent to do one small job, with its own context; when it finishes it returns only a summary, usually 1,000 to 2,000 tokens in Claude Code practice[^anthropic-context]. Like sending a runner out to ask prices and getting back one number.
-
-The figure below draws both routes together.
+One approach is **context compaction**: when the limit is near, have the model summarize the conversation so far and continue in a fresh window[^anthropic-context]. Another is a **subagent**: send an independent agent to do a small job in its own context and report back only a summary, usually one or two thousand tokens in Anthropic's practice[^anthropic-context]. The first compresses the same main thread; the second keeps the main thread from growing in the first place.
 
 <Typst filePath="src/assets/images/llm-inference/context-compaction.typ" i18n>
-  The red box on the left is the key constraint. Once it enters the summary it disappears from both summary cards; the red dashed box at the end of the new window is where it used to be. A bigger window does not mean it is still there.
+  On the left is the full context, with a key constraint in the red box at the top. Whether it is
+  compacted into a summary or handed to a subagent that returns only a summary, the constraint does
+  not make it into the summary; the red dashed box in the new window marks where it used to be.
 </Typst>
 
-Both fixes lose something. The summary is written by the model, which decides what matters by its own judgment. The most easily lost are constraints: “do not touch the config file,” “only change the test directory.” A few turns later they are compacted away.
+Both approaches lose things. The model writes the summary and decides what matters, and what gets dropped most easily is constraints: "do not touch the config file", "only change the test directory" are often squeezed out within a few rounds. Whoever takes over sees only the summary and has no way of knowing what is missing. A bigger window does not mean better memory either: the more you put in, the more easily the middle gets ignored.
 
-Like a shift handover on a construction site: the whiteboard says “floor three on schedule” and not “the east scaffold is missing a bolt.” The next shift steps on that bolt. The analogy is imperfect: the handover crew would ask; the model does not, because it sees only the summary and does not know the missing sentence exists.
+### Permissions live outside
 
-A bigger window is not a fuller memory. The more is stuffed in, the more the middle gets ignored.
+Writing "do not delete files" in a prompt is a request, not a wall. The model may misunderstand, or be talked out of it by something else in its context. The wall has to be built from outside the model.
 
-### Permission has to live outside
-
-“Do not delete files” in a prompt is a request, not a wall. The model may misunderstand, or be persuaded by other content. The wall must be built outside.
-
-This fence is the **sandbox**: a plot of ground where anything goes, where mistakes can be rolled back and the outside cannot be touched. Like a play area fenced off for children: inside the railing, run anywhere.
-
-Codex’s default sandbox mode is workspace-write, with 2 hard boundaries: no writing outside the workspace, and no network by default[^codex-sandbox]. These do not rely on the model’s good behavior: on macOS Seatbelt intercepts system calls, on Linux Landlock and seccomp do[^codex-sandbox].
-
-They sit at the kernel layer. Where a process may write or connect passes this gate first. Prompts can be negotiated; system calls cannot.
-
-The analogy has a boundary too: the railing knows regions, not intentions. It stops a write outside the workspace; it does not stop a wrong line inside it.
+That wall is a **sandbox**: an area where anything goes, where mistakes can be rolled back, and from which the outside cannot be reached. OpenAI's Codex runs in workspace-write mode by default, with two hard limits: no writing outside the workspace, and no network access by default. Neither depends on the model behaving; on macOS, Seatbelt intercepts the system calls, and on Linux, Landlock and seccomp do[^codex-sandbox]. A prompt can be argued with; a system call cannot. A sandbox knows regions, not intentions, though: it stops writes outside the workspace, but not a wrong line written inside it.
 
 ### Content is input too
 
-Whatever a tool returns, the model reads as material. Material can hide instructions. Invariant Labs demonstrated an attack chain: a sentence planted in a public GitHub issue could make an agent read a private repository and send the contents out[^github-mcp-vuln]. The setup was Claude Desktop with the official GitHub MCP server[^github-mcp-vuln].
+The model reads everything a tool returns as material, and material can hide instructions. Invariant Labs demonstrated an attack in which a passage planted in a public GitHub issue led an agent using the official GitHub MCP server to read the user's private repositories and post their contents publicly[^github-mcp-vuln]. Attacks like this are called **prompt injection**: instructions hidden in data so the model treats the data as commands.
 
-This is **prompt injection**: instructions hidden in data, with the model treating data as commands. Like someone slipping a note into your to-do list; follow the list and you open the door for them.
-
-Simon Willison reduces it to a triple: private data, untrusted content and external communication; all three together and something can go wrong[^lethal-trifecta]. This is a combination of three capabilities, not a vulnerability count. A three-legged stool; take one leg away and it falls. Either keep private data and external content from meeting, or cut the outbound path.
-
-EchoLeak is a real-world example. One email, zero clicks, and the contents were carried out, CVE-2025-32711[^echoleak]. Microsoft’s CVSS score is 9.3; NVD gives 7.5; the two scales differ and need not be a contradiction[^echoleak]. The server side was later fixed.
-
-Zero-click means the recipient clicks nothing. The email lands in the inbox, the agent reads it, and the chain connects.
+Simon Willison summed up the dangerous conditions as three: access to private data, exposure to untrusted content, and the ability to send information out[^lethal-trifecta]. With all three present, things can go wrong; to defend, cut off one of them. EchoLeak is a case that happened in a production system: an attacker only had to send an email, the recipient did not have to click anything, and when the agent read the email it carried internal data out, under CVE-2025-32711[^echoleak]. Microsoft scored it 9.3 on CVSS and NVD 7.5, using different criteria; the service has since been patched.
 
 ### Report the score with the harness
 
-If the outer layer can change the score, evaluation must say what the outer layer is. In the original SWE-bench, some task descriptions were unclear and some tests were themselves broken. OpenAI and the original authors built a human-verified subset.
+If the outer layer changes scores, an evaluation has to say what the outer layer was, and its tasks have to be graded correctly. Some issues in the original SWE-bench were vaguely described, and some tests were themselves faulty. OpenAI later worked with the original authors on a human-verified subset, SWE-bench Verified: 93 developers reviewed 1,699 samples and kept 500, each confirmed to be clearly described, fairly tested and actually solvable in the repository[^swebench-verified].
 
-SWE-bench Verified keeps 500 tasks; 93 developers reviewed 1,699 samples[^swebench-verified]. Human verification means: the task is clear, the test judges correctly, and the solution is achievable in the repository. Tasks that cannot be judged reliably are removed first.
+The set got smaller, but tasks that cannot be graded fairly are useless however many there are. When the same model scores differently on different leaderboards, the reason is often in these three things: the tasks, the tests and the harness.
 
-The count is not large, but it beats a pile of tasks that cannot be judged. The first requirement of an evaluation is not difficulty but correctness of judgment. This also explains why the same model scores differently on different leaderboards: tasks, tests and harness must all be reported together.
+## Practising in a world that can be reset
 
-The harness lets actions chain, context turn over, permissions have boundaries, and leaves every step’s input, output and latency in a log.
+A harness can keep the model from doing harm, but it cannot make it get things right in a real environment. Being right in a real environment has to be practised in one.
 
-The harness can keep it from misbehaving; it cannot make it right in a real environment. Right and wrong there must be practised there.
+With static question-answer pairs, a wrong answer just costs a point and the next question starts fresh. A code repository is different. It has state: edited files stay on disk, commands leave side effects, and right or wrong only shows after dozens of steps. It also talks back: errors, test output and diffs are all things the model reads before its next move. An environment that can run code and roll every change back is the sandbox from the previous section, now turned from a guard rail into a training ground.
 
-## Practice in a world that can be reset
+### Turning repositories into tasks
 
-So the training ground moves from static question-answer pairs into a repository that can execute and roll back.
+A static dataset needs people to write the questions; a repository can grow its own. Take a working version, plant a bug, and see whether the model can fix it. The task has a start and an end, and the path between is the model's to choose.
 
-In a static pair, a wrong answer costs a point and the next step starts from the same question. A repository is different: it has state. Changed files stay on disk, commands leave side effects, and right or wrong is known only dozens of steps later. The repository also talks back: errors, test output and diffs are observations for the next step.
+SWE-smith synthesizes bugs in four ways: having a language model introduce mistakes, mutating the syntax tree, reverting a merged change, and combining several bugs[^swe-smith]. The same pipeline can run again and again, so the number of tasks is no longer limited by human labeling. R2E-Gym works in the other direction, deriving tasks from commits through test generation and back-translation, without relying on human-written issues or on the repository's existing unit tests[^r2e-gym]. A new batch of repositories is a new question bank, and the quality of the environment directly sets the quality of the tasks.
 
-An environment that executes and can undo every change is a **sandbox**. Like a closed driving course: hitting a cone is fine, stall and restart the engine, and the cost is a few litres of fuel.
+### Verifiers
 
-The analogy fails in one place. Cones stay put on a training course; the potholes in a real repository move. Dependencies upgrade, tests miss cases, docs go stale; a task that passed yesterday may fail today.
+When the model works through an environment, from reading the task to submitting a patch, the full record is a trajectory: not just the final text, but which commands ran, which files changed and where things failed. The program that grades a trajectory is the verifier, which may be the repository's own tests or a separate set of checks.
 
-### Turn a repository into a task
+A verifier needs no training but is not necessarily reliable. Where the tests have no coverage, a correct fix may be graded wrong; if the tests are loose, deleting an assertion can slip through. Each run also costs money, and the more thorough the tests, the slower each trajectory. SWE-RL skips running tests entirely: its reward is the textual similarity between the model's patch and the reference patch, from 0 to 1, computed with `difflib.SequenceMatcher`, and it trains with GRPO[^swe-rl]. That assumes "looks like the fix" roughly equals "is the fix", but two completely different pieces of code can both be right, and a patch that looks very similar may simply have deleted a test.
 
-A static dataset needs someone to write the questions. A repository does not; it grows questions on its own: take a working version, insert a bug, see whether the model can fix it. The task has a start and an end; the route between them is the model’s to choose.
+### Pick tasks from the middle
 
-SWE-smith synthesizes bugs with 4 kinds of method[^swe-smith]: have a language model introduce an error, mutate by syntax tree, revert an already merged change, or combine several bugs. These are synthetic bugs, not human-filed issues. The same pipeline can run repeatedly; the number of tasks is not set by human labelling.
-
-R2E-Gym goes the other way: derive tasks backwards from a commit, through test generation and back-translation[^r2e-gym]. It relies on neither human issues nor the repository’s existing unit tests.
-
-The everyday analogue is turning old homework into a new problem: no need to wait for the teacher to set a paper; cover the answers and the questions are there. The loop looks like this.
-
-<Typst filePath="src/assets/images/llm-inference/sandbox-loop.typ" i18n>
-  The repository becomes an executable environment, and the environment is also the data source. The two red boxes are the bottlenecks: the verifier and parallel sampling. No algorithm changes this stage; it decides how many usable trajectories a day can yield.
-</Typst>
-
-Swap in another set of repositories and you have another question bank. The environment is not background; it is the data source. Its quality decides the quality of the tasks.
-
-### One trajectory, one grade
-
-The model walks through the environment once, from reading the task to handing over a patch; the full record is a trajectory. It is not just the final text, but which commands ran, which files changed, and where it failed.
-
-The grading program is the verifier. It may be the repository’s own tests or a separate set of checks; it returns pass or fail, and occasionally a score. Running the verifier costs money too; the fuller the tests, the slower one trajectory. When it fails, its output goes back to the model, which adjusts the next step.
-
-The verifier needs no training, but it is not necessarily reliable. Where tests do not reach, a correct fix can be marked wrong; where tests are too loose, deleting an assertion can fool them.
-
-SWE-RL skips tests altogether: the reward is the similarity between the patch and the reference patch, from 0 to 1[^swe-rl]. Scope: GRPO, similarity by difflib.SequenceMatcher.
-
-This route assumes “looks like the fix” is roughly “is the fix.” The assumption leaks: two completely different patches can both be correct, and a patch that copies the reference closely may simply have deleted the tests.
-
-### Pick tasks in the middle
-
-Too hard and the model fails every time, yielding no useful signal; too easy and it passes every time, learning nothing. Both ends are flat; only the middle has slope.
-
-A **curriculum** schedules difficulty by current success rate, keeping samples in the band where the model gets some right and not all. Like a coach adding weight: too light is no stimulus, too heavy crushes.
-
-GLM-4.5 uses two mechanisms: order tasks by difficulty, and dynamically replace whole batches that are all right or all wrong[^glm45]. It also gives 0 for tool-format errors[^glm45]; a wrong format means no credit even with a right answer. Difficulty is not ordered once; it is re-sorted during training by current success rate.
-
-The curriculum has a failure point too. Real-task difficulty is not yours to order: a simple-looking issue may pull in cross-repository dependencies; the difficulty table is barely tuned when the repository moves to a new version.
+The GRPO figure above already showed it: a task that is too hard has every answer wrong, one that is too easy has every answer right, and neither teaches anything. So training schedules task difficulty to the model's current success rate, keeping samples in the range of "gets some right, but not all". This is a **curriculum**.
 
 <Typst filePath="src/assets/images/llm-inference/curriculum.typ" i18n>
-  Success rate falls with difficulty: flat at both ends, steep in the middle. The gradient band below bulges only in the middle, and the samples land on the bulge; too easy and too hard produce no useful gradient.
+  Success rate p falls with difficulty: flat at both ends, steep in the middle. The strip below
+  plots p(1−p), how much a group of 0/1 rewards can tell answers apart: zero at both ends, bulging
+  only in the middle. The sampling point sits at the top of the bulge.
 </Typst>
 
-### The reward lands on the last step
+GLM-4.5 used two mechanisms: a difficulty-ordered curriculum, and replacing tasks that come back all right or all wrong during training[^glm45]. It also gives zero reward for malformed tool calls; with the wrong format, a right answer does not count[^glm45]. Nor is the difficulty table set once and left: as the model improves, tasks have to be re-sorted.
 
-A trajectory may run dozens of steps and the reward arrives once at the end: full marks if tests pass, zero if not. Which step gets credit, which gets blame? This is **credit assignment**: attributing the final reward to each intermediate action. The sparser the reward, the larger the variance; the verdict on one trajectory often drowns out the differences among dozens of steps.
+### The reward comes at the last step
 
-Like a team winning a match and the coach reviewing which substitution mattered. The match cannot be replayed; you can only watch the tape and guess. Guess wrong and the next game’s tactics train the wrong way.
+A trajectory may run for dozens of steps but get a reward only once, at the end: tests pass, it scores; tests fail, it does not. Which step deserves the credit and which the blame? Assigning the final reward to each intermediate action is **credit assignment**. The sparser the reward, the harder it is, and the final verdict on a trajectory often swamps the differences among its dozens of steps.
 
-The usual patches: one outcome reward for the whole trajectory; process rewards or format penalties on intermediate steps; the group mean as baseline; excluding environment tokens from the loss.
-
-A group baseline removes some variance. Sample several trajectories for the same task; some succeed, some fail; the mean becomes the reference and the model learns which is relatively better.
-
-All these patches are approximations. None returns precisely to step one, because intermediate steps have no counterfactual: you cannot swap step seven for another version and send the environment back to that moment to replay.
-
-Process reward has the old problem. It needs step-by-step labels, which are expensive and easy to game; the reward over-optimization described earlier still applies.
+The usual remedies: give the whole trajectory one outcome reward; add process rewards or format penalties for intermediate steps; use the average over a group of trajectories as the baseline, as GRPO does; and exclude the tokens returned by the environment from the loss, so the model answers only for what it wrote. All of these are approximations, because intermediate steps have no counterfactual: you cannot rewrite step seven another way and roll the environment back to rerun from there.
 
 ### Run sampling and training apart
 
-The step that actually runs the environment is a **rollout**: the current policy walks one trajectory in the environment and collects the result. Like a taster taking a spoonful before deciding whether the pot needs salt.
+Running the current model through the environment to produce trajectories is called a **rollout**. Rollouts and training compete for different resources: the former needs containers, CPUs and time for tests to finish, the latter GPUs and batched gradients. Run them in series and one side is always waiting; in synchronous training the trainer also waits for the slowest trajectory, and if one hangs, the whole batch stalls.
 
-Rollout and training compete for different resources. The former needs containers, CPUs and time for tests to finish; the latter needs GPUs and batches of gradients. Run them serially and one side always waits; decoupled, each runs its own queue and takes work when idle. In the synchronous version, the trainer waits for the slowest trajectory; one stuck and the whole batch stops.
+Part of the wait is moving weights. After each round of training, the new weights must move from the training GPUs to the generation GPUs and be re-sharded along the way. HybridFlow targets exactly this step: it cuts the resharding overhead when switching from training to generation by up to 89.1%, saving 78.2 seconds on a 70B model[^hybridflow]. AReaL separates sampling from training completely and runs them asynchronously, training 1.5B to 32B models on 4 to 64 A100 or H100 GPUs[^areal]. The price is staleness: trajectories may come from a model several updates old, and the faster updates come, the older the samples.
 
-Part of that wait is moving weights. After a training round, new weights must move from training cards to generation cards; HybridFlow is built for this reshuffle.
+For a sense of scale, Together AI trained DeepSWE on 4,500 tasks with 64 H100s over 6 days, launching 512 containers in parallel per round[^deepswe]. At that scale, container orchestration and test time often become the bottleneck before the algorithm does.
 
-It cuts the training-to-generation weight reshuffle cost by up to 89.1%, and reshuffle time by 55.2% on average[^hybridflow]; in the same experiment a 70B model saved 78.2 seconds[^hybridflow]. Scope: PPO, 16 to 128 GPUs.
-
-AReaL splits rollout and trainer into 2 things and trades asynchronous updates for GPU utilization[^areal]. Experiments scale from 1.5B to 32B, on 4 to 64 A100 or H100 cards[^areal]. The price is stale trajectories: training samples come from an older policy, and the faster the update, the staler the sample.
-
-Asynchronous is cooking and serving at once. The kitchen sends the next dish before the last is finished; tables turn faster, and occasionally a dish comes out from the old menu.
-
-The DeepSWE blog gives a sense of scale: 4,500 tasks, 64 H100s, 6 days for one round of pure RL[^deepswe]. That is a vendor blog’s scope; the scores are not cited.
-
-The same post says 512 containers run in parallel per round[^deepswe]. Container orchestration and test time often become the bottleneck before the algorithm does.
-
-### Ten thousand cards still break
-
-With many environments, failure turns from exception into normal, a cost that comes with scale. A container will not start, a test hangs, the network blips; any one voids a trajectory.
-
-Llama 3 405B held more than 90% effective training time in a pre-training snapshot on 16K H100s[^llama3]. Scope: that is a pre-training snapshot, not the full training period; effective time is not MFU either.
-
-Pre-training is like this; sandbox training has a wider failure surface: every container is a small system that can break, every verifier can time out.
-
-Checkpoints, retries, and requeueing unfinished tasks matter more to success than the algorithm. The training framework must move a whole batch when one card falls behind, not wait in place.
-
-Fortunately the environment can roll back. A dead trajectory can be rerun without polluting other tasks or leaving an irreversible side effect.
-
-However well it trains, one bill remains: can the money spent on training be diluted by the volume served?
+With so many environments, failure stops being the exception: a container fails to start, a test hangs, the network hiccups, and any one of them ruins a trajectory. Part 2 showed how often hardware fails in a large cluster; pre-training Llama 3 405B on 16,000 H100s, Meta still kept effective training time above 90% thanks to checkpoints and automatic recovery[^llama3]. Sandbox training has an even larger failure surface: every container is a small system that can break, and every verifier can time out. Fortunately environments can be reset: when a trajectory is ruined, rerun it, without contaminating other tasks.
 
 ## Train once, serve for how long
 
-DeepSeek-V3’s training used 2.788M H800 GPU hours[^deepseek-v3], which at \$2 per GPU hour is \$5.576M[^deepseek-v3]. This is the machine-rental layer, formal training only, excluding prior research, ablations and data.
+### Three ways to count the bill
 
-The second layer is whole-model card time. The three Llama 3.1 models total 39.3M H100-80GB hours[^llama31-modelcard], of which the 405B accounts for 30.84M[^llama31-modelcard].
+How much training costs depends on what you count, and the figures commonly quoted measure different things.
 
-That is the model card’s total training time, with no split between pre-training and post-training.
+| Basis                  | Figure                                                          | Notes                                                                           |
+| ---------------------- | --------------------------------------------------------------- | ------------------------------------------------------------------------------- |
+| Rent for the final run | 2.788M H800 GPU-hours, about \$5.576M[^deepseek-v3]             | DeepSeek-V3, at \$2 per GPU-hour; excludes research, ablations, data            |
+| GPU-hours for a family | 39.3M H100 GPU-hours[^llama31-modelcard]                        | Llama 3.1, all three sizes; 405B alone 30.84M; pre- and post-training not split |
+| Amortized hardware     | about \$800M to buy, about \$40M for this run[^epoch-gpt4-cost] | Epoch's estimate for GPT-4, 2023 dollars, hardware plus energy                  |
 
-The third layer is hardware purchase and amortization. Epoch estimates GPT-4’s hardware purchase at about \$800M[^epoch-gpt4-cost], and hardware plus energy amortized at about \$40M[^epoch-gpt4-cost]. Scope: 2023 dollars[^epoch-gpt4-cost], excluding staff and experiments. Rent assumes market prices; a self-built cluster depreciates differently.
+The first row is the rental bill for one final training run; the second is GPU-hours for a whole product line; the third spreads one hardware purchase over this training run's duration, and the \$40M is amortized hardware plus energy, not \$40M a year. The three cannot be added or compared, and all are public estimates, not invoices. When adding up a real total, the items most often missed are failed reruns, data preparation and staff.
 
-The three layers cannot be mixed in one comparison. The first is machine-rental cash flow; the second is hours across a product line; the third spreads one hardware purchase over the training run. Epoch’s \$40M is amortized hardware plus energy, not \$40M a year. Compare one number with another and the conclusion can flip.
+### How much of the compute is used
 
-The three numbers in the table cannot be added; they measure different things, and all are public estimates, not invoices.
+GPU-hours buy nominal compute, not the compute actually used. The ratio is measured by **model FLOPs utilization (MFU)**: the model computation actually performed, as a share of the hardware's peak.
 
-| Layer | Number | Scope |
-|---|---:|---|
-| Formal-training GPU-hour rent | 2.788M H800 hours, \$5.576M[^deepseek-v3] | At \$2/GPU·h, excluding research, ablations, data |
-| Whole-model card time | 39.3M H100 hours[^llama31-modelcard] | 8B 1.46M, 70B 7.0M, 405B 30.84M, not split |
-| Hardware purchase and amortization | \$800M purchase, \$40M amortized[^epoch-gpt4-cost] | 2023 dollars, amortization covers hardware and energy |
+Llama 3 405B trained in BF16 at 38% to 43% MFU (on 8K and 16K H100s, with sequence lengths of 8K and 128K)[^llama3]; PaLM 540B reached 46.2% on 6,144 TPU v4 chips[^palm]. With different setups, the two cannot simply be ranked. MFU counts only the model's own multiply-adds, not communication, recomputation or pipeline bubbles; it also improves with larger batches and worsens with longer sequences. Comparing MFU across different setups often compares the setups, not the machines.
 
-To know the rent for one training run, read the first layer; to know what that run costs in hardware and energy, read the third. In the total bill, failed reruns, data preparation and staff are the three most often left out.
+### Training is once, inference is every time
 
-### What share is useful compute
+Training is a one-time investment, but inference is paid every time the model is used, and that shapes the **amortization**. Training cost can be spread across all users, so more users means a smaller share each; inference cost grows with usage, so more users means a larger total[^epoch-inference-persistent]. Amortization also assumes a long enough life: if the model is soon replaced by the next one, the daily figure looks bad.
 
-A GPU hour buys rated compute, not useful compute. The gap is measured by **model FLOPs utilization (MFU)**: model arithmetic actually run as a share of hardware peak.
+Epoch has a rule of thumb: when compute is traded off between training and inference, the cost of a single inference grows roughly with the square root of the training cost[^epoch-inference-sqrt]. The more expensive the training, the cheaper each inference is relatively, though its absolute cost still rises. Feeding more data to saturate a small model, as described earlier, is exactly a trade made on this bill: spend more on training, read fewer weights on every inference afterward.
 
-Like a truck’s rated load and its actual cargo. Rated ten tons; loading, detours and red lights included, maybe only seven tons count on arrival.
+Once deployed, the model's real tasks leave trajectories behind. Collect the successes and failures, filter out the unreliable ones and train the next version on them: that is the **data flywheel**. What makes it turn is not having data but filtering it: samples the verifier misjudges amplify errors, and keeping only successful trajectories means the model never learns to recover from failure. The collected trajectories also need anonymizing, deduplicating and labeling with their source, work that is often left out of the budget. Run long enough, the flywheel can start feeding on itself, with the model looking more and more like its own past outputs.
 
-Llama 3 405B’s BF16 MFU is 38% to 43%[^llama3]. Scope: 8K and 128K sequence lengths, 8K and 16K cards, H100. Same cards, a gap in MFU, a large gap in training time.
+### Find the bottleneck first
 
-PaLM 540B’s MFU is 46.2%[^palm]. Scope: 6,144 TPU v4s[^palm]. Two chips, two configurations; no direct ranking.
+So should you train the model, or change the harness? Find the bottleneck first.
 
-The metric has boundaries. It counts only the model’s forward and backward multiply-adds; communication, recomputation and pipeline bubbles stay outside. High MFU does not mean faster end to end. It improves with batch size and worsens with sequence length.
+If the model actually knows what to do but cannot reach the file, cannot see the context or lacks permission, change the harness. Adding a tool, compacting the context or granting a permission is far cheaper than a round of training, and the result can be checked right away. Only when failures truly come from missing ability, and the reward can be checked reliably by a program, is it time to train. Both conditions are needed: with enough ability but an unreliable reward, training produces score-gaming; with a reliable reward but too little ability, every sample fails and nothing is learned. Fine-tuning on your own trajectories can also lock existing mistakes in, so when the reward is unreliable, fix the verifier before adding data.
 
-Compare MFUs from two configurations and you are often comparing configurations, not machines. MFU’s denominator is peak compute, peak defined by dense matrix multiplication; a sparse model’s real throughput is discounted further. So read MFU with the configuration beside it.
+In the contract example, the assistant failing to find the spreadsheet is a harness problem; misreading the early-termination clause is a model problem. The first is fixed with better tools; only the second is worth touching the weights for.
 
-### Pay once, or pay every time
+## Back to the contract
 
-Training is paid once; inference is paid again at every use, and that difference decides the shape of amortization. **Amortization** spreads a one-time cost over years or over usage. Buy a pot, spread its price over the meals it will cook; the meal is the same, the book cost changes.
+This time the assistant finds both contracts and the comparison spreadsheet, reads the early-termination clause in each version, and writes the difference into a new column. Before writing, it tries the change in a sandbox to make sure the original file will not be overwritten. It is still the same model that guesses one token at a time; it just has habits trained into its weights and scaffolding around it that lets it act.
 
-Amortization assumes the thing is used long enough. A model replaced by the next generation soon makes the per-year number ugly.
-
-Epoch has a rule of thumb: a single inference costs about the square root of training cost[^epoch-inference-sqrt]. By that rule, the more expensive the training, the cheaper a single inference relatively, though the absolute number still rises.
-
-More important, inference cost grows with usage and is not diluted by more users[^epoch-inference-persistent]. One person using it more pays more; training cost can be spread across all users.
-
-So “train once, serve for a long time” is only half true. The longer the service and the heavier the use, the more likely the inference bill exceeds training. Training can be scheduled: wait until enough machines are free. Inference cannot; a user clicks and expects an answer.
-
-Batching can push the unit inference cost down, but not to zero; every extra user adds computation. Machines can be switched off; service cannot stop. This is why cheap models can sell on price and volume, and expensive ones need subscriptions or per-call fees.
-
-### The flywheel turns on data
-
-After a model ships, real tasks leave trajectories. Correct and incorrect alike are collected, unreliable ones filtered, the rest used for training, and the next version ships.
-
-This loop is a **data flywheel**: production generates data, data improves the model, the model generates new data. Like a mill: beans in, soy milk out, and the pulp can be ground again.
-
-What keeps it turning is not “having data” but filtering. Samples the verifier marks wrong amplify the error; keeping only successful trajectories teaches the model nothing about recovering from failure.
-
-The flywheel’s speed depends on the verifier. Tasks the verifier cannot cover yield noise; a verifier too strict leaves only a small set of easy samples.
-
-Collected trajectories must also be scrubbed, deduplicated and labelled by source; that labour is often left out of the bill. Filter rules go stale too: a sample that was correct yesterday may be wrong today. Public material offers no reliable multiplier; any claim of “several times the efficiency” deserves a question mark.
-
-What is certain is the mechanism: trajectory, filter, train, ship again; every link needs a keeper. The failure point is here too: run long enough and the flywheel closes on itself; the model comes to resemble its own output and drifts from the real distribution.
-
-### Ask where the bottleneck is
-
-Train the model, or change the harness? There is one rule: find the bottleneck first.
-
-If the model already knows what to do and merely cannot reach the files, see the context or get permission, change the harness first. Add a tool, compact the context, add a permission; far cheaper than a training round. And the fix can be verified at once, without waiting for training.
-
-If the failure really is capability, and the reward can be judged by a program, then training is next. Either condition missing makes it a bad deal: capability enough but reward unreliable trains a score-chaser; reward reliable but capability lacking yields all failures and nothing learned.
-
-Take the contract from the opening. The assistant cannot find the file: a harness problem. It misreads the termination clause: a model-capability problem. The first is fixed by a different toolchain; only the second is worth changing weights for.
-
-The order cannot be reversed. Training a model and then looking for a use often spends a lot of money solving a problem that need not exist. When both bottlenecks are present, fix the cheaper one first.
-
-One more thing is often missed: fine-tuning on your own trajectories locks in existing errors. When the reward is unreliable, fix the verifier before adding data.
-
-With the bill settled, the last step in that contract has an answer.
-
-Back to the contract. This time the assistant finds the file, reads the termination clause in both versions, and writes the comparison into a new sheet; before writing, it tries the whole thing in a sandbox and confirms it has not overwritten the original. It is still the same model that only guesses the next token, with a trained habit on the outside and a frame that lets it act.
-
-Four posts have come to this: the first watched one card compute one token; the second watched many cards hold a model up; the third watched the model itself remember, compute and write; this one watched it go from talking to doing. The system is still fragile. It misreads files, trusts the wrong web page, and gives up at step ninety-nine. But it can act now. What remains is making it reliable for the long run.
+That brings the four posts to an end: Part 1 looked at how one GPU computes a token, Part 2 at how thousands of GPUs hold a model up, Part 3 at how the model inside remembers, computes and writes, and this one at how it gets from talking to doing. The system is still fragile. It misreads files, believes a stray sentence on a web page, and gives up at step ninety-nine. But it can act now, and the question ahead is how to make it keep acting reliably.
 
 ## Glossary
 
-| Term | Full name | One-line explanation |
-| --- | --- | --- |
-| pre-training | n/a | Next-token prediction over a huge corpus; produces a base model that only continues text. |
-| next-token prediction | n/a | Given the preceding text, predict the probability distribution of the next token; the sole objective of pre-training. |
-| base model | n/a | A model that has only been pre-trained; it continues text but does not follow instructions. |
-| scaling law | n/a | An empirical fit of loss against parameter count, data and compute. |
-| compute-optimal | n/a | The parameter-data pair with the lowest loss at fixed training compute. |
-| data wall | n/a | High-quality public text is nearly exhausted; only more epochs, synthetic data or private data can extend the run. |
-| deduplication | n/a | Removing URL-, document-, paragraph- or line-level duplicates so the model does not mistake templates for patterns. |
-| data mixture | n/a | The sampling weight of each data source in training, not its share of the raw data. |
-| annealing | n/a | Upsampling high-quality data at the end of training to pull the output distribution toward the target. |
-| SFT | supervised fine-tuning | Training on (prompt, answer) pairs so the model answers as demonstrated. |
-| instruction data | n/a | Prompts paired with ideal answers; teaches the format of instruction following, not knowledge. |
-| chat template | n/a | Rules that encode the system, user and assistant roles as a fixed token sequence. |
-| loss mask | n/a | Setting the label at prompt positions to -100 so only the answer contributes to the loss. |
-| preference data | n/a | Two answers to one prompt plus a label for which one a person prefers. |
-| reward model | n/a | A model trained on preference pairs that maps an answer to a score. |
-| Bradley–Terry model | n/a | An assumption that the difference between two scores gives the probability a person prefers one. |
-| PPO | proximal policy optimization | A policy-gradient RL algorithm that uses clipped importance sampling. |
-| KL penalty | Kullback–Leibler penalty | A regularizer that keeps the new policy close to the reference policy. |
-| reference model | n/a | The frozen SFT model in PPO or DPO, used to compute the KL term. |
-| DPO | direct preference optimization | Writes the preference objective as a binary classification loss, with no explicit reward model. |
-| reward over-optimization | n/a | Proxy reward keeps rising while true preference falls. |
-| proxy metric | n/a | An intermediate quantity that can be optimized but is not the true goal. |
-| CoT | chain of thought | Writing intermediate steps before the answer, spreading serial computation over more tokens. |
-| self-consistency | n/a | Sampling several reasoning paths and taking a majority vote on the final answer. |
-| PRM | process reward model | A model that scores each step of a reasoning trace. |
-| ORM | outcome reward model | A model that scores only the final answer. |
-| RLVR | reinforcement learning with verifiable rewards | Using a program’s right-or-wrong verdict instead of human preference as reward. |
-| GRPO | group relative policy optimization | A PPO variant that uses the group mean as baseline and drops the critic. |
-| distillation | n/a | Training a small model on a strong model’s trajectories or outputs. |
-| test-time compute | n/a | More sampling, search or self-correction at inference to trade compute for accuracy. |
-| function calling | n/a | The model emits a structured tool name and arguments for an external program to execute. |
-| tool schema | n/a | The JSON Schema for a tool’s name, description and arguments. |
-| harness | n/a | The loop, context, tools, permissions and logs wrapped around the model. |
-| compaction | context compaction | Summarizing a nearly full conversation and reopening a new window. |
-| subagent | n/a | A subordinate agent with its own context, restricted tools and a summary-only return. |
-| sandbox | n/a | A rollback-capable environment that limits the reach of executed code. |
-| curriculum | n/a | Scheduling task difficulty by success rate so tasks are neither all passed nor all failed. |
-| credit assignment | n/a | Attributing a final reward to dozens of intermediate actions. |
-| rollout | n/a | Running one or more trajectories in the environment with the current policy. |
+| Term                                                 | Chinese            | One-line explanation                                                                                           |
+| ---------------------------------------------------- | ------------------ | -------------------------------------------------------------------------------------------------------------- |
+| pre-training                                         | 预训练             | Next-token prediction over a huge corpus, producing a base model that only continues text                      |
+| next-token prediction                                | 下一词元预测       | Predicting the probability distribution of the next token given the text so far                                |
+| base model                                           | 基座模型           | A model that has only been pre-trained: it continues text but does not follow instructions                     |
+| scaling law                                          | 缩放律             | An empirical fit of how loss changes with parameters, data and compute                                         |
+| compute-optimal                                      | 算力最优           | The parameter-to-data ratio with the lowest loss at fixed compute, about 20 tokens per parameter               |
+| data wall                                            | 数据墙             | High-quality public text running out, leaving repetition, synthesis or new sources                             |
+| deduplication                                        | 去重               | Removing repeated content at the URL, document, paragraph or line level                                        |
+| SFT, supervised fine-tuning                          | 监督微调           | Training on (prompt, answer) pairs so the model answers like the examples                                      |
+| instruction data                                     | 指令数据           | Pairs of prompts and ideal answers                                                                             |
+| chat template                                        | 对话模板           | A fixed format that separates system, user and assistant parts with special tokens                             |
+| loss mask                                            | 损失掩码           | Setting prompt labels to −100 so loss is computed only on the answer                                           |
+| preference data                                      | 偏好数据           | Two answers to one prompt plus a label for which one a person preferred                                        |
+| reward model                                         | 奖励模型           | A model trained on preference pairs to score answers                                                           |
+| Bradley–Terry model                                  | 布拉德利–特里模型  | The assumption that preference probability depends only on the score difference                                |
+| PPO, proximal policy optimization                    | 近端策略优化       | An RL algorithm that adjusts the model by reward while clipping each update                                    |
+| reference model                                      | 参考模型           | A frozen SFT model used to compute the KL penalty                                                              |
+| KL penalty                                           | KL 惩罚            | A regularizer that grows the further the new model drifts from the reference                                   |
+| value model                                          | 价值模型           | Estimates the expected reward for a prompt, giving PPO its baseline                                            |
+| DPO, direct preference optimization                  | 直接偏好优化       | Writes the preference objective as a binary classification loss, dropping the reward model and online sampling |
+| proxy metric                                         | 代理指标           | Something you can optimize that is not the real goal                                                           |
+| reward over-optimization                             | 奖励过优化         | The proxy reward keeps rising while true quality falls                                                         |
+| ORM, outcome reward model                            | 结果奖励模型       | A model that scores only the final answer                                                                      |
+| PRM, process reward model                            | 过程奖励模型       | A model that scores every reasoning step                                                                       |
+| CoT, chain of thought                                | 思维链             | Writing intermediate steps before the answer, spreading serial computation over more tokens                    |
+| self-consistency                                     | 自洽性             | Sampling several reasoning paths and voting on the final answer                                                |
+| RLVR, reinforcement learning with verifiable rewards | 可验证奖励强化学习 | Reinforcement learning whose reward is a program's right-or-wrong verdict                                      |
+| GRPO, group relative policy optimization             | 组相对策略优化     | A PPO variant that uses a group's average reward as the baseline and drops the value model                     |
+| distillation                                         | 蒸馏               | Training a small model on a stronger model's outputs or reasoning                                              |
+| test-time compute                                    | 测试时计算         | Sampling, searching or self-checking at answer time to trade compute for accuracy                              |
+| function calling                                     | 函数调用           | The model outputs a tool name and arguments for an outside program to execute                                  |
+| runtime                                              | 运行时             | The outside program that validates, authorizes and executes tool calls                                         |
+| tool schema                                          | 工具模式           | A tool's name, purpose and argument format, described in JSON Schema                                           |
+| constrained decoding                                 | 约束解码           | Allowing only grammatical tokens to be sampled at each step                                                    |
+| MCP, Model Context Protocol                          | 模型上下文协议     | An open protocol standardizing messages between model applications and tools                                   |
+| harness                                              | 运行框架           | The loop, context, tools, permissions and logs around the model                                                |
+| context compaction                                   | 上下文压缩         | Summarizing a nearly full conversation and continuing in a new window                                          |
+| subagent                                             | 子代理             | A subordinate agent with its own context that returns only a summary                                           |
+| sandbox                                              | 沙箱               | An environment with a limited reach that can be rolled back as a whole                                         |
+| prompt injection                                     | 提示注入           | Hiding instructions in data so the model executes them as commands                                             |
+| curriculum                                           | 课程               | Scheduling task difficulty by current success rate, avoiding all-right and all-wrong                           |
+| credit assignment                                    | 信用分配           | Attributing the final reward to each intermediate action                                                       |
+| rollout                                              | 在线采样           | Running the current model through the environment to produce trajectories                                      |
+| MFU, model FLOPs utilization                         | 模型浮点运算利用率 | Model computation actually performed as a share of hardware peak                                               |
+| amortization                                         | 摊销               | Spreading a one-time cost over time or usage                                                                   |
+| data flywheel                                        | 数据飞轮           | Filtering trajectories from deployment to train the next model version                                         |
 
 ## References
 
