@@ -21,14 +21,20 @@
     anchor: "north-west",
   )
   let tile(x, y, size, active: false, shared: false, zero: false) = {
-    let color = if shared { p.green } else if active { p.blue } else {
+    let color = if shared {
+      p.green
+    } else if active {
+      p.blue
+    } else {
       p.overlay0
     }
     rect(
       (x, y),
       (x + size, y - size),
       radius: 0.035cm,
-      fill: if zero { none } else {
+      fill: if zero {
+        none
+      } else {
         color.transparentize(if active or shared { 35% } else { 91% })
       },
       stroke: (

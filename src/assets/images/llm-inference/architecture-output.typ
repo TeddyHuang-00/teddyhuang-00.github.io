@@ -16,9 +16,15 @@
   ..values
     .enumerate()
     .map(((index, value)) => {
-      let color = if value == mask { p.overlay0 } else if index in revised {
+      let color = if value == mask {
+        p.overlay0
+      } else if index in revised {
         p.peach
-      } else if index in draft { p.blue } else { p.green }
+      } else if index in draft {
+        p.blue
+      } else {
+        p.green
+      }
       box(
         width: 59pt,
         height: 29pt,

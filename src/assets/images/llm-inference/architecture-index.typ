@@ -9,7 +9,9 @@
   height: 26pt,
   radius: 3pt,
   stroke: 0.8pt + color,
-  fill: if filled { color.transparentize(73%) } else {
+  fill: if filled {
+    color.transparentize(73%)
+  } else {
     color.transparentize(95%)
   },
   align(center + horizon, fit-label(body, w, size: fs.label, padding: 4pt)),

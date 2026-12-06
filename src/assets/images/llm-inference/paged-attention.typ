@@ -63,7 +63,9 @@
       rect(
         (tx + k * cw, y - ch / 2 + 0.1),
         (tx + (k + 1) * cw, y + ch / 2 - 0.1),
-        fill: if isshared { shared.transparentize(80%) } else {
+        fill: if isshared {
+          shared.transparentize(80%)
+        } else {
           col.transparentize(86%)
         },
         stroke: (paint: if isshared { shared } else { col }, thickness: 1.6pt),
@@ -104,7 +106,9 @@
   ))
   for (n, col) in owner {
     let (x, y) = pos(n)
-    let fill = if col == none { palette.surface0 } else {
+    let fill = if col == none {
+      palette.surface0
+    } else {
       col.transparentize(80%)
     }
     let paint = if col == none { palette.overlay0 } else { col }
@@ -121,7 +125,9 @@
     )
     content((x + bw / 2, y), t([#n], size: fs.label, fill: if col == none {
       palette.overlay1
-    } else { palette.text }))
+    } else {
+      palette.text
+    }))
   }
   // label under the shared block
   let (sx, sy) = pos(3)

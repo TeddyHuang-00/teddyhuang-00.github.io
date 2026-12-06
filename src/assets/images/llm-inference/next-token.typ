@@ -73,12 +73,18 @@
   for (i, (c, p)) in cands.enumerate() {
     let y = top - i * row
     let last = i == n - 1
-    let col = if i == 0 { palette.green } else if last {
+    let col = if i == 0 {
+      palette.green
+    } else if last {
       palette.overlay0
-    } else { palette.blue }
+    } else {
+      palette.blue
+    }
     content((bx - 0.3, y), anchor: "east", t(c, size: lsz, fill: if last {
       palette.subtext0
-    } else { auto }))
+    } else {
+      auto
+    }))
     let w = barmax * p / 40
     rect(
       (bx, y - 0.3),

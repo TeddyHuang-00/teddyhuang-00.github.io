@@ -19,10 +19,14 @@
     thickness: 2pt,
   ))
 
-  let ctx = if lang == "zh" { ([今天], [天气]) } else {
+  let ctx = if lang == "zh" {
+    ([今天], [天气])
+  } else {
     ([The], [weather], [today])
   }
-  let draft = if lang == "zh" { ([很], [好], [适合], [跑步]) } else {
+  let draft = if lang == "zh" {
+    ([很], [好], [适合], [跑步])
+  } else {
     ([is], [nice], [to], [go])
   }
   let fix = if lang == "zh" { [出门] } else { [for] }
@@ -38,7 +42,9 @@
   let ctxw = ctx.map(cw)
   let slotw = range(draft.len()).map(i => calc.max(cw(draft.at(i)), if i == ok {
     cw(fix)
-  } else { 0 }))
+  } else {
+    0
+  }))
 
   let labels = (
     tr[小模型起草][Small model\ drafts],
@@ -78,7 +84,9 @@
     cell(dx.at(i), y1, slotw.at(i), tok, palette.mauve, 82%, dash: "dashed")
     // the small model writes them in sequence, starting from the context
     {
-      let a = if i == 0 { cx.last() + ctxw.last() / 2 } else {
+      let a = if i == 0 {
+        cx.last() + ctxw.last() / 2
+      } else {
         dx.at(i - 1) + slotw.at(i - 1) / 2
       }
       let b = dx.at(i) + slotw.at(i) / 2
@@ -115,9 +123,15 @@
       mark: (end: "stealth", scale: 0.6),
       stroke: (paint: palette.overlay0, thickness: 1.2pt),
     )
-    let (mark, col) = if i < ok { (sym.checkmark, palette.green) } else if (
+    let (mark, col) = if i < ok {
+      (sym.checkmark, palette.green)
+    } else if (
       i == ok
-    ) { (sym.crossmark, palette.red) } else { ([–], palette.overlay0) }
+    ) {
+      (sym.crossmark, palette.red)
+    } else {
+      ([–], palette.overlay0)
+    }
     content((m, y2), t(mark, size: fs.label, fill: col))
   }
 

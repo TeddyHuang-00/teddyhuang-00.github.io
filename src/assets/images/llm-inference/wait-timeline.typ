@@ -21,7 +21,9 @@
   let lsz = fs.label
   let toks = if lang == "zh" {
     ([很], [好], [，], [适], [合], [出], [门])
-  } else { ([is], [nice], [,], [good], [for], [a], [walk]) }
+  } else {
+    ([is], [nice], [,], [good], [for], [a], [walk])
+  }
   let qlabel = tr[排队][queue]
   let plabel = tr[预填充][prefill]
   let sw = calc.max(1.0, ..toks.map(k => tw(k, size: fs.label) + 0.2))

@@ -25,7 +25,9 @@
   let parts = s.split(".")
   let int = parts.at(0)
   let frac = if parts.len() > 1 { parts.at(1) } else { "" }
-  if digits == 0 { int } else {
+  if digits == 0 {
+    int
+  } else {
     int + "." + frac + "0" * calc.max(0, digits - frac.len())
   }
 }
@@ -42,9 +44,17 @@
 
 // >=100 integer, >=10 one decimal, <10 three significant digits.
 #let fmt(n) = {
-  if n >= 100 { grouped(n) } else if n >= 10 { fixed(n, 1) } else if n >= 1 {
+  if n >= 100 {
+    grouped(n)
+  } else if n >= 10 {
+    fixed(n, 1)
+  } else if n >= 1 {
     fixed(n, 2)
-  } else if n >= 0.1 { fixed(n, 3) } else { fixed(n, 4) }
+  } else if n >= 0.1 {
+    fixed(n, 3)
+  } else {
+    fixed(n, 4)
+  }
 }
 
 #let max-of(values) = (
@@ -121,9 +131,13 @@
 
 // Plain text of a label, so it can be measured and split at the `·` separator.
 #let plain(c) = {
-  if c.has("text") { c.text } else if c.has("children") {
+  if c.has("text") {
+    c.text
+  } else if c.has("children") {
     c.children.map(plain).join("")
-  } else { " " }
+  } else {
+    " "
+  }
 }
 
 // One line if it fits; otherwise split at `·`, else at the word boundary that
@@ -131,7 +145,9 @@
 #let title-lines(title, width) = {
   let s = plain(title).trim()
   let fits(line) = measure(t(line, size: fs.label)).width <= width
-  if fits(s) { (s,) } else {
+  if fits(s) {
+    (s,)
+  } else {
     let parts = s.split("·").map(part => part.trim())
     if parts.len() == 2 and fits(parts.at(0)) and fits(parts.at(1)) {
       parts

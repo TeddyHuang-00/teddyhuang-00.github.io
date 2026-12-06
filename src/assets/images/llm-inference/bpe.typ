@@ -45,7 +45,9 @@
         (x, y - bh / 2),
         (x + w, y + bh / 2),
         radius: 0.1,
-        fill: if on { palette.peach.transparentize(55%) } else {
+        fill: if on {
+          palette.peach.transparentize(55%)
+        } else {
           palette.overlay1.transparentize(88%)
         },
         stroke: (
@@ -59,7 +61,9 @@
     content((5 * u + 4 * g + 0.6, y), anchor: "west", t(
       label,
       size: fs.note,
-      fill: if hot == none { palette.subtext0 } else {
+      fill: if hot == none {
+        palette.subtext0
+      } else {
         palette.peach.darken(15%)
       },
     ))

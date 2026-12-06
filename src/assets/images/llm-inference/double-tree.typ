@@ -93,7 +93,9 @@
     circle(
       (x + 0.25, ly),
       radius: 0.22,
-      fill: if k == 0 { palette.overlay1.transparentize(45%) } else {
+      fill: if k == 0 {
+        palette.overlay1.transparentize(45%)
+      } else {
         palette.background
       },
       stroke: (paint: palette.overlay1, thickness: 1.6pt),

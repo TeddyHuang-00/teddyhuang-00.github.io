@@ -76,7 +76,9 @@
   let col-w(i) = calc.max(
     ..rows.map(r => tw(r.at(i), size: if i == 0 {
       fs.note
-    } else { sz })),
+    } else {
+      sz
+    })),
     tw(
       heads.at(i),
       size: hsz,

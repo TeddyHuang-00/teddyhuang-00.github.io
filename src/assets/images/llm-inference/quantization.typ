@@ -138,7 +138,9 @@
   let l2x = x0 + calc.max(9.0, l1w + 0.8)
   let l2 = if l2x + 0.55 + tw(l2text, size: fs.note) <= width + 0.2 {
     (l2x, ly)
-  } else { (x0, ly - 1.0) }
+  } else {
+    (x0, ly - 1.0)
+  }
   rect(
     (l2.at(0), l2.at(1) - 0.18),
     (l2.at(0) + 0.36, l2.at(1) + 0.18),

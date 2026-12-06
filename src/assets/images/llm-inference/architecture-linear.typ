@@ -35,7 +35,9 @@
     let update = range(9).map(j => if j == i * 3 + i
       or j == i * 3 + calc.rem(i + 1, 3) {
       fill.transparentize(50%)
-    } else { p.overlay0.transparentize(95%) })
+    } else {
+      p.overlay0.transparentize(95%)
+    })
     matrix(x, 3.94, update)
     arrow((x + 1.125, 1.58), (x + 1.125, 0.96))
     let state = range(9).map(j => if calc.floor(j / 3) <= i
@@ -44,7 +46,9 @@
           or calc.rem(j, 3) == calc.rem(calc.floor(j / 3) + 1, 3)
       ) {
       ink.at(calc.floor(j / 3)).transparentize(50%)
-    } else { p.overlay0.transparentize(95%) })
+    } else {
+      p.overlay0.transparentize(95%)
+    })
     matrix(x, 0.81, state)
     content((x + 1.125, -1.91), t([$S_(#(i + 1))$], size: fs.label))
     if i < 2 {

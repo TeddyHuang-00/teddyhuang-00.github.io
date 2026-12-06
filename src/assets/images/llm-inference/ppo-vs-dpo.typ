@@ -50,7 +50,9 @@
       fill: if dropped { none } else { col.transparentize(85%) },
       stroke: if dropped {
         (paint: palette.overlay0, thickness: 1.3pt, dash: "dashed")
-      } else { (paint: col, thickness: 1.6pt) },
+      } else {
+        (paint: col, thickness: 1.6pt)
+      },
     )
     let fg = if dropped { palette.overlay0 } else { palette.text }
     content((x + bw / 2, y + 0.3 + sub-h + 0.35), anchor: "south", align(

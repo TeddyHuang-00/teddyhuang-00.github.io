@@ -35,7 +35,9 @@
       (x, y - h / 2),
       (x + w, y + h / 2),
       radius: 0.06cm,
-      fill: if solid { col.transparentize(70%) } else {
+      fill: if solid {
+        col.transparentize(70%)
+      } else {
         palette.overlay0.transparentize(85%)
       },
       stroke: (

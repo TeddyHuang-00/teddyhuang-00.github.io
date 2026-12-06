@@ -203,7 +203,9 @@
     lx.last() + 0.7 + tw(items.last().at(3), size: fs.note) <= 14 * u + 0.3
   )
   for (k, it) in items.enumerate() {
-    if fits or k < 2 { sw(lx.at(k), ..it) } else {
+    if fits or k < 2 {
+      sw(lx.at(k), ..it)
+    } else {
       let ly = ly - 0.6
       rect(
         (0, ly - 0.2),

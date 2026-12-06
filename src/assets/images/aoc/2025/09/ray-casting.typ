@@ -62,7 +62,9 @@
       anchor: "center",
       scale: 2,
       fill: if calc.rem(sl.len(), 2) == 0 { palette.red } else { palette.blue },
-      stroke: if calc.rem(sl.len(), 2) == 0 { palette.red } else {
+      stroke: if calc.rem(sl.len(), 2) == 0 {
+        palette.red
+      } else {
         palette.blue
       },
     )

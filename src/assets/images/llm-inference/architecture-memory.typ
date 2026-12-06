@@ -23,7 +23,11 @@
 #let slots(stored, read) = grid(
   columns: (auto,) * 12, column-gutter: 2pt,
   ..range(1, 13).map(i => {
-    let color = if i in read { p.peach } else if i in stored { p.blue } else {
+    let color = if i in read {
+      p.peach
+    } else if i in stored {
+      p.blue
+    } else {
       p.overlay0
     }
     slot(

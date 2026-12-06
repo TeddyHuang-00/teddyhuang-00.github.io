@@ -62,7 +62,9 @@
       (ex(i) - bw / 2, 0),
       (ex(i) + bw / 2, bh),
       radius: 0.1cm,
-      fill: if on { palette.peach.transparentize(50%) } else {
+      fill: if on {
+        palette.peach.transparentize(50%)
+      } else {
         palette.surface0
       },
       stroke: (
@@ -72,7 +74,9 @@
     )
     content((ex(i), bh / 2), t(str(i + 1), size: fs.note, fill: if on {
       palette.text
-    } else { palette.overlay1 }))
+    } else {
+      palette.overlay1
+    }))
   }
   // the label sits under the unchosen experts on the right, clear of the arrows
   content((ex(7) + bw / 2, -0.15), anchor: "north-east", t(
