@@ -47,7 +47,9 @@
       weight: "bold",
     ))
     content((x-end, top + 0.5), anchor: "east", t(
-      if mean == 1 { tr[组平均 1 · 没有信号][group mean 1 · no signal] } else {
+      if mean == 1 {
+        tr[组平均 1 · 没有信号][group mean 1 · no signal]
+      } else {
         tr[组平均 #str(mean)][group mean #str(mean)]
       },
       size: num,
@@ -88,9 +90,13 @@
         fill: col,
       ))
       let a = rw - mean
-      let acol = if a > 0.001 { palette.green } else if a < -0.001 {
+      let acol = if a > 0.001 {
+        palette.green
+      } else if a < -0.001 {
         palette.red
-      } else { palette.overlay1 }
+      } else {
+        palette.overlay1
+      }
       rect((x, y2), (x + cw, y2 + ch), radius: 0.1, fill: none, stroke: (
         paint: acol,
         thickness: 1.4pt,

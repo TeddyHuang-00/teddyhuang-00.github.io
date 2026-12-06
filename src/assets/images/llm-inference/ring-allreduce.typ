@@ -34,7 +34,11 @@
     for r in range(4) {
       for k in range(4) {
         let s = state(r, k)
-        let fill = if s == "full" { full } else if s == "part" { part } else {
+        let fill = if s == "full" {
+          full
+        } else if s == "part" {
+          part
+        } else {
           stale
         }
         rect(

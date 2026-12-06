@@ -75,6 +75,8 @@
     content((cxs.at(k), -r - 1.55), t(notes.at(k), size: fs.note, fill: if k
       == 0 {
       palette.red
-    } else { palette.blue }))
+    } else {
+      palette.blue
+    }))
   }
 })

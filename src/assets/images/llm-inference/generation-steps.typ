@@ -17,7 +17,9 @@
     thickness: 2pt,
   ))
 
-  let prompt = if lang == "zh" { ([今], [天], [天], [气]) } else {
+  let prompt = if lang == "zh" {
+    ([今], [天], [天], [气])
+  } else {
     ([The], [weather], [today])
   }
   let outs = if lang == "zh" { ([很], [好], [，]) } else { ([is], [nice], [.]) }

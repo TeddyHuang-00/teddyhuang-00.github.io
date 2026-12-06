@@ -68,7 +68,9 @@
             (palette.green.transparentize(30%), palette.green)
           } else if ti < cur-r or (ti == cur-r and tj < cur-c) {
             (palette.overlay0.transparentize(85%), palette.overlay0)
-          } else { (none, palette.overlay1) }
+          } else {
+            (none, palette.overlay1)
+          }
         }
         rect(
           (x + 0.03, y - c + 0.03),

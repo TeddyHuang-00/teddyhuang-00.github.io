@@ -45,9 +45,13 @@
       .map(i => (
         lab([$Q_#i$], fill: if i == 3 { p.peach } else { p.text }),
         ..range(1, 5).map(j => {
-          if j > i { tile(lab([–], fill: p.overlay1)) } else if i == 3 {
+          if j > i {
+            tile(lab([–], fill: p.overlay1))
+          } else if i == 3 {
             tile([$K_#j$], ink: p.peach, strength: 78%)
-          } else { tile([], ink: p.blue, strength: 82%) }
+          } else {
+            tile([], ink: p.blue, strength: 82%)
+          }
         }),
       ))
       .flatten(),

@@ -128,7 +128,9 @@
     )
     vec(x + 1.2, y2, cols.at(j))
     op(x + 1.2 + cell + 0.4, y2, [=])
-    vec(x + 1.2 + cell + 0.8, y2, sc, col: if m == 0 { palette.overlay1 } else {
+    vec(x + 1.2 + cell + 0.8, y2, sc, col: if m == 0 {
+      palette.overlay1
+    } else {
       tint.at(j)
     })
     let nx = x + 1.2 + 2 * cell + 0.8

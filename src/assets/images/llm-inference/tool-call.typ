@@ -112,9 +112,15 @@
   let mark(p, n, body, anchor) = {
     circle(p, radius: 0.28, fill: red, stroke: none)
     content(p, t(str(n), size: fs.note, fill: palette.base, weight: "bold"))
-    let off = if anchor == "west" { (0.4, 0) } else if anchor == "east" {
+    let off = if anchor == "west" {
+      (0.4, 0)
+    } else if anchor == "east" {
       (-0.4, 0)
-    } else if anchor == "south" { (0, 0.4) } else { (0, -0.4) }
+    } else if anchor == "south" {
+      (0, 0.4)
+    } else {
+      (0, -0.4)
+    }
     content((p.at(0) + off.at(0), p.at(1) + off.at(1)), anchor: anchor, t(
       body,
       size: small,

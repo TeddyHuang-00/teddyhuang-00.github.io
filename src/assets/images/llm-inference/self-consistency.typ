@@ -93,7 +93,9 @@
     )
     content(
       (cx0 + cw / 2, y),
-      t(vals.at(i), size: fs.label, fill: if hit.at(i) { p.green } else {
+      t(vals.at(i), size: fs.label, fill: if hit.at(i) {
+        p.green
+      } else {
         p.text
       }),
     )
