@@ -5,12 +5,12 @@ const supportedLocales = Object.keys(SITE.locales) as (keyof typeof SITE.locales
 const defaultLocale = SITE.defaultLocale as keyof typeof SITE.locales;
 ---
 
-<html style="background-color: #444;">
+<html style="background-color: #444">
   <astro-redirect
     data-supported-locales={supportedLocales.join(",")}
     data-default-locale={defaultLocale}
   >
-    <p style="color: white;">Hold on a moment... It shouldn't take long.</p>
+    <p style="color: white">Hold on a moment... It shouldn't take long.</p>
   </astro-redirect>
 
   <script>
