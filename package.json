@@ -43,7 +43,7 @@
     "astro-theme-toggle": "0.8.2",
     "dayjs": "1.11.23",
     "globals": "17.15.1",
-    "katex": "0.19.1",
+    "katex": "0.19.2",
     "linkedom": "0.18.15",
     "lodash.kebabcase": "4.1.1",
     "mermaid": "13.0.0",
